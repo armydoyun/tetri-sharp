@@ -1692,7 +1692,7 @@ test("내 규칙: 첫 화면에서 고르고 공유 탭을 열며, 편집기에�
   const { context, page, errors } = await openPage();
   // Custom이 아닐 때는 내 규칙 줄 자리에 같은 높이로 Custom 안내 한 줄(빈칸 없이, 탭을 바꿔도 아래가 움직이지 않게)
   const rowHeight = () => page.locator("#rule-slot-row").evaluate(el => el.getBoundingClientRect().height);
-  assert.match(await page.locator("#rule-slot-row").textContent(), /Custom을 고르면/);
+  assert.match(await page.locator("#rule-slot-row").textContent(), /맞춤을 고르면/);
   const offHeight = await rowHeight();
   await page.click('[data-rules="custom"]');
   assert.equal(await page.locator("#rule-slot").isVisible(), true);
