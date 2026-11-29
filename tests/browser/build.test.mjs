@@ -878,10 +878,20 @@ test("올스핀: Custom과 퍼즐 편집에서 미노별로 조정하고 O스핀
 });
 
 test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파일 저장 → 메뉴에서 열기", async () => {
-  const { context, page, errors } = await openPage();
+  const { context, page, errors } = await openPage(
+    () => {
+      localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }));
+      Math.random = () => 0.5;
+    },
+    undefined,
+    { frameClock: true }
+  );
   // 버틴 시간이 기록인 Survival: 연타로 금방 막혀도 피스가 10개를 넘으면 공유할 수 있는 판이다(짧은 판 판정 F21)
   await startMode(page, "survival");
-  for (let i = 0; i < 40; i++) await page.keyboard.press(i % 3 ? "Space" : "ArrowLeft");
+  await runKeys(
+    page,
+    Array.from({ length: 60 }, (_, i) => [i % 3 ? "Space" : "ArrowLeft", 1])
+  );
   await page.waitForFunction(() => !document.getElementById("results")?.hidden, null, { timeout: 5000 });
   const pieces = await text(page, "hud-pieces");
 
@@ -898,6 +908,9 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
   assert.match(await text(page, "replay-time"), / \/ /);
   await page.click('[data-replay="toggle"]');
   await page.keyboard.press("Digit4");
+  await page.evaluate(() => {
+    for (let frame = 0; frame < 120; frame++) window.advanceFrame();
+  });
   await page.waitForFunction(() => document.getElementById("replay-status")?.textContent === "끝", null, {
     timeout: 10000,
   });
