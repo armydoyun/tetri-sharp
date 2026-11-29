@@ -2338,12 +2338,17 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
   }
 }
 
-.mode-objective:empty { display: none; }
+.mode-objective:not(:has(> :not(:empty))) { display: none; }
 .mode-objective {
+  display: grid;
   margin: 0;
   color: var(--text-dim);
   font-size: var(--text-s);
 }
+
+.mode-objective > span { grid-area: 1 / 1; }
+.mode-objective:has(#time-shift-preview-status:not(:empty)) > #mode-objective-text { visibility: hidden; }
+
 .mode-objective { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (max-width: 720px) and (orientation: portrait) {

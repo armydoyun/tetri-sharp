@@ -21,8 +21,9 @@ export const decodeTimeShiftChallenge = value => {
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(code.slice(PREFIX.length))));
     if (!Array.isArray(payload) || payload.length !== 3) return null;
     const [id, version, positions] = payload;
-    const stage = findTimeShiftStage(id);
-    if (!stage || stage.version !== version || !Array.isArray(positions)) return null;
+    if (!Number.isInteger(version) || !Array.isArray(positions)) return null;
+    const stage = findTimeShiftStage(id, version);
+    if (!stage) return null;
     const moves = positions.map((pair, i) =>
       Array.isArray(pair) && pair.length === 2 ? { type: stage.recording[i], x: pair[0], rot: pair[1] } : null
     );

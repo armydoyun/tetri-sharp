@@ -60,16 +60,18 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
   /** 저장된 판의 모드(연습 단계·만든 퍼즐 포함). 지금 버전에 없는 모드면 null */
   const runMode = entry => {
     if (entry.mode.startsWith("time-shift-")) {
-      const stage = findTimeShiftStage(entry.mode);
       // 첫 합주의 최초 저장 형식에는 스테이지 버전 필드가 없었다.
       const legacy = entry.mode === TIME_SHIFT_ID && entry.timeShiftVersion === undefined;
-      if (!stage || (legacy ? stage.version !== 1 : entry.timeShiftVersion !== stage.version)) return null;
+      const version = legacy ? 1 : entry.timeShiftVersion;
+      if (!Number.isInteger(version)) return null;
+      const stage = findTimeShiftStage(entry.mode, version);
+      if (!stage) return null;
       const source = entry.timeShiftSource ?? "official";
       if (!["official", "friend", "demo"].includes(source)) return null;
       if (source !== "official") {
         if (legacy || entry.timeShiftBoundary !== undefined || !validTimeShiftMoves(entry.timeShiftPast, stage))
           return null;
-        if (source === "demo") return stage.id === TIME_SHIFT_ID ? timeShiftDemo() : null;
+        if (source === "demo") return stage.id === TIME_SHIFT_ID ? timeShiftDemo(stage) : null;
         return timeShiftMode(entry.timeShiftPast, stage, "friend");
       }
       if (entry.timeShiftBoundary !== undefined) {
