@@ -68,7 +68,7 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
     });
     const open = button({ label: t("열기"), variant: "primary", type: "submit" });
     open.setAttribute("form", form.id);
-    show(t("도전 코드 열기"), form, [open]);
+    show(t("코드 열기"), form, [open]);
     input.focus();
   };
 
@@ -107,7 +107,7 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
           el("h3", { class: "section-title", text: t("공식 스테이지") }),
           el("div", { class: "menu-list" }, ...rows)
         ),
-        [button({ label: t("도전 코드 열기"), id: "time-shift-paste", icon: "folder", onClick: paste })]
+        [button({ label: t("코드 열기"), id: "time-shift-paste", icon: "folder", onClick: paste })]
       );
       notice.textContent = t("{n} / {total}단계 완료", { n: cleared.length, total: rows.length });
       const focus = rows.find(row => row.dataset.timeShiftStage === focusId && !row.disabled);
@@ -150,9 +150,10 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
           "div",
           { class: "time-shift-overview" },
           describe(t("친구가 내 첫 판의 6수로 두 번째 플레이를 풀 수 있어요.")),
-          field
+          field,
+          el("div", { class: "inline-control" }, copyCode)
         ),
-        copyLink ? [copyLink, copyCode] : [copyCode]
+        copyLink ? [copyLink] : []
       );
       (copyLink || copyCode).focus();
     },
