@@ -1670,7 +1670,7 @@ test("규칙 공유: 받은 코드·링크는 지금 규칙을 덮어쓰지 않�
   await page.locator("#rule-share-paste").fill(code);
   await page.click("#rule-share-load");
   await page.locator("#ask-ok").waitFor();
-  assert.match(await page.locator("#ask .dialog-body").textContent(), /Modern 기본값과 다른 설정.*회전 시스템 킥 없음/);
+  assert.match(await page.locator("#ask .dialog-body").textContent(), /모던 기본값과 다른 설정.*회전 시스템 킥 없음/);
   assert.equal(await page.locator("#rule-slot-name").inputValue(), "내 규칙 1");
   await page.click("#ask-cancel");
   assert.equal(await page.locator("#rule-share-paste").inputValue(), code, "취소하면 입력값을 유지한다");
@@ -1736,7 +1736,7 @@ test("내 규칙 미리보기·복제·시험 플레이: 긴 이름으로 복제
   assert.ok(storage[1], "이어 할 판이 있다");
   await page.reload();
   await page.click('[data-rules="custom"]');
-  assert.match(await text(page, "rule-desc"), /Modern 기본값과 같아요/);
+  assert.match(await text(page, "rule-desc"), /모던 기본값과 같아요/);
   await page.click("#edit-rules");
   await page.locator("#rule-slot-name").fill("123456789012345678901234");
   await page.click("#rule-slot-duplicate");
@@ -1765,9 +1765,7 @@ test("내 규칙 미리보기·복제·시험 플레이: 긴 이름으로 복제
   await page.click("#rules-close");
   await page.waitForFunction(() => document.querySelector("#rule-slot .select-value")?.textContent.endsWith("복사본"));
   await choose(page, "rule-slot", "0");
-  await page.waitForFunction(() =>
-    document.querySelector("#rule-desc")?.textContent.includes("Modern 기본값과 같아요")
-  );
+  await page.waitForFunction(() => document.querySelector("#rule-desc")?.textContent.includes("모던 기본값과 같아요"));
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -2031,7 +2029,7 @@ test("빌드 연습: 빈칸·배치 힌트, 초기화와 힌트 없는 4줄 완�
     await page.click('#results [data-action="next-puzzle"]');
     await page.evaluate(() => window.advanceFrame());
     assert.equal(await text(page, "hud-lines"), "3");
-    assert.match(await text(page, "session-title"), /T-spin Double 자리/);
+    assert.match(await text(page, "session-title"), /T스핀 더블 자리/);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -2168,8 +2166,13 @@ test("글자 잘림 없음: 첫 화면·설정 모든 탭·규칙 편집 모든 
 
 test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어로 바꾸면 다시 불러와 한국어가 된다", async () => {
   const { context, page, errors } = await openPage(null, undefined, { locale: "en-US" });
+  const modeName = id => page.locator(`.menu-row[data-mode="${id}"] .menu-text strong`).textContent();
+  const ruleNames = () => page.locator("#rule-tabs > button").allTextContents();
   assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
   assert.equal(await text(page, "mode-title"), "Modes");
+  assert.equal(await modeName("sprint40"), "Sprint 40L");
+  assert.equal(await modeName("endless"), "Endless");
+  assert.deepEqual(await ruleNames(), ["Modern", "Retro", "Arcade", "Custom"]);
   const hangul = () => page.evaluate(() => /[가-힣]/.test(document.body.innerText));
   assert.equal(await hangul(), false, "첫 화면에 한국어가 남지 않는다");
   assert.equal(
@@ -2190,6 +2193,31 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
   await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
   assert.equal(await page.evaluate(() => document.documentElement.lang), "ko");
   assert.equal(await text(page, "mode-title"), "플레이 모드");
+  await page.click("#more-modes-toggle");
+  const modeIds = ["sprint40", "endless", "marathon", "ultra", "master", "dig", "survival"];
+  assert.deepEqual(await Promise.all(modeIds.map(modeName)), [
+    "40줄 스프린트",
+    "무한",
+    "마라톤",
+    "울트라",
+    "마스터",
+    "파내기",
+    "생존",
+  ]);
+  assert.deepEqual(await ruleNames(), ["모던", "레트로", "아케이드", "맞춤"]);
+  await page.click("#open-records");
+  assert.equal(await page.locator("#records-mode .select-value").textContent(), "40줄 스프린트");
+  await page.click("#records-mode");
+  assert.equal(await page.locator('#records-mode-list [data-value="zen"]').textContent(), "무한 (이전 규칙)");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await startMode(page, "endless");
+  assert.equal(await text(page, "session-title"), "무한");
+  for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await page.keyboard.press("Space");
+  await page.waitForFunction(() => !document.getElementById("results")?.hidden);
+  assert.equal(await text(page, "results-mode"), "무한 · 모던");
+  await page.click("#results-watch");
+  assert.equal(await text(page, "replay-title"), "무한 · 모던");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -2362,7 +2390,7 @@ test("네트워크 없이 단일 HTML에서 이전 백업을 확인하고 안전
     await page.click("#ask-ok");
     await page.waitForFunction(() => document.getElementById("menu-notice")?.textContent.includes("저장하지 못했어요"));
     assert.match(messages[0], /기록 1개, 리플레이 2개/);
-    assert.match(messages[0], /퍼즐 완료 0개 · 훈련 완료 0개 · Sprint 시도 0개/);
+    assert.match(messages[0], /퍼즐 완료 0개 · 훈련 완료 0개 · 스프린트 시도 0개/);
     assert.equal(await best(page), "");
     assert.equal(await page.locator("#watch-last").isDisabled(), true);
 
@@ -2497,7 +2525,7 @@ test("드롭다운: 키보드로 열고 고르며, Esc는 목록만 닫고 대�
   await page.keyboard.press("Enter");
   assert.equal(await page.locator("#records-mode-list").count(), 0, "고르면 닫힌다");
   assert.equal(await page.locator("#records-mode").getAttribute("data-value"), "marathon");
-  assert.equal(await page.locator("#records-mode .select-value").textContent(), "Marathon");
+  assert.equal(await page.locator("#records-mode .select-value").textContent(), "마라톤");
 
   await page.click("#records-mode");
   await page.keyboard.press("Escape");
@@ -4462,7 +4490,7 @@ test("퍼즐 만들기 목표·고급 설정: 목표와 규칙이 링크로 가�
   assert.equal(await opacity("#puzzle-solution-view"), "0.4");
 
   // 고급 설정: 홀드 켜기·처음 홀드 피스, 20G. 요약 한 줄과 되돌리기
-  assert.equal(await text(page, "puzzles .puzzle-editor-advanced-summary"), "Modern · 홀드 없음 · 중력 없음");
+  assert.equal(await text(page, "puzzles .puzzle-editor-advanced-summary"), "모던 · 홀드 없음 · 중력 없음");
   await page.click("#puzzle-advanced summary");
   assert.ok(await page.locator("#puzzle-hold-start").isDisabled(), "홀드가 꺼져 있으면 처음 홀드 피스는 못 고른다");
   assert.equal(await opacity("#puzzle-hold-start"), "1", "줄이 통째로 흐리므로 한 번 더 흐리지 않는다");
@@ -4950,11 +4978,11 @@ test("오늘의 도전: 날마다 바뀌는 모드가 첫 화면·대화상자·
   page.on("pageerror", e => errors.push(e.message));
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
   await page.goto(url);
-  assert.match(await page.locator('[data-mode="daily"]').textContent(), /2026-12-02 · Ultra · 모두 같은 블록 순서/);
+  assert.match(await page.locator('[data-mode="daily"]').textContent(), /2026-12-02 · 울트라 · 모두 같은 블록 순서/);
   await clickHomeMode(page, "daily");
-  assert.equal(await text(page, "daily-mode"), "Ultra · Modern · 모두 같은 블록 순서");
+  assert.equal(await text(page, "daily-mode"), "울트라 · 모던 · 모두 같은 블록 순서");
   await choose(page, "daily-date", "2026-11-30");
-  assert.equal(await text(page, "daily-mode"), "Sprint 40L · Modern · 모두 같은 블록 순서", "시작일 전은 Sprint");
+  assert.equal(await text(page, "daily-mode"), "40줄 스프린트 · 모던 · 모두 같은 블록 순서", "시작일 전은 Sprint");
   await choose(page, "daily-date", "2026-12-02");
   await page.click("#daily-start");
   await page.waitForFunction(() => document.body.dataset.screen === "play");
@@ -5777,7 +5805,7 @@ test("첫 화면 로고: 여섯 번은 아무 일 없고, 3초 안에 일곱 번
   }
 });
 
-test("업적: Custom 규칙 판은 결과에 '플레이 업적만 쌓여요'를 알려 주고, 업적 목록에도 적는다", async () => {
+test("업적: 맞춤 규칙 판은 결과에 '플레이 업적만 쌓여요'를 알려 주고, 업적 목록에도 적는다", async () => {
   const { context, page, errors } = await openPage(() =>
     localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }))
   );
@@ -5789,7 +5817,7 @@ test("업적: Custom 규칙 판은 결과에 '플레이 업적만 쌓여요'를 
     await page.waitForTimeout(30);
   }
   await page.waitForFunction(() => !document.getElementById("results")?.hidden);
-  assert.equal(await text(page, "results-achievements"), "Custom 규칙 판은 플레이 업적만 쌓여요");
+  assert.equal(await text(page, "results-achievements"), "맞춤 규칙 판은 플레이 업적만 쌓여요");
   await page.click('#results [data-action="menu"]');
   await page.click("#open-achievements");
   assert.match(await page.locator("#achievements .notice-slot").textContent(), /플레이 업적은 모든 규칙/);

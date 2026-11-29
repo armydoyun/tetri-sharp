@@ -91,7 +91,7 @@ export const createHelpUI = ({
     });
     access.addEventListener("click", () => toSettings("access"));
 
-    const start = button({ label: t("Sprint 40L 시작"), icon: "play", variant: "primary" });
+    const start = button({ label: t("40줄 스프린트 시작"), icon: "play", variant: "primary" });
     start.addEventListener("click", () => {
       dialog.close();
       onStart();
@@ -107,7 +107,7 @@ export const createHelpUI = ({
       section(
         t("이렇게 시작해요"),
         steps([
-          t("Sprint 40L은 40줄을 지우는 데 걸린 시간을 재요."),
+          t("40줄을 지우는 데 걸린 시간을 재요."),
           t("줄을 가득 채우면 지워져요. 블록이 위까지 차면 끝나요."),
           t("익숙해지면 연습에서 T-spin을, CPU 대전에서 공격과 방어를 익혀 보세요."),
         ]),

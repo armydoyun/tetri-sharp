@@ -52,7 +52,11 @@ export const setupBackup = ({ store, findMode, fileInput, canImport, confirmImpo
         replays: replayCount,
       }) +
       "\n" +
-      t("퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · Sprint 시도 {attempts}개", { puzzles, practice, attempts }) +
+      t("퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 스프린트 시도 {attempts}개", {
+        puzzles,
+        practice,
+        attempts,
+      }) +
       "\n" +
       (expedition ? t("규칙 원정 완료 {n}단계", { n: expedition }) + "\n" : "") +
       (timeShift != null ? t("시간차 완료 {n}단계", { n: timeShift }) + "\n" : "") +
@@ -60,7 +64,7 @@ export const setupBackup = ({ store, findMode, fileInput, canImport, confirmImpo
       "\n" +
       t("내 퍼즐, 받은 퍼즐, 퍼즐 팩은 이 기기의 목록과 합쳐요.") +
       "\n" +
-      t("연습·기본 퍼즐·Sprint·규칙 원정·시간차 진행도, 달성한 업적과 내 규칙은 백업에 있을 때만 바뀌어요.");
+      t("연습·기본 퍼즐·스프린트·규칙 원정·시간차 진행도, 달성한 업적과 내 규칙은 백업에 있을 때만 바뀌어요.");
     if (!(await confirmImport(message))) return;
     if (current !== request || !canImport()) return;
     if (!restoreBackup(store, parsed)) {

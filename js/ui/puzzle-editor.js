@@ -5,6 +5,7 @@ import { WIDTH, VISIBLE_ROWS } from "../core/board.js";
 import { SOLVER_UNAVAILABLE } from "../app/solver.js";
 import { PIECE_TYPES } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
+import { PRESET_LIST, ruleLabel } from "../rules/presets.js";
 import {
   CHECKED_AUTO,
   CHECKED_TRIED,
@@ -591,8 +592,8 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
             { value: "empty", label: t("빈 판") },
             { value: "t-slot", label: t("T 자리") },
             { value: "well", label: t("4줄 우물") },
-            { value: "tsd", label: t("T-spin Double 자리") },
-            { value: "tst", label: t("T-spin Triple 자리") },
+            { value: "tsd", label: t("T스핀 더블 자리") },
+            { value: "tst", label: t("T스핀 트리플 자리") },
             ...COPYABLE_STAGES.map(p => ({
               value: `stage-${p.number}`,
               label: t("퍼즐 {n}단계 복사 · {kind}", {
@@ -669,7 +670,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
       /** 설정이 바뀌었을 때만 목표 줄과 고급 설정을 다시 그린다(포커스는 같은 조작으로 돌려준다) */
       const renderSettings = () => {
         const key = JSON.stringify({ ...settings, title: "", desc: "" });
-        advancedSummary.textContent = ruleSummary(current()) || t("Modern · 홀드 없음 · 중력 없음");
+        advancedSummary.textContent = ruleSummary(current()) || t("모던 · 홀드 없음 · 중력 없음");
         if (key === renderedSettings) return;
         renderedSettings = key;
         const focus = focusKey(document.activeElement);
@@ -706,11 +707,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
         const base = segmented({
           id: "puzzle-base",
           label: t("바탕 규칙"),
-          options: [
-            ["modern", "Modern"],
-            ["retro", "Retro"],
-            ["arcade", "Arcade"],
-          ],
+          options: PRESET_LIST.map(preset => [preset.id, ruleLabel(preset.name)]),
           value: settings.base,
           onChange: v =>
             editSettings(next => {
