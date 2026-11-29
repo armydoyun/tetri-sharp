@@ -6,7 +6,7 @@ import { keycap } from "../ui/keycap.js";
 import { t } from "../i18n/index.js";
 
 /** 게임패드 버튼 키캡(십자키는 화살표 아이콘) */
-const padCap = i => {
+export const padCap = i => {
   const kbd = document.createElement("kbd");
   kbd.className = "keycap";
   if (PAD_ICONS[i]) kbd.append(icon(PAD_ICONS[i], { label: padButtonName(i) }));

@@ -153,6 +153,91 @@ const startMode = async (page, id) => {
   });
 };
 
+test("첫 스프린트: 설정된 키를 안내하고 새로고침 후 이미 익힌 동작은 다시 안내하지 않는다", async () => {
+  const { context, page, errors } = await openPage(
+    () => {
+      localStorage.setItem(
+        "tetrisharp:settings",
+        JSON.stringify({ access: { countdown: "off" }, keymap: { HARD: ["KeyV"] } })
+      );
+    },
+    undefined,
+    { frameClock: true }
+  );
+  const currentHint = () => page.locator(".sprint-guide-step:visible");
+  const press = code => runKeys(page, [[code, 1]]);
+  try {
+    await startMode(page, "sprint40");
+    const board = await page.locator("#board").boundingBox();
+    assert.equal(await currentHint().getAttribute("data-event"), "move");
+    await press("ArrowLeft");
+    assert.equal(await currentHint().getAttribute("data-event"), "rotate");
+    await page.click("#pause-game");
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
+    await page.click("#continue-run");
+    await page.waitForFunction(() => document.body.dataset.screen === "play");
+    assert.equal(await currentHint().getAttribute("data-event"), "rotate");
+    await press("ArrowUp");
+    assert.equal(await currentHint().getAttribute("data-event"), "hardDrop");
+    assert.equal(await currentHint().locator("kbd").textContent(), "V");
+    await press("KeyV");
+    assert.equal(await visible(page, "sprint-guide"), false);
+    assert.deepEqual(await page.locator("#board").boundingBox(), board, "안내가 사라져도 보드는 움직이지 않는다");
+    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await press("KeyV");
+    await page.locator('#results [data-action="retry"]').click();
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
+    assert.equal(await visible(page, "sprint-guide"), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자유 연습을 이용한다", async () => {
+  const { context, page, errors } = await openPage(
+    () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
+    undefined,
+    { viewport: { width: 320, height: 568 }, hasTouch: true }
+  );
+  const currentHint = () => page.locator(".sprint-guide-step:visible");
+  const tap = action => page.locator(`[data-touch="${action}"]`).tap({ timeout: 3000 });
+  try {
+    await startMode(page, "sprint40");
+    assert.equal(await currentHint().getAttribute("data-event"), "move");
+    assert.equal(await currentHint().locator("svg").count(), 2);
+    await tap("LEFT");
+    await currentHint().and(page.locator('[data-event="rotate"]')).waitFor();
+    await tap("CW");
+    await currentHint().and(page.locator('[data-event="hardDrop"]')).waitFor();
+    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) {
+      try {
+        await tap("HARD");
+      } catch (error) {
+        if (!(await visible(page, "results"))) throw error;
+      }
+    }
+    await page.waitForFunction(() => document.body.dataset.screen === "results");
+    assert.match(await text(page, "results-metric"), /^40줄 중 \d+줄$/);
+    const retry = page.locator('#results [data-action="retry"]');
+    const practice = page.locator("#results-free-practice");
+    assert.equal(await retry.evaluate(el => getComputedStyle(el).gridColumn), "1 / -1");
+    await practice.tap();
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
+    assert.match(await text(page, "session-title"), /자유 쌓기/);
+    await page.click("#pause-game");
+    await page.click('#pause [data-action="menu"]');
+    await page.click('[data-confirm="ok"]');
+    await page.locator("#practice[open]").waitFor();
+    await page.keyboard.press("Escape");
+    await startMode(page, "sprint40");
+    assert.equal(await visible(page, "sprint-guide"), false, "두 번째 스프린트에는 안내가 없다");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("이어서 하기: 일곱 기본 모드에서 새로고침 뒤 같은 보드와 시간을 복원한다", async () => {
   const { context, page, errors } = await openPage(
     () => {

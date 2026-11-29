@@ -1608,4 +1608,9 @@ export const EN = {
   "대표 풀이를 비교할 때는 평행 이동과 좌우 반전을 같게 보면서 피스, 배치, 홀드, 지운 줄, 스핀을 비교합니다.":
     "Sample solutions compare pieces, placements, holds, line clears, and spins, treating translations and reflections as equivalent.",
   "계획과 달라진 유형": "Fallback days",
+  이동하기: "Move",
+  회전하기: "Rotate",
+  내려놓기: "Drop",
+  "{goal}줄 중 {n}줄": "{n} of {goal} lines",
+  "자유 연습": "Free practice",
 };
