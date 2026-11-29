@@ -570,30 +570,32 @@ const renderMenu = () => {
   const gravitySetting = ruleSet.gravityMode === "fixed" ? gravity : t("모드별 중력");
   const active = t("규칙 · {name}", { name: ruleSet.name });
   $("active-rules").textContent = custom ? `${active} · ${gravitySetting}` : active;
-  const list = $("mode-list");
-  const timeShiftCleared = timeShiftProgress.read().length;
-  list.replaceChildren(
-    ...MODES.map(m => {
-      const best = records.best(m, ruleSet);
-      const rank = rankOf(m, best, ruleSet);
-      const appliedGravity = custom
-        ? m.gravityFor && ruleSet.gravityMode !== "fixed"
-          ? t("모드별 중력")
-          : gravity
-        : null;
-      const row = menuRow({
-        "data-mode": m.id,
-        "aria-description": appliedGravity,
-        title: m.name,
-        desc: m.description,
-        meta: best
-          ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
-          : "",
-        onClick: () => start(m),
-      });
-      if (appliedGravity) row.title = appliedGravity;
-      return row;
-    }),
+  const modeRow = m => {
+    const best = records.best(m, ruleSet);
+    const rank = rankOf(m, best, ruleSet);
+    const appliedGravity = custom
+      ? m.gravityFor && ruleSet.gravityMode !== "fixed"
+        ? t("모드별 중력")
+        : gravity
+      : null;
+    const row = menuRow({
+      "data-mode": m.id,
+      "aria-description": appliedGravity,
+      title: m.name,
+      desc: m.description,
+      meta: best
+        ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
+        : "",
+      onClick: () => start(m),
+    });
+    if (appliedGravity) row.title = appliedGravity;
+    return row;
+  };
+  const featured = ["sprint40", "endless"];
+  $("mode-list").replaceChildren(...featured.map(id => modeRow(findMode(id))), versusRow());
+  $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
+  $("more-mode-list").replaceChildren(
+    ...MODES.filter(mode => !featured.includes(mode.id)).map(modeRow),
     menuRow({
       "data-mode": "expedition",
       title: t("규칙 원정"),
@@ -604,14 +606,6 @@ const renderMenu = () => {
       }),
       onClick: () => expeditionUI.open(),
     }),
-    menuRow({
-      "data-mode": TIME_SHIFT_ID,
-      title: t("시간차"),
-      desc: t("과거의 배치와 맞춰 퍼즐 풀기 · 친구 도전"),
-      meta: t("{n} / {total}단계 완료", { n: timeShiftCleared, total: TIME_SHIFT_STAGES.length }),
-      onClick: () => timeShiftUI.open(),
-    }),
-    versusRow(),
     dailyRow()
   );
 };
@@ -845,7 +839,10 @@ const toMenu = (initial = false, keepFocus = false) => {
   showPanel("menu");
   // 이어 할 판이 있으면 Enter로 복원하고, 없으면 마지막 모드에 포커스를 둔다.
   const menuMode = mode.timeShift ? TIME_SHIFT_ID : mode.id;
-  const defaultMode = /** @type {HTMLElement | null} */ (panels.menu.querySelector(`[data-mode="${menuMode}"]`));
+  const modeButton = /** @type {HTMLElement | null} */ (panels.menu.querySelector(`[data-mode="${menuMode}"]`));
+  const defaultMode = modeButton?.closest("#more-modes:not([open])")
+    ? $("more-modes-toggle")
+    : (modeButton ?? $("mode-list").querySelector("button"));
   // 처음 열 때는 포커스만 두고(Enter로 바로 시작) 테두리는 그리지 않는다 — "골라 둔 모드"처럼 보이지 않게.
   // 게임에서 돌아올 때는 키보드로 오가는 중일 수 있으니 브라우저가 정한 대로 보인다.
   if (!keepFocus)
@@ -1934,6 +1931,7 @@ const timeShiftUI = createTimeShiftUI({
   },
   onChallenge: ({ stage, moves }) => startTimeShift(stage, moves, "friend"),
 });
+$("open-time-shift").addEventListener("click", () => timeShiftUI.open());
 timeShiftDialog.addEventListener("close", () => {
   if (screen === "menu") returnFocus(document.querySelector(`[data-mode="${TIME_SHIFT_ID}"]`));
   if (screen === "results") returnFocus(panels.results.querySelector('[data-action="export"]:not(:disabled)'));
@@ -1953,21 +1951,15 @@ const dailyPuzzleUI = createDailyPuzzleUI({
     if (m) start(m, m.rules);
   },
 });
-/** @param {HTMLDialogElement} dialog @param {string[]} ids @param {() => void} open */
-const bindPuzzleOpeners = (dialog, ids, open) => {
-  const openers = ids.map(id => $(id));
-  let opener = openers[0];
-  for (const button of openers) {
-    button.addEventListener("click", () => {
-      opener = button;
-      open();
-    });
-  }
+/** @param {HTMLDialogElement} dialog @param {string} id @param {() => void} open */
+const bindPuzzleOpener = (dialog, id, open) => {
+  const opener = $(id);
+  opener.addEventListener("click", () => open());
   dialog.addEventListener("close", () => {
-    if (!dialog.open && screen === "menu") returnFocus(opener.getClientRects().length ? opener : openers[0]);
+    if (!dialog.open && screen === "menu") returnFocus(opener);
   });
 };
-bindPuzzleOpeners(dailyPuzzleDialog, ["open-daily-puzzle", "quick-daily-puzzle"], () => dailyPuzzleUI.open());
+bindPuzzleOpener(dailyPuzzleDialog, "open-daily-puzzle", () => dailyPuzzleUI.open());
 
 const puzzleDialog = /** @type {HTMLDialogElement} */ ($("puzzles"));
 const playCustomPuzzle = (code, trial = false) => {
@@ -1992,7 +1984,7 @@ const puzzlePacksUI = createPuzzlePacksUI({
     if (stage) start(stage, stage.rules);
   },
 });
-bindPuzzleOpeners(puzzlePacksDialog, ["open-puzzle-packs"], puzzlePacksUI.open);
+bindPuzzleOpener(puzzlePacksDialog, "open-puzzle-packs", puzzlePacksUI.open);
 const puzzleEditor = createPuzzleEditor({
   dialog: puzzleDialog,
   comparisonDialog: /** @type {HTMLDialogElement} */ ($("puzzle-comparison")),
@@ -2013,7 +2005,7 @@ const puzzleUI = createPuzzleUI({
   onPlayReceived: code => playCustomPuzzle(code),
   onCopyReceived: code => puzzleEditor.openCopy(code),
 });
-bindPuzzleOpeners(puzzleDialog, ["open-puzzles", "quick-puzzles"], () => puzzleUI.open());
+bindPuzzleOpener(puzzleDialog, "open-puzzles", () => puzzleUI.open());
 puzzleDialog.addEventListener("close", () => {
   if (!puzzleDialog.open && screen === "results" && mode.trialCode)
     /** @type {HTMLElement | null} */ (panels.results.querySelector('[data-action="export"]'))?.focus();
@@ -2214,8 +2206,9 @@ const handlePadMenu = action => {
   if (anyDialogOpen() && !timeShiftDialog.open) return;
   const panel = timeShiftDialog.open ? timeShiftDialog : Object.values(panels).find(p => !p.hidden);
   if (!panel || screen === "play" || screen === "countdown" || screen === "replay") return;
-  const buttons = /** @type {HTMLButtonElement[]} */ ([...panel.querySelectorAll("button")]).filter(
-    b => !b.disabled && b.offsetParent !== null
+  const buttons = /** @type {HTMLElement[]} */ ([...panel.querySelectorAll("button, #more-modes-toggle")]).filter(
+    b =>
+      !b.matches(":disabled") && !b.closest("#more-modes:not([open]) #more-mode-list") && b.getClientRects().length > 0
   );
   if (!buttons.length) return;
   const at = buttons.indexOf(/** @type {any} */ (document.activeElement));
