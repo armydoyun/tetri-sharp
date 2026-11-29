@@ -4,7 +4,8 @@
 // 판을 시작하고 한 프레임 진행하는 일은 게임 쪽(main.js)이 hooks로 맡는다 — 이 모듈은 게임 규칙을 모른다.
 import { createRunJournal, readSuspendedRun, replayRunJournal, SUSPENDED_RUN_KEY } from "../storage/suspended-run.js";
 import { sanitizeSettings } from "../storage/settings.js";
-import { customPuzzleMode, decodePuzzle } from "../modes/custom-puzzle.js";
+import { decodePuzzle } from "../modes/custom-puzzle.js";
+import { customPuzzleMode } from "../modes/custom-puzzle-mode.js";
 import { packStageMode } from "../modes/puzzle-pack.js";
 import {
   TIME_SHIFT_ID,

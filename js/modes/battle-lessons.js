@@ -2,8 +2,9 @@ import { HEIGHT, set } from "../core/board.js";
 import { GARBAGE } from "../core/pieces.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
-import { buildWell } from "./practice.js";
+import { buildWell } from "./puzzle-boards.js";
 import { applyBattleLock, setupBattleGarbage } from "./versus.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const rules = Object.freeze({ ...MODERN, hold: Object.freeze({ enabled: false }), previewCount: 0 });
 const lessons = /** @type {const} */ ([
@@ -20,9 +21,8 @@ export const BATTLE_LESSONS = Object.freeze(
       name,
       description: t(instruction),
       rules,
-      practice: true,
+      ...LESSON_DEFAULTS,
       battleLesson: index + 1,
-      noReplay: true,
       fixedSeed: index + 1,
       hud: ["lines"],
       sequence: ["I"],
@@ -40,9 +40,6 @@ export const BATTLE_LESSONS = Object.freeze(
         return { result: g.blocked === pending && g.sent === sent ? "clear" : "fail" };
       },
       hudLines: state => ({ label: t("받을 쓰레기"), value: String(state.garbage.pending) }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({ title: state.over === "clear" ? t("성공!") : t("실패") }),
     });
   })

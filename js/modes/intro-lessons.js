@@ -2,6 +2,7 @@ import { HEIGHT, WIDTH, set } from "../core/board.js";
 import { GARBAGE } from "../core/pieces.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const steps = /** @type {const} */ ([
   ["한 칸 이동", "좌우 중 한 방향으로 피스를 옮겨 보세요.", "move"],
@@ -19,9 +20,8 @@ export const INTRO_LESSONS = Object.freeze(
       name,
       description: t(description),
       rules: MODERN,
-      practice: true,
+      ...LESSON_DEFAULTS,
       intro: index + 1,
-      noReplay: true,
       sequence: last ? ["I"] : ["T", "I"],
       hud: [],
       setup: state => {
@@ -36,9 +36,6 @@ export const INTRO_LESSONS = Object.freeze(
         return null;
       },
       hudLines: () => ({ label: t("줄"), value: "0" }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({ title: state.over === "clear" ? t("성공!") : t("실패") }),
     });
   })

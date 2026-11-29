@@ -9,12 +9,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cssHrefs, inlineHtml, replaceOnce } from "./inline-html.mjs";
+import { SOLVER_GLOBAL } from "../js/app/solver.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEPLOY = path.join(ROOT, "deploy");
 const TAB_ICON = "assets/brand/t-mark.svg";
 
-export const JS_OPTIONS = Object.freeze({
+const JS_OPTIONS = Object.freeze({
   bundle: true,
   format: "iife",
   minify: true,
@@ -23,7 +24,7 @@ export const JS_OPTIONS = Object.freeze({
   target: "es2020",
   banner: { js: '/*! Tetri# */\n"use strict";' },
 });
-export const CSS_OPTIONS = Object.freeze({ loader: "css", minify: true, charset: "utf8" });
+const CSS_OPTIONS = Object.freeze({ loader: "css", minify: true, charset: "utf8" });
 
 const MIME = { ".svg": "image/svg+xml", ".png": "image/png" };
 
@@ -41,27 +42,30 @@ export const inlineTabIcon = html =>
  * 그 밖의 상대 경로 url()이 남아 있으면 빌드를 멈춘다.
  * @param {string} css  css/ 폴더 기준 경로가 들어 있는 CSS
  */
-export const inlineCssUrls = (css, root = ROOT) => {
+const inlineCssUrls = css => {
   const out = css.replace(
     /url\(\s*["']?\.\.\/(assets\/[\w./-]+)["']?\s*\)/g,
-    (_, rel) => `url("${assetDataUrl(path.join(root, rel))}")`
+    (_, rel) => `url("${assetDataUrl(path.join(ROOT, rel))}")`
   );
   const left = /url\(\s*["']?(?!data:|#)[^)"']+/.exec(out);
   if (left) throw new Error(`CSS가 아직 바깥 파일을 참조합니다: ${left[0]}`);
   return out;
 };
 
-/** index.html의 <link> 순서대로 CSS를 이어 붙이고 바깥 파일을 인라인한다. */
-export const readCss = (root = ROOT) =>
-  inlineCssUrls(
-    cssHrefs(fs.readFileSync(path.join(root, "index.html"), "utf8"))
-      .map(name => fs.readFileSync(path.join(root, name), "utf8"))
-      .join("\n"),
-    root
-  );
-
-/** 퍼즐 풀이 Worker 소스를 담는 전역 이름(js/app/solver.js의 SOLVER_GLOBAL과 같다) */
-export const SOLVER_GLOBAL = "__TETRISHARP_SOLVER__";
+/** 앱과 견본을 각각 외부 참조 없는 HTML 한 파일로 묶는다. */
+export const buildInlinePage = async ({ html, entry, options, buildComment }) => {
+  const styles = cssHrefs(html).map(name => fs.readFileSync(path.join(ROOT, name), "utf8"));
+  const [{ outputFiles }, { code: css }] = await Promise.all([
+    esbuild({ ...JS_OPTIONS, entryPoints: [path.join(ROOT, entry)], write: false, ...options }),
+    transform(inlineCssUrls(styles.join("\n")), CSS_OPTIONS),
+  ]);
+  const js = outputFiles[0].text;
+  return {
+    html: inlineHtml({ html, css, js, entryTag: `<script type="module" src="./${entry}"></script>`, buildComment }),
+    jsBytes: Buffer.byteLength(js),
+    cssBytes: Buffer.byteLength(css),
+  };
+};
 
 /** 퍼즐 풀이 Worker(js/workers/solver.js)를 따로 묶은 소스 */
 export const buildSolverWorker = async () => {
@@ -78,24 +82,21 @@ export const buildSolverWorker = async () => {
 export const build = async ({ outFile = path.join(DEPLOY, "index.html") } = {}) => {
   const worker = await buildSolverWorker();
   // 한 파일 배포본: Worker 소스는 본 스크립트 맨 앞 전역 문자열로 넣는다(Blob Worker로 띄운다)
-  const bundle = await esbuild({
-    ...JS_OPTIONS,
-    banner: { js: `${JS_OPTIONS.banner.js}\nvar ${SOLVER_GLOBAL} = ${JSON.stringify(worker)};` },
-    entryPoints: [path.join(ROOT, "js", "main.js")],
-    write: false,
-    logLevel: "silent",
+  const { html, jsBytes, cssBytes } = await buildInlinePage({
+    html: inlineTabIcon(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")),
+    entry: "js/main.js",
+    options: {
+      banner: { js: `${JS_OPTIONS.banner.js}\nvar ${SOLVER_GLOBAL} = ${JSON.stringify(worker)};` },
+      logLevel: "silent",
+    },
   });
-  const js = bundle.outputFiles[0].text;
-  const css = (await transform(readCss(), CSS_OPTIONS)).code;
-  const source = inlineTabIcon(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
-  const html = inlineHtml({ html: source, css, js });
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, html, "utf8");
   return {
     outFile,
     bytes: Buffer.byteLength(html),
-    jsBytes: Buffer.byteLength(js),
-    cssBytes: Buffer.byteLength(css),
+    jsBytes,
+    cssBytes,
   };
 };
 

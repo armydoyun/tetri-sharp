@@ -5,7 +5,8 @@ import { WIDTH, VISIBLE_ROWS } from "../core/board.js";
 import { SOLVER_UNAVAILABLE } from "../app/solver.js";
 import { PIECE_TYPES } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
-import { PRESET_LIST, ruleLabel } from "../rules/presets.js";
+import { PRESET_LIST } from "../rules/presets.js";
+import { ruleLabel } from "../i18n/rule-label.js";
 import {
   CHECKED_AUTO,
   CHECKED_TRIED,
@@ -19,12 +20,11 @@ import {
   canSearch,
   decodePuzzle,
   encodePuzzle,
-  goalLabel,
   normalizePuzzle,
   puzzleLink,
-  ruleSummary,
   solutionTask,
 } from "../modes/custom-puzzle.js";
+import { goalLabel, ruleSummary } from "../modes/custom-puzzle-mode.js";
 import { GOAL_KINDS } from "../modes/puzzle-goals.js";
 import { LOCK_TYPES } from "../rules/sanitize.js";
 import { spinSettings } from "../rules/spins.js";

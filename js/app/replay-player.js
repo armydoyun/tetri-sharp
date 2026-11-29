@@ -5,7 +5,7 @@ import { analyzeReplay } from "../replay/analyze.js";
 import { createPlayer } from "../replay/replay.js";
 import { formatTime } from "../modes/format.js";
 import { t } from "../i18n/index.js";
-import { ruleLabel } from "../rules/presets.js";
+import { ruleLabel } from "../i18n/rule-label.js";
 import { button, guardRangeTouch } from "../ui/components.js";
 import { el } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";

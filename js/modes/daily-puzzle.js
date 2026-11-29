@@ -1,7 +1,8 @@
 import { WIDTH } from "../core/board.js";
 import { t } from "../i18n/index.js";
-import { dailySeed } from "./daily.js";
-import { customPuzzleMode, decodePuzzle } from "./custom-puzzle.js";
+import { dailyPuzzleSeed, isDailyPuzzleDate } from "./daily-calendar.js";
+import { decodePuzzle } from "./custom-puzzle.js";
+import { customPuzzleMode } from "./custom-puzzle-mode.js";
 
 export const DAILY_PUZZLE_FAMILIES = Object.freeze({
   fill: { title: "짧은 판 비우기", description: "주어진 피스로 판을 비워 보세요." },
@@ -35,14 +36,6 @@ export const dailyPuzzleInfo = (family, goal) => {
     description: goal === "tst" ? t("첫 피스로 자리를 만든 뒤 T스핀 트리플을 하세요.") : t(info.description),
   };
 };
-
-export const isDailyPuzzleDate = key =>
-  typeof key === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(key) &&
-  Number.isFinite(Date.parse(key)) &&
-  new Date(key).toISOString().slice(0, 10) === key;
-
-export const dailyPuzzleSeed = key => dailySeed(`puzzle-v1:${key}`);
 
 /** 지붕과 우물을 포함한 시작판의 분포로 유형별 이름을 고른다. */
 export const dailyPuzzleTitle = (family, key, cells) => {

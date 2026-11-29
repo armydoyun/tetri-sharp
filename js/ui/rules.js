@@ -1,6 +1,7 @@
 // Custom 규칙 편집 대화상자. 바꿀 때마다 onChange(규칙 내용)를 부르고, 저장·적용은 호출한 쪽이 한다.
 import { gravityLabel } from "../modes/format.js";
-import { MODERN, PRESET_LIST, ruleLabel } from "../rules/presets.js";
+import { MODERN, PRESET_LIST } from "../rules/presets.js";
+import { ruleLabel } from "../i18n/rule-label.js";
 import { GRAVITY_OPTIONS, LIMITS, makeCustomRules, sanitizeRuleBody } from "../rules/sanitize.js";
 import { el, fieldRow, fillDialog, focusKey, restoreFocus } from "./dom.js";
 import { button, confirmButton, rangeRow, slider, tabBar, textInput, toggle } from "./components.js";

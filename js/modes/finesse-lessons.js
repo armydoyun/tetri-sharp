@@ -3,6 +3,7 @@ import { MODERN } from "../rules/presets.js";
 import { ROTATIONS } from "../rules/rotation/index.js";
 import { t } from "../i18n/index.js";
 import { finessePath, finessePlacement } from "./finesse.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const rules = Object.freeze({ ...MODERN, previewCount: 0, hold: Object.freeze({ enabled: false }) });
 const rotation = ROTATIONS[MODERN.rotation];
@@ -36,8 +37,7 @@ export const FINESSE_LESSONS = Object.freeze(
       name: label,
       description: t("점선 칸에 맞춘 뒤 하드 드롭하세요."),
       rules,
-      practice: true,
-      noReplay: true,
+      ...LESSON_DEFAULTS,
       lesson: { index, path },
       sequence: [type],
       hud: ["time"],
@@ -50,9 +50,6 @@ export const FINESSE_LESSONS = Object.freeze(
         return lock ? { result: finessePlacement(lock.cells) === placement ? "clear" : "fail" } : null;
       },
       hudLines: state => ({ label: t("줄"), value: String(state.stats.lines) }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({
         title: state.over === "clear" ? t("성공!") : t("실패"),
         detail: state.over === "clear" ? t("목표에 놓았어요") : t("목표와 다른 칸에 놓았어요"),

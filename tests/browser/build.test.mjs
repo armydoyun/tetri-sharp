@@ -17,7 +17,7 @@ import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solut
 import { PUZZLES } from "../../js/modes/puzzles.js";
 import { DEFAULT_RULES, encodePuzzle, PUZZLE_CELLS } from "../../js/modes/custom-puzzle.js";
 import { botDailyReplay } from "../helpers/daily.mjs";
-import { dateKey } from "../../js/modes/daily.js";
+import { dateKey } from "../../js/modes/daily-calendar.js";
 import { verifyReplay } from "../../js/replay/replay.js";
 import { findMode } from "../../js/modes/index.js";
 import { decodeRules } from "../../js/rules/share.js";
