@@ -126,8 +126,10 @@ test("설치 캐시로 서버 장애와 오프라인 상태에서도 기록·리
     await offline.reload();
     await ready(offline);
     await offline.click("#continue-run");
-    await offline.waitForFunction(() => document.body.dataset.screen === "play");
-    assert.equal(await offline.locator("#hud-pieces").textContent(), "1");
+    // 복원된 플레이 화면의 HUD는 다음 렌더 프레임에서 갱신된다.
+    await offline.waitForFunction(
+      () => document.body.dataset.screen === "play" && document.getElementById("hud-pieces")?.textContent === "1"
+    );
 
     await offline.click("#go-home");
     await offline.click('#confirm [data-confirm="ok"]');
@@ -138,8 +140,9 @@ test("설치 캐시로 서버 장애와 오프라인 상태에서도 기록·리
     await offline.reload();
     await ready(offline);
     await offline.click("#continue-run");
-    await offline.waitForFunction(() => document.body.dataset.screen === "play");
-    assert.equal(await offline.locator("#hud-lines").textContent(), "1 / 6");
+    await offline.waitForFunction(
+      () => document.body.dataset.screen === "play" && document.getElementById("hud-lines")?.textContent === "1 / 6"
+    );
     assert.deepEqual(errors, []);
   } finally {
     shellStatus = 200;
