@@ -302,16 +302,12 @@ body.touch-on .rule-slot-home {
 .home-tools-link {
   display: none;
   align-items: center;
-  min-height: var(--control-h-s);
+  min-height: max(var(--control-h-s), var(--touch-min, 0px));
   padding-inline: var(--space-3);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-m);
   color: var(--text);
   font-weight: 700;
-}
-
-@media (pointer: coarse) {
-  .home-tools-link { min-height: var(--touch-min); }
 }
 
 :is(.help-card, .more-modes) {
@@ -329,18 +325,14 @@ body.touch-on .rule-slot-home {
   list-style: none;
 }
 
-:is(.help-card, .more-modes) summary::-webkit-details-marker {
-  display: none;
-}
-
-:is(.help-card, .more-modes) summary::before {
+.help-card summary::before {
   content: "";
   width: 8px;
   height: 8px;
   border: 2px solid var(--accent);
 }
 
-:is(.help-card, .more-modes)[open] summary::before {
+.help-card[open] summary::before {
   background: var(--accent);
 }
 
