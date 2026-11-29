@@ -8,7 +8,7 @@ import { fromBase64Url, toBase64Url } from "../core/base64url.js";
 import { HEIGHT, VISIBLE_ROWS, WIDTH } from "../core/board.js";
 import { GARBAGE, PIECE_TYPES } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
-import { MODERN, PRESETS } from "../rules/presets.js";
+import { MODERN, PRESETS, ruleLabel } from "../rules/presets.js";
 import { RANDOMIZERS } from "../rules/randomizer/index.js";
 import { GRAVITY_OPTIONS, sanitizeRuleBody } from "../rules/sanitize.js";
 import { SCORINGS } from "../rules/scoring/index.js";
@@ -361,7 +361,7 @@ export const ruleSummary = puzzle => {
   const p = normalizePuzzle(puzzle);
   const r = p.rules;
   const parts = [];
-  if (p.base !== "modern") parts.push(t("{name} 바탕", { name: PRESETS[p.base].name }));
+  if (p.base !== "modern") parts.push(t("{name} 바탕", { name: ruleLabel(PRESETS[p.base].name) }));
   if (p.gravity === "20g") parts.push("20G");
   if (p.gravity === "rules") parts.push(t("규칙대로 떨어짐"));
   if (r.rotation !== DEFAULT_RULES.rotation) parts.push(t("{name} 회전", { name: r.rotation.toUpperCase() }));

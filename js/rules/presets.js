@@ -1,5 +1,6 @@
 // 규칙(RuleSet): 조작 물리 전부. 엔진은 이 객체만 읽고 동작을 정한다(모드·프리셋 이름으로 분기하지 않는다).
 // 시간 값은 모두 프레임(1/60초) 단위.
+import { t } from "../i18n/index.js";
 
 /**
  * @typedef {Object} RuleSet
@@ -89,3 +90,13 @@ export const ARCADE = Object.freeze({
 
 export const PRESETS = Object.freeze({ modern: MODERN, retro: RETRO, arcade: ARCADE });
 export const PRESET_LIST = Object.freeze([MODERN, RETRO, ARCADE]);
+
+const ruleLabels = new Map([
+  ["Modern", t("모던")],
+  ["Retro", t("레트로")],
+  ["Arcade", t("아케이드")],
+  ["Custom", t("맞춤")],
+]);
+
+/** 저장·공유 규칙의 이름은 유지하고 화면에만 번역한 이름을 표시한다. @param {string} name */
+export const ruleLabel = name => ruleLabels.get(name) ?? name;

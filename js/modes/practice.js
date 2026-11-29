@@ -236,15 +236,15 @@ const tooHigh = board => {
 export const DRILLS = Object.freeze([
   Object.freeze({
     id: "tsd",
-    name: "T-spin Double",
-    description: t("좌우가 바뀌는 T-spin Double 자리에 T를 돌려 넣기"),
+    name: t("T스핀 더블"),
+    description: t("좌우가 바뀌는 T스핀 더블 자리에 T를 돌려 넣기"),
     sequence: Object.freeze(["T"]),
     build: (board, rng) => buildTsd(board, rng.int(WIDTH - 2), rng.int(2) === 0),
     success: ev => ev.tspin === "full" && ev.lines === 2,
   }),
   Object.freeze({
     id: "tst",
-    name: "T-spin Triple",
+    name: t("T스핀 트리플"),
     description: t("지붕 아래로 T를 돌려 넣어 세 줄 지우기 · 좌우가 바뀌어요"),
     sequence: Object.freeze(["T"]),
     build: (board, rng) => {

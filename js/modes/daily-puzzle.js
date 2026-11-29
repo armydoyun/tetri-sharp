@@ -9,7 +9,7 @@ export const DAILY_PUZZLE_FAMILIES = Object.freeze({
   hold: { title: "홀드 순서", description: "홀드를 사용해 주어진 피스로 판을 비워 보세요." },
   tuck: { title: "처마 아래 끼워 넣기", description: "처마 아래 빈칸까지 피스를 보내 두 줄을 지우세요." },
   quad: { title: "4줄 우물 만들기", description: "앞 피스로 빈칸을 채운 뒤, 한 번에 네 줄을 지우세요." },
-  spin: { title: "T스핀 자리 만들기", description: "첫 피스로 자리를 만든 뒤 T-spin Double을 하세요." },
+  spin: { title: "T스핀 자리 만들기", description: "첫 피스로 자리를 만든 뒤 T스핀 더블을 하세요." },
   trap: {
     title: "첫 배치 함정",
     description: "주어진 피스로 판을 비우세요. 마지막에 남을 모양까지 생각해 보세요.",
@@ -32,7 +32,7 @@ export const dailyPuzzleInfo = (family, goal) => {
   const info = DAILY_PUZZLE_FAMILIES[family];
   return {
     title: t(info.title),
-    description: goal === "tst" ? t("첫 피스로 자리를 만든 뒤 T-spin Triple을 하세요.") : t(info.description),
+    description: goal === "tst" ? t("첫 피스로 자리를 만든 뒤 T스핀 트리플을 하세요.") : t(info.description),
   };
 };
 
