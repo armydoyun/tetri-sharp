@@ -21,7 +21,7 @@ export const EN = {
     "Use your friend's six moves and start with the second pass.",
   "시간차 도전 코드 또는 링크": "Time Shift challenge code or link",
   "코드 또는 링크": "Code or link",
-  "도전 코드 열기": "Open challenge code",
+  "코드 열기": "Open code",
   "시간차 도전 코드를 읽을 수 없어요. 코드나 단계 버전을 확인해 주세요.":
     "Could not read the challenge. Check the code or stage version.",
   "시간차 도전 공유": "Share Time Shift challenge",

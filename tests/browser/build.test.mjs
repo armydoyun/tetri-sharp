@@ -6522,7 +6522,9 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
       await press(sender.page, "Space");
       await advance(sender.page);
     }
+    await sender.page.setViewportSize({ width: 320, height: 568 });
     await sender.page.click('#results [data-action="export"]');
+    assert.deepEqual(await sender.page.evaluate(auditInPage), []);
     const field = sender.page.locator("#time-shift-share-code");
     const code = await field.inputValue();
     assert.match(code, /^TS1-/);
@@ -6542,14 +6544,18 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     await friend.page.click("#ask-cancel");
     assert.equal((await saved(friend.page)).id, original.id);
 
+    await friend.page.setViewportSize({ width: 320, height: 568 });
     await friend.page.click('[data-mode="time-shift-1"]');
+    assert.deepEqual(await friend.page.evaluate(auditInPage), []);
     await friend.page.click("#time-shift-paste");
+    assert.deepEqual(await friend.page.evaluate(auditInPage), []);
     const input = friend.page.locator("#time-shift-code");
     await input.fill("TS1-invalid");
     await input.press("Enter");
     assert.match(await friend.page.locator("#time-shift-stages .notice-slot").textContent(), /Could not read/);
     await input.fill(code);
     await input.press("Enter");
+    assert.deepEqual(await friend.page.evaluate(auditInPage), []);
     await friend.page.click("#time-shift-accept");
     await friend.page.click("#ask-ok");
     await friend.page.waitForFunction(() => document.body.dataset.screen === "play");
