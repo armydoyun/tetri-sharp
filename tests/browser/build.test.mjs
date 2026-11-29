@@ -153,6 +153,88 @@ const startMode = async (page, id) => {
   });
 };
 
+test("첫 스프린트: 설정된 키를 안내하고 새로고침 후 이미 익힌 동작은 다시 안내하지 않는다", async () => {
+  const { context, page, errors } = await openPage(
+    () => {
+      localStorage.setItem(
+        "tetrisharp:settings",
+        JSON.stringify({ access: { countdown: "off" }, keymap: { HARD: ["KeyV"] } })
+      );
+    },
+    undefined,
+    { frameClock: true }
+  );
+  const currentHint = () => page.locator(".sprint-guide-step:visible");
+  const press = code => runKeys(page, [[code, 1]]);
+  try {
+    await startMode(page, "sprint40");
+    const board = await page.locator("#board").boundingBox();
+    assert.equal(await currentHint().getAttribute("data-event"), "move");
+    await press("ArrowLeft");
+    assert.equal(await currentHint().getAttribute("data-event"), "rotate");
+    await page.click("#pause-game");
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
+    await page.click("#continue-run");
+    await page.waitForFunction(() => document.body.dataset.screen === "play");
+    assert.equal(await currentHint().getAttribute("data-event"), "rotate");
+    await press("ArrowUp");
+    assert.equal(await currentHint().getAttribute("data-event"), "hardDrop");
+    assert.equal(await currentHint().locator("kbd").textContent(), "V");
+    await press("KeyV");
+    assert.equal(await visible(page, "sprint-guide"), false);
+    assert.deepEqual(await page.locator("#board").boundingBox(), board, "안내가 사라져도 보드는 움직이지 않는다");
+    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await press("KeyV");
+    await page.locator('#results [data-action="retry"]').click();
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
+    assert.equal(await visible(page, "sprint-guide"), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자유 연습을 이용한다", async () => {
+  const { context, page, errors } = await openPage(
+    () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
+    undefined,
+    { viewport: { width: 320, height: 568 }, hasTouch: true, frameClock: true }
+  );
+  const currentHint = () => page.locator(".sprint-guide-step:visible");
+  const tap = async action => {
+    await page.locator(`[data-touch="${action}"]`).tap({ timeout: 3000 });
+    await page.evaluate(() => window.advanceFrame());
+  };
+  try {
+    await startMode(page, "sprint40");
+    assert.equal(await currentHint().getAttribute("data-event"), "move");
+    assert.equal(await currentHint().locator("svg").count(), 2);
+    await tap("LEFT");
+    await currentHint().and(page.locator('[data-event="rotate"]')).waitFor();
+    await tap("CW");
+    await currentHint().and(page.locator('[data-event="hardDrop"]')).waitFor();
+    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await tap("HARD");
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "results");
+    assert.match(await text(page, "results-metric"), /^40줄 중 \d+줄$/);
+    const retry = page.locator('#results [data-action="retry"]');
+    const practice = page.locator("#results-free-practice");
+    assert.equal(await retry.evaluate(el => getComputedStyle(el).gridColumn), "1 / -1");
+    await practice.tap();
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
+    assert.match(await text(page, "session-title"), /자유 쌓기/);
+    await page.click("#pause-game");
+    await page.click('#pause [data-action="menu"]');
+    await page.click('[data-confirm="ok"]');
+    await page.locator("#practice[open]").waitFor();
+    await page.keyboard.press("Escape");
+    await startMode(page, "sprint40");
+    assert.equal(await visible(page, "sprint-guide"), false, "두 번째 스프린트에는 안내가 없다");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("이어서 하기: 일곱 기본 모드에서 새로고침 뒤 같은 보드와 시간을 복원한다", async () => {
   const { context, page, errors } = await openPage(
     () => {
@@ -4754,18 +4836,20 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
 
     /** 버튼이 화면 안에 다 보이고, 가운데를 누르면 그 버튼이 눌리는가 */
-    const reachable = selector =>
-      page.$$eval(selector, els =>
-        els
-          .filter(el => el.checkVisibility())
-          .map(el => {
-            const r = el.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-            return inside && !!hit && el.contains(hit) ? "" : el.textContent.trim();
-          })
-          .filter(Boolean)
-      );
+    const reachable = async (selector, scroll = false) => {
+      const unreachable = [];
+      for (const button of await page.locator(`${selector}:visible`).all()) {
+        if (scroll) await button.scrollIntoViewIfNeeded();
+        const problem = await button.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+          return inside && !!hit && el.contains(hit) ? null : el.textContent.trim() || el.getAttribute("aria-label");
+        });
+        if (problem) unreachable.push(problem);
+      }
+      return unreachable;
+    };
     /** 글자가 한 줄을 넘게 꺾인 버튼 라벨 */
     const wrappedLabels = selector =>
       page.$$eval(selector, els =>
@@ -4813,8 +4897,7 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     const cols = Math.round((board.width / board.height) * 22);
     const field = (board.width * 10) / cols;
     assert.ok(field >= 68 && board.height >= 150, `리플레이 판 ${field}×${board.height}(${cols}칸) · ${where}`);
-    await page.locator('[data-replay="share"]').scrollIntoViewIfNeeded();
-    assert.deepEqual(await reachable(".replay-bar .btn"), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
+    assert.deepEqual(await reachable(".replay-bar .btn", true), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
     assert.deepEqual(errors, []);
     await context.close();
   }

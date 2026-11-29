@@ -102,6 +102,7 @@ import { showPuzzleReview } from "./ui/puzzle-review.js";
 import { createPuzzleGoalHud } from "./app/puzzle-goal-hud.js";
 import { createInputDisplay } from "./app/input-display.js";
 import { createKeyHelp } from "./app/key-help.js";
+import { createSprintGuide } from "./app/sprint-guide.js";
 import { setupBackup } from "./app/backup.js";
 import { downloadJson } from "./app/download.js";
 import { takeLinkHash } from "./app/links.js";
@@ -146,6 +147,9 @@ const practiceProgress = createPracticeProgress(store);
 const expeditionProgress = createExpeditionProgress(store);
 const timeShiftProgress = createTimeShiftProgress(store);
 const sprintHistory = createSprintHistory(store);
+const sprintGuide = createSprintGuide($("sprint-guide"));
+let firstSprint = false;
+let finishedSprintHere = false;
 let settings = loadSettings(store);
 let bindings = compileKeymap(settings.keymap);
 let padBindings = compilePadmap(settings.padmap);
@@ -876,6 +880,13 @@ const start = (
   confirming = null;
   if (screen === "replay") replayView.stop();
   mode = m;
+  firstSprint =
+    m.id === "sprint40" &&
+    !target &&
+    !finishedSprintHere &&
+    !sprintHistory.rulesIds().length &&
+    !records.rulesIdsFor(m).length;
+  sprintGuide.reset();
   puzzleReview.reset();
   failedPuzzleMove = null;
   reviewPractice = false;
@@ -1422,8 +1433,10 @@ const finish = () => {
   else runs.clear();
   setScreen("results");
   countdownEl.hidden = true;
-  if (mode.id === "sprint40" && state.stats.pieces > 0)
+  if (mode.id === "sprint40" && state.stats.pieces > 0) {
+    finishedSprintHere = true;
     sprintHistory.add(rules.id, state.frame, state.over === "clear");
+  }
   if (state.over === "clear" && isGuidedPractice()) {
     practiceProgress.mark(mode.id, lessonHintState(state)?.usedHint);
   }
@@ -1491,6 +1504,16 @@ const finish = () => {
     );
   }
   const retry = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="retry"]'));
+  $("results-free-practice")?.remove();
+  if (firstSprint && state.over !== "clear") {
+    retry.after(
+      button({
+        id: "results-free-practice",
+        label: t("자유 연습"),
+        onClick: () => start(findMode("practice-free"), rules),
+      })
+    );
+  }
   retry.querySelector(".btn-label").textContent =
     mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("처음부터")) : t("다시 하기");
   lastReplay = recorder ? recorder.finish(state) : null;
@@ -2192,11 +2215,27 @@ const coarse = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)"
 const noHover = typeof matchMedia === "function" ? matchMedia("(hover: none)") : null;
 const isTouchScreen = () =>
   Boolean(coarse?.matches) || (Boolean(noHover?.matches) && (navigator.maxTouchPoints ?? 0) > 0);
+const renderSprintGuide = () => {
+  const touch = touchVisible(settings.touch, isTouchScreen());
+  const enabled =
+    firstSprint && !sceneView.current && (screen === "play" || screen === "countdown" || screen === "paused");
+  document.body.classList.toggle("has-sprint-guide", enabled);
+  sprintGuide.render({
+    enabled,
+    active: screen === "play",
+    touch,
+    gestures: gesturesOn(),
+    pad: Boolean(padRef?.connected),
+    hardDrop: rules.hardDrop,
+    settings,
+  });
+};
 const applyTouch = () => {
   document.body.classList.toggle("touch-on", touchVisible(settings.touch, isTouchScreen()));
   // 제스처 방식: 보드 아래 버튼 대신 보드를 밀고 두드린다
   document.body.classList.toggle("gestures-mode", gesturesOn());
   gestures.setEnabled((screen === "play" || screen === "countdown") && gesturesOn());
+  renderSprintGuide();
 };
 coarse?.addEventListener?.("change", applyTouch);
 noHover?.addEventListener?.("change", applyTouch);
@@ -2592,6 +2631,7 @@ const advanceRun = (held, pressed, restoredStep = null) => {
   recorder?.input(held, pressed);
   const hadActive = Boolean(game.state.active);
   const events = game.step({ held, pressed });
+  if (firstSprint) sprintGuide.observe(events, reconstructing);
   if (versus) {
     const cpuInput = versus.bot.input();
     versus.recorder.input(cpuInput.held, cpuInput.pressed);
@@ -2674,6 +2714,7 @@ const loop = now => {
   if (pad.connected !== padCount) {
     padCount = pad.connected;
     renderKeyHelp();
+    renderSprintGuide();
   }
   acc += Math.min(now - last, MAX_CATCH_UP_MS);
   last = now;

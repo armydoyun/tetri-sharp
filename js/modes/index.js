@@ -73,7 +73,7 @@ export const SPRINT_40 = Object.freeze({
   summary: state =>
     state.over === "clear"
       ? { title: t("완료!"), metric: formatTime(state.frame) }
-      : { title: t("게임 오버"), metric: t("{n} / {goal}줄", { n: state.stats.lines, goal: SPRINT_GOAL }) },
+      : { title: t("게임 오버"), metric: t("{goal}줄 중 {n}줄", { n: state.stats.lines, goal: SPRINT_GOAL }) },
   record: Object.freeze({ metric: "frames", order: "asc" }),
   formatRecord: recordTime,
   isRecordable: state => state.over === "clear",

@@ -422,6 +422,39 @@ body[data-game-surface="scheme"] .board-wrap {
   gap: var(--space-2);
 }
 
+.sprint-guide {
+  display: none;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: var(--border-w) solid var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-s);
+}
+
+.has-sprint-guide .sprint-guide {
+  display: grid;
+}
+
+.sprint-guide:not(:has(> :not(.is-invisible))) {
+  visibility: hidden;
+}
+
+.sprint-guide-step {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body.has-sprint-guide {
+    --chrome-h: calc(176px + var(--space-6));
+  }
+}
+
 .race-panel {
   display: grid;
   justify-items: center;
@@ -1831,6 +1864,7 @@ body.gestures-mode {
   order: -1;
 }
 
+.results-card:has(#results-free-practice) [data-action="retry"],
 body.is-time-shift .results-card [data-action="retry"] {
   grid-column: 1 / -1;
 }
