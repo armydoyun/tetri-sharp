@@ -100,7 +100,7 @@ export const createDailyUI = ({ dialog, dates, getEntry, makeCode, makeLink, onS
     const updateEntry = async () => {
       const current = ++version;
       entry = getEntry(pickedDate);
-      modeLine.textContent = t("{mode} · Modern · 모두 같은 블록 순서", { mode: entry.mode.baseName });
+      modeLine.textContent = t("{mode} · 모던 · 모두 같은 블록 순서", { mode: entry.mode.baseName });
       best.textContent = entry.best
         ? t("최고 기록 {record}", { record: entry.mode.formatRecord(entry.best) })
         : t("이 날짜의 기록이 없어요");

@@ -49,7 +49,7 @@ import {
   verifyReplay,
 } from "./replay/replay.js";
 import { recordKey } from "./storage/records.js";
-import { MODERN, PRESETS, PRESET_LIST } from "./rules/presets.js";
+import { MODERN, PRESETS, PRESET_LIST, ruleLabel } from "./rules/presets.js";
 import { makeCustomRules, sanitizeRuleBody } from "./rules/sanitize.js";
 import { decodeRules } from "./rules/share.js";
 import { createSfx } from "./audio/sfx.js";
@@ -429,7 +429,7 @@ const rulesTrial = {
   ...ENDLESS,
   id: "rules-trial",
   name: t("규칙 시험 플레이"),
-  description: t("Endless에서 지금 규칙을 시험해요. 기록은 남지 않아요."),
+  description: t("무한 모드에서 지금 규칙을 시험해요. 기록은 남지 않아요."),
   practice: true,
   noReplay: true,
 };
@@ -459,7 +459,7 @@ const renderRuleSlotRow = () => {
     row.replaceChildren(
       el("p", {
         class: "rule-slot-hint",
-        text: t("Custom을 고르면 규칙을 직접 바꾸고, 내 규칙을 10개까지 저장해 공유할 수 있어요."),
+        text: t("맞춤을 고르면 규칙을 직접 바꾸고, 내 규칙을 10개까지 저장해 공유할 수 있어요."),
       })
     );
 };
@@ -468,7 +468,7 @@ const renderRuleTabs = () => {
   const tabs = $("rule-tabs");
   tabs.replaceChildren(
     ...segmentButtons(
-      RULE_CHOICES.map(id => [id, id === "custom" ? "Custom" : PRESETS[id].name]),
+      RULE_CHOICES.map(id => [id, id === "custom" ? ruleLabel("Custom") : ruleLabel(PRESETS[id].name)]),
       ruleChoice,
       id => {
         ruleChoice = id;
@@ -568,7 +568,7 @@ const renderMenu = () => {
   const custom = ruleChoice === "custom";
   const gravity = gravityLabel(ruleSet.gravity, t);
   const gravitySetting = ruleSet.gravityMode === "fixed" ? gravity : t("모드별 중력");
-  const active = t("규칙 · {name}", { name: ruleSet.name });
+  const active = t("규칙 · {name}", { name: ruleLabel(ruleSet.name) });
   $("active-rules").textContent = custom ? `${active} · ${gravitySetting}` : active;
   const modeRow = m => {
     const best = records.best(m, ruleSet);
@@ -1471,7 +1471,7 @@ const finish = () => {
   $("results-achievements").textContent = freshAchievements.length
     ? t("업적 달성 · {names}", { names: freshAchievements.map(a => a.name).join(", ") })
     : playCounts() && !isRankedRules(rules)
-      ? t("Custom 규칙 판은 플레이 업적만 쌓여요")
+      ? t("맞춤 규칙 판은 플레이 업적만 쌓여요")
       : "";
   const nextPuzzle = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="next-puzzle"]'));
   const hasNext = nextStage() || (mode.puzzle?.number && mode.puzzle.number < PUZZLES.length);
@@ -1523,7 +1523,7 @@ const finish = () => {
   }
   recorder = null;
 
-  $("results-mode").textContent = `${mode.name} · ${rules.name}`;
+  $("results-mode").textContent = `${mode.name} · ${ruleLabel(rules.name)}`;
   const summary = mode.summary(state);
   const detail = reviewPractice
     ? t("마지막 수 연습")
@@ -1716,7 +1716,7 @@ const previewRuleImport = body => {
   const changes = ruleChanges(body);
   return ask({
     title: t("받은 규칙 미리보기"),
-    message: changes.length ? t("Modern 기본값과 다른 설정") : noRuleChanges(),
+    message: changes.length ? t("모던 기본값과 다른 설정") : noRuleChanges(),
     details: changes,
     okLabel: t("내 규칙에 저장"),
     okIcon: "folder",
@@ -2358,11 +2358,11 @@ for (const btn of document.querySelectorAll("[data-action]")) {
       else if (lastReplay) replayView.start(lastReplay, "results", "", true);
     }
     if (action === "stats" && game)
-      statsUI.open(game.state, `${mode.name} · ${rules.name}`, !!mode.splits && splits.length > 0);
+      statsUI.open(game.state, `${mode.name} · ${ruleLabel(rules.name)}`, !!mode.splits && splits.length > 0);
     if (action === "export") {
       if (mode.trialCode) puzzleEditor.open();
       else if (timeShiftChallengeMoves()) shareTimeShift();
-      else if (lastReplay && !lastReplay.cpu) shareUI.open(lastReplay, `${mode.name} · ${rules.name}`);
+      else if (lastReplay && !lastReplay.cpu) shareUI.open(lastReplay, `${mode.name} · ${ruleLabel(rules.name)}`);
     }
   });
 }

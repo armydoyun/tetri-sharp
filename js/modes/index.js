@@ -60,7 +60,7 @@ const SPRINT_GOAL = 40;
 /** @type {Mode} */
 export const SPRINT_40 = Object.freeze({
   id: "sprint40",
-  name: "Sprint 40L",
+  name: t("40줄 스프린트"),
   description: t("40줄을 가장 빨리 지우기"),
   rules: MODERN,
   goal: SPRINT_GOAL,
@@ -92,7 +92,7 @@ const MARATHON_GOAL = 150;
 export const MARATHON = Object.freeze({
   id: "marathon",
   hud: Object.freeze(["time", "score", "level", "lines", "pieces", "pps"]),
-  name: "Marathon",
+  name: t("마라톤"),
   description: t("150줄 · 10줄마다 빨라진다"),
   rules: MODERN,
   goal: MARATHON_GOAL,
@@ -117,7 +117,7 @@ const ULTRA_FRAMES = 2 * 60 * 60;
 export const ULTRA = Object.freeze({
   id: "ultra",
   hud: Object.freeze(["time", "score", "lines", "pieces", "pps"]),
-  name: "Ultra",
+  name: t("울트라"),
   description: t("2분 동안 최고 점수"),
   rules: MODERN,
   timeLimit: ULTRA_FRAMES,
@@ -201,7 +201,7 @@ export const masterGrade = level =>
 export const MASTER = Object.freeze({
   id: "master",
   hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
-  name: "Master",
+  name: t("마스터"),
   description: t("레벨 999까지 · 500부터 20G"),
   rules: MODERN,
   initialLevel: 0,
@@ -250,7 +250,7 @@ export const garbageRows = board => {
 export const DIG = Object.freeze({
   id: "dig",
   hud: Object.freeze(["time", "lines", "pieces", "pps"]),
-  name: "Dig",
+  name: t("파내기"),
   description: t("쓰레기 {n}줄을 가장 빨리 파내기", { n: DIG_ROWS }),
   rules: MODERN,
   goal: DIG_ROWS,
@@ -301,7 +301,7 @@ export const survivalBlock = lockEvent => lockEvent.lines * (lockEvent.tspin ===
 export const SURVIVAL = Object.freeze({
   id: "survival",
   hud: Object.freeze(["time", "goal", "level", "lines", "pieces", "pps"]),
-  name: "Survival",
+  name: t("생존"),
   description: t("올라오는 쓰레기 줄 버티기 · 줄을 지우면 막아요"),
   rules: MODERN,
   setup: (state, rng) => {
@@ -348,7 +348,7 @@ export const SURVIVAL = Object.freeze({
 export const ZEN = Object.freeze({
   id: "zen",
   hud: Object.freeze(["time", "score", "lines", "pieces", "pps"]),
-  name: t("Endless (이전 규칙)"),
+  name: t("무한 (이전 규칙)"),
   description: t("막힐 때까지 끝없이"),
   rules: MODERN,
   check: () => null,
@@ -370,7 +370,7 @@ export const ENDLESS_MAX_LEVEL = 20;
 export const ENDLESS = Object.freeze({
   id: "endless",
   hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
-  name: "Endless",
+  name: t("무한"),
   description: t("10줄마다 빨라지며 막힐 때까지"),
   rules: MODERN,
   check: () => null,

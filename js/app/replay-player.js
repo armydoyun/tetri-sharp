@@ -5,6 +5,7 @@ import { analyzeReplay } from "../replay/analyze.js";
 import { createPlayer } from "../replay/replay.js";
 import { formatTime } from "../modes/format.js";
 import { t } from "../i18n/index.js";
+import { ruleLabel } from "../rules/presets.js";
 import { button, guardRangeTouch } from "../ui/components.js";
 import { el } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";
@@ -358,7 +359,7 @@ export const createReplayPlayer = deps => {
     }
     replayPractice.hidden = !ownReplay || replay.mode !== "sprint40";
     replayNote.textContent = note;
-    $("replay-title").textContent = `${session.mode.name} · ${session.rules.name}`;
+    $("replay-title").textContent = `${session.mode.name} · ${ruleLabel(session.rules.name)}`;
     renderMarkers();
     /** @type {HTMLButtonElement} */ (replayBar.querySelector('[data-replay="race"]')).hidden = !hooks.canRace(replay);
     /** @type {HTMLButtonElement} */ (replayBar.querySelector('[data-replay="share"]')).hidden = battle;
@@ -456,7 +457,7 @@ export const createReplayPlayer = deps => {
         return hooks.onMakePuzzle(player.game.state);
       }
       if (action === "share" && playing && !player?.cpu)
-        return hooks.onShare(playing, `${session.mode.name} · ${session.rules.name}`);
+        return hooks.onShare(playing, `${session.mode.name} · ${ruleLabel(session.rules.name)}`);
       if (action === "race" && playing) return hooks.onRace(playing);
       if (action === "restart") return restartReplay();
       if (action === "exit") return stopReplay();

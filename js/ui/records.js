@@ -2,7 +2,7 @@
 // 표는 늘 10줄이라 고르는 조건이 바뀌어도 대화상자 크기가 그대로다(원칙 2).
 import { recentSprintMedian } from "../storage/sprint-history.js";
 import { formatDate, formatTime } from "../modes/format.js";
-import { PRESET_LIST } from "../rules/presets.js";
+import { PRESET_LIST, ruleLabel } from "../rules/presets.js";
 import { recordKey } from "../storage/records.js";
 import { MAX_RANKED } from "../replay/replay.js";
 import { el, fillDialog, fieldRow } from "./dom.js";
@@ -72,7 +72,10 @@ export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayF
         ? [...new Set([...records.rulesIdsFor(mode), ...sprintHistory.rulesIds()])]
         : records.rulesIdsFor(mode);
     const customs = ids.filter(id => !PRESET_LIST.some(p => p.id === id));
-    return [...PRESET_LIST.map(p => [p.id, p.name]), ...customs.map(id => [id, `Custom ${id.slice(7)}`])];
+    return [
+      ...PRESET_LIST.map(p => [p.id, ruleLabel(p.name)]),
+      ...customs.map(id => [id, t("맞춤 {code}", { code: id.slice(7) })]),
+    ];
   };
 
   const render = () => {
@@ -193,7 +196,7 @@ export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayF
         ? el("p", {
             class: "records-rank",
             id: "records-rank",
-            text: t("랭크와 업적은 기본 규칙(Modern·Retro·Arcade)에서만 받아요"),
+            text: t("랭크와 업적은 기본 규칙(모던·레트로·아케이드)에서만 받아요"),
           })
         : null;
     const empty = el("p", {

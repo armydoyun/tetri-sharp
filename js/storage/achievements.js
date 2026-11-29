@@ -55,28 +55,40 @@ const total = (id, key, goal, name, description) => ({
 export const ACHIEVEMENTS = Object.freeze([
   play("first-line", t("첫 줄"), t("줄을 처음으로 지우기"), s => s.stats.lines > 0),
   play("quad", t("4줄 한 번에"), t("한 피스로 4줄 지우기"), s => clears(s, "none-4")),
-  play("tsd", "T-spin Double", t("T를 돌려 넣어 2줄 지우기"), s => clears(s, "full-2")),
-  play("tst", "T-spin Triple", t("T를 돌려 넣어 3줄 지우기"), s => clears(s, "full-3")),
+  play("tsd", t("T스핀 더블"), t("T를 돌려 넣어 2줄 지우기"), s => clears(s, "full-2")),
+  play("tst", t("T스핀 트리플"), t("T를 돌려 넣어 3줄 지우기"), s => clears(s, "full-3")),
   play("perfect", t("퍼펙트 클리어"), t("판을 완전히 비우기"), s => (s.tally?.perfect ?? 0) > 0),
   play("combo5", t("5콤보"), t("줄 삭제 6번 연속(5콤보)"), s => (s.tally?.maxCombo ?? 0) >= 5),
   play("b2b4", t("백투백 4연속"), t("4줄·T-spin 같은 어려운 삭제 4번 연속"), s => (s.tally?.maxB2b ?? 0) >= 4),
 
-  inMode("sprint-clear", "sprint40", t("Sprint 완주"), t("Sprint 40L 끝까지"), s => s.over === "clear"),
+  inMode("sprint-clear", "sprint40", t("스프린트 완주"), t("40줄 스프린트 끝까지"), s => s.over === "clear"),
   inMode(
     "sprint-2m",
     "sprint40",
-    t("Sprint 2분"),
-    t("Sprint 40L 2분 안에"),
+    t("스프린트 2분"),
+    t("40줄 스프린트 2분 안에"),
     s => s.over === "clear" && s.frame <= 2 * MIN
   ),
-  inMode("sprint-1m", "sprint40", t("Sprint 1분"), t("Sprint 40L 1분 안에"), s => s.over === "clear" && s.frame <= MIN),
-  inMode("marathon-clear", "marathon", t("Marathon 완주"), t("150줄 끝까지"), s => s.over === "clear"),
-  inMode("ultra-30k", "ultra", t("Ultra 3만 점"), t("2분 동안 30,000점"), s => s.over === "timeUp" && s.score >= 30000),
-  inMode("master-500", "master", t("20G 진입"), t("Master 레벨 500"), s => s.level >= 500),
-  inMode("master-999", "master", t("Master 완주"), t("Master 레벨 999"), s => s.level >= 999),
-  inMode("dig-clear", "dig", t("다 파냄"), t("Dig 쓰레기 10줄 모두"), s => s.over === "clear"),
-  inMode("survival-3m", "survival", t("3분 버티기"), t("Survival 3분"), s => s.frame >= 3 * MIN),
-  inMode("endless-100", "endless", t("Endless 100줄"), t("Endless에서 100줄"), s => s.stats.lines >= 100),
+  inMode(
+    "sprint-1m",
+    "sprint40",
+    t("스프린트 1분"),
+    t("40줄 스프린트 1분 안에"),
+    s => s.over === "clear" && s.frame <= MIN
+  ),
+  inMode("marathon-clear", "marathon", t("마라톤 완주"), t("150줄 끝까지"), s => s.over === "clear"),
+  inMode(
+    "ultra-30k",
+    "ultra",
+    t("울트라 3만 점"),
+    t("2분 동안 30,000점"),
+    s => s.over === "timeUp" && s.score >= 30000
+  ),
+  inMode("master-500", "master", t("20G 진입"), t("마스터 레벨 500"), s => s.level >= 500),
+  inMode("master-999", "master", t("마스터 완주"), t("마스터 레벨 999"), s => s.level >= 999),
+  inMode("dig-clear", "dig", t("다 파냄"), t("쓰레기 10줄 모두 파내기"), s => s.over === "clear"),
+  inMode("survival-3m", "survival", t("3분 버티기"), t("생존 모드에서 3분"), s => s.frame >= 3 * MIN),
+  inMode("endless-100", "endless", t("무한 100줄"), t("무한 모드에서 100줄"), s => s.stats.lines >= 100),
   {
     id: "rank-s",
     group: "modes",
