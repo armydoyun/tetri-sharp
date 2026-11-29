@@ -76,7 +76,7 @@ test("오늘의 도전 모드: 시작일 전은 늘 Sprint 40L, 그날부터 Spr
   // 같은 날짜는 언제 만들어도 같은 모드(리플레이 검증이 이 값에 기댄다)
   const ultraDay = dailyMode("2026-12-02");
   assert.equal(ultraDay.timeLimit, ULTRA.timeLimit);
-  assert.equal(ultraDay.baseName, "Ultra");
+  assert.equal(ultraDay.baseName, "울트라");
   assert.equal(findDaily("daily-20261202"), ultraDay);
   assert.equal(dailyMode("2026-12-03").check.toString(), DIG.check.toString());
 });

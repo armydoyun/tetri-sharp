@@ -142,9 +142,7 @@ const scenarios = async (page, quick) => {
     if (hasSpins) await spinDetails.click();
   }
   for (const p of ["retro", "arcade", "modern"]) {
-    await page
-      .click(`#rules-editor .rule-presets button:has-text("${p[0].toUpperCase() + p.slice(1)}")`)
-      .catch(() => {});
+    await page.click(`#rules-editor .rule-presets [data-preset="${p}"]`).catch(() => {});
   }
   await esc();
   await page.click('[data-rules="modern"]');

@@ -52,8 +52,8 @@ const CHAPTER_GOALS = Object.freeze({
   tuck: t("내린 뒤 처마 아래로 밀어 넣어 2줄"),
   spin: t("틈 앞에서 돌려 끼워 넣어 2줄"),
   mini: t("T를 마지막에 돌려 넣어 Mini로 한 줄"),
-  tsd: t("T 하나로 T-spin Double"),
-  tst: t("T 하나로 T-spin Triple"),
+  tsd: t("T 하나로 T스핀 더블"),
+  tst: t("T 하나로 T스핀 트리플"),
 });
 
 export const createPuzzleUI = ({

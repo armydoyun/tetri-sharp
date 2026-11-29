@@ -117,7 +117,7 @@ export const createScenePractice = deps => {
     const { game } = session;
     const { originalFrame, originalBlocked } = scene.rescue;
     const delta = game.state.frame - originalFrame;
-    $("scene-result-range").textContent = t("Survival 구조 연습");
+    $("scene-result-range").textContent = t("생존 구조 연습");
     $("scene-result-title").textContent = delta > 0 ? t("더 버텼어요") : delta < 0 ? t("덜 버텼어요") : t("같은 시간");
     $("scene-result-original").textContent = formatTime(originalFrame - scene.startFrame);
     $("scene-result-attempt").textContent = formatTime(game.state.frame - scene.startFrame);
@@ -134,7 +134,7 @@ export const createScenePractice = deps => {
 
   const title = () =>
     scene.rescue
-      ? t("Survival 구조 연습")
+      ? t("생존 구조 연습")
       : scene.target
         ? t("피네스 장면 연습")
         : scene.split

@@ -1,6 +1,6 @@
 // Custom 규칙 편집 대화상자. 바꿀 때마다 onChange(규칙 내용)를 부르고, 저장·적용은 호출한 쪽이 한다.
 import { gravityLabel } from "../modes/format.js";
-import { MODERN, PRESET_LIST } from "../rules/presets.js";
+import { MODERN, PRESET_LIST, ruleLabel } from "../rules/presets.js";
 import { GRAVITY_OPTIONS, LIMITS, makeCustomRules, sanitizeRuleBody } from "../rules/sanitize.js";
 import { el, fieldRow, fillDialog, focusKey, restoreFocus } from "./dom.js";
 import { button, confirmButton, rangeRow, slider, tabBar, textInput, toggle } from "./components.js";
@@ -250,7 +250,7 @@ export const ruleChanges = rules =>
     return [`${fixedGravity ? t("고정 중력") : field.label} ${format(value)}`];
   });
 
-export const noRuleChanges = () => t("Modern 기본값과 같아요.");
+export const noRuleChanges = () => t("모던 기본값과 같아요.");
 
 /** 탭: FIELDS의 구역 이름 + 공유 */
 const TABS = [...FIELDS.filter(f => f.section).map(f => [f.section, f.section]), [t("공유"), t("공유")]];
@@ -387,7 +387,7 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
       el(
         "div",
         { class: "rule-share-summary" },
-        el("strong", { text: changes.length ? t("Modern 기본값과 다른 설정") : noRuleChanges() }),
+        el("strong", { text: changes.length ? t("모던 기본값과 다른 설정") : noRuleChanges() }),
         ...(changes.length ? [el("ul", { class: "rule-change-list" }, ...changes.map(text => el("li", { text })))] : [])
       ),
       fieldRow({
@@ -450,7 +450,7 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
     addSlot.addEventListener("click", () => {
       if (!slots.add(t("내 규칙 {n}", { n: state.slots.length + 1 }), PRESET_LIST[0])) return;
       undo = null;
-      message = t("새 규칙을 만들었어요(Modern 값에서 시작)");
+      message = t("새 규칙을 만들었어요(모던 값에서 시작)");
       render("rule-slot-name");
     });
     const duplicateSlot = button({
@@ -501,13 +501,13 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
       { class: "rule-presets" },
       el("span", { class: "field-help", text: t("프리셋에서 시작") }),
       ...PRESET_LIST.map(p => {
-        const b = button({ label: p.name, size: "s", "data-preset": p.id });
+        const b = button({ label: ruleLabel(p.name), size: "s", "data-preset": p.id });
         b.addEventListener("click", () => {
           undo = { body: sanitizeRuleBody(rules), slot: state.active };
           onChange(sanitizeRuleBody(p));
           message = t("‘{rule}’을 {name} 값으로 채웠어요. 되돌리기로 전으로 돌아갈 수 있어요.", {
             rule: slots.active().name,
-            name: p.name,
+            name: ruleLabel(p.name),
           });
           render();
           /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-preset="${p.id}"]`))?.focus();
@@ -598,7 +598,7 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
       },
     });
     fillDialog(dialog, {
-      title: t("Custom 규칙"),
+      title: t("맞춤 규칙"),
       body,
       notice,
       actions: [trial, undoButton],

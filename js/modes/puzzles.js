@@ -315,8 +315,8 @@ export const KIND_NAMES = Object.freeze({
   combo: t("콤보 이어 가기"),
   spin: t("돌려 넣기"),
   mini: "T-spin Mini",
-  tsd: "T-spin Double",
-  tst: "T-spin Triple",
+  tsd: t("T스핀 더블"),
+  tst: t("T스핀 트리플"),
 });
 
 /** 장 순서(쉬운 것부터): 판 비우기 → 4줄 만들기 → 콤보 → 밀어 넣기 → 돌려 넣기 → T-spin Mini → Double → Triple */
