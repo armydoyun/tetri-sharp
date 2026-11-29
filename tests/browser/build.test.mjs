@@ -198,10 +198,13 @@ test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자�
   const { context, page, errors } = await openPage(
     () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
     undefined,
-    { viewport: { width: 320, height: 568 }, hasTouch: true }
+    { viewport: { width: 320, height: 568 }, hasTouch: true, frameClock: true }
   );
   const currentHint = () => page.locator(".sprint-guide-step:visible");
-  const tap = action => page.locator(`[data-touch="${action}"]`).tap({ timeout: 3000 });
+  const tap = async action => {
+    await page.locator(`[data-touch="${action}"]`).tap({ timeout: 3000 });
+    await page.evaluate(() => window.advanceFrame());
+  };
   try {
     await startMode(page, "sprint40");
     assert.equal(await currentHint().getAttribute("data-event"), "move");
@@ -210,14 +213,8 @@ test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자�
     await currentHint().and(page.locator('[data-event="rotate"]')).waitFor();
     await tap("CW");
     await currentHint().and(page.locator('[data-event="hardDrop"]')).waitFor();
-    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) {
-      try {
-        await tap("HARD");
-      } catch (error) {
-        if (!(await visible(page, "results"))) throw error;
-      }
-    }
-    await page.waitForFunction(() => document.body.dataset.screen === "results");
+    for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await tap("HARD");
+    assert.equal(await page.locator("body").getAttribute("data-screen"), "results");
     assert.match(await text(page, "results-metric"), /^40줄 중 \d+줄$/);
     const retry = page.locator('#results [data-action="retry"]');
     const practice = page.locator("#results-free-practice");
