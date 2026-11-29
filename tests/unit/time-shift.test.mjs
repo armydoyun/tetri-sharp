@@ -5,7 +5,13 @@ import test from "node:test";
 import { HEIGHT, WIDTH, set } from "../../js/core/board.js";
 import { BTN, createGame } from "../../js/core/engine.js";
 import { GARBAGE } from "../../js/core/pieces.js";
-import { TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode, validTimeShiftMoves } from "../../js/modes/time-shift.js";
+import {
+  TIME_SHIFT_STAGES,
+  findTimeShiftStage,
+  timeShiftDemo,
+  timeShiftMode,
+  validTimeShiftMoves,
+} from "../../js/modes/time-shift.js";
 
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
 
@@ -38,6 +44,7 @@ test("시간차 첫 합주를 실제 입력으로 풀고 현재 배치를 바꾸
   moveLeft(success, 2);
   const prediction = success.state.timeShift.preview;
   assert.equal(prediction.y, HEIGHT - 2);
+  assert.equal(prediction.cleared, true);
   const events = press(success, BTN.HARD);
   assert.deepEqual(events.find(event => event.type === "echoLock").cells, prediction.cells);
   assert.equal(success.state.over, "clear");
@@ -47,6 +54,7 @@ test("시간차 첫 합주를 실제 입력으로 풀고 현재 배치를 바꾸
   moveLeft(retry, 4);
   const raised = retry.state.timeShift.preview;
   assert.equal(raised.y, HEIGHT - 4);
+  assert.equal(raised.cleared, false);
   assert.deepEqual(press(retry, BTN.HARD).find(event => event.type === "echoLock").cells, raised.cells);
   assert.equal(retry.state.over, null);
   assert.equal(retry.state.stats.lines, 0);
@@ -108,6 +116,7 @@ for (const [index, stage] of TIME_SHIFT_STAGES.entries()) {
       const { preview, current, echo } = placeAt(second, move);
       assert.deepEqual(preview.cells, echo.cells);
       assert.equal(echo.turn, turn + 1);
+      assert.equal(preview.cleared, turn === solution.play.length - 1);
       if (index === 3) {
         assert.equal(current.lines, 1);
         assert.equal(echo.lines, 1);
@@ -192,4 +201,61 @@ test("친구 도전은 알 수 없는 단계·버전, 잘못된 회전이나 열
   for (const code of ["", "TS2-valid", "TS1-+/", "TS1-" + "a".repeat(500)]) {
     assert.equal(decodeTimeShiftChallenge(code), null);
   }
+});
+
+test("첫 합주의 이전 코드는 과거 블록만으로 지운 줄도 기록 당시의 성공으로 처리한다", () => {
+  const stage = TIME_SHIFT_STAGES[0];
+  const first = play(null, stage);
+  for (let turn = 0; turn < 6; turn++) {
+    placeAt(first, turn === 1 ? [-3] : []);
+    first.step();
+  }
+  assert.equal(first.state.over, "rewind");
+  const moves = first.state.timeShift.moves;
+  const v1 = findTimeShiftStage(stage.id, 1);
+  const saved = decodeTimeShiftChallenge(encodeTimeShiftChallenge(v1, moves));
+  assert.equal(saved.stage.version, 1);
+
+  for (const [definition, success] of [
+    [stage, false],
+    [saved.stage, true],
+  ]) {
+    const second = play(moves, definition);
+    assert.equal(placeAt(second, [4]).echo.lines, 0);
+    second.step();
+    const { preview, echo } = placeAt(second, [3]);
+    assert.equal(echo.lines, 1);
+    assert.equal(preview.cleared, success);
+    assert.equal(second.state.over, success ? "clear" : null);
+  }
+});
+
+test("첫 합주는 앞선 턴의 현재 블록과 과거 블록이 함께 채운 줄도 인정한다", () => {
+  const first = play();
+  placeAt(first, [2]);
+  first.step();
+  moveLeft(first, 3);
+  press(first, BTN.CW);
+  press(first, BTN.HARD);
+  first.step();
+  moveLeft(first, 1);
+  press(first, BTN.CW);
+  press(first, BTN.HARD);
+  first.step();
+  for (let turn = 3; turn < 6; turn++) {
+    placeAt(first, []);
+    first.step();
+  }
+  assert.equal(first.state.over, "rewind");
+
+  const second = play(first.state.timeShift.moves);
+  placeAt(second, [-4]);
+  second.step();
+  placeAt(second, [3]);
+  second.step();
+  const { preview, current, echo } = placeAt(second, [3]);
+  assert.ok(current.cells.every(([, y]) => y < HEIGHT - 1));
+  assert.deepEqual(echo.rows, [HEIGHT - 1]);
+  assert.equal(preview.cleared, true);
+  assert.equal(second.state.over, "clear");
 });

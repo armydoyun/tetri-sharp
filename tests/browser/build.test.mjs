@@ -6169,9 +6169,11 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await page.waitForFunction(() => document.body.dataset.screen === "play");
     const solve = async () => {
       await press("ArrowLeft");
+      assert.doesNotMatch(await text(page, "mode-objective"), /지금 놓으면 목표를 달성해요/);
       await press("ArrowLeft");
+      assert.equal(await text(page, "time-shift-preview-status"), "지금 놓으면 목표를 달성해요.");
       await press("Space");
-      assert.equal(await text(page, "results-main"), "과거 블록이 한 줄을 완성했어요!");
+      assert.equal(await text(page, "results-main"), "현재와 과거 블록이 함께 한 줄을 지웠어요!");
     };
     await solve();
     await retry.click();
@@ -6227,8 +6229,11 @@ test("시간차: 모바일 세로·가로에서 터치로 풀고 보드와 안�
       await advance();
       assert.equal(await text(page, "hud-lines-label"), second);
       assert.deepEqual(await page.evaluate(auditInPage), []);
+      const board = await page.locator("#board").boundingBox();
       await tap("LEFT");
       await tap("LEFT");
+      assert.match(await text(page, "time-shift-preview-status"), /solve the stage|목표를 달성/);
+      assert.deepEqual(await page.locator("#board").boundingBox(), board);
       await tap("HARD");
       assert.equal(await text(page, "results-title"), solved);
       assert.deepEqual(await page.evaluate(auditInPage), []);
@@ -6441,7 +6446,10 @@ test("시간차 실패 결과: 상태가 크게 보이고 재도전 버튼과 �
       await sixDrops();
       const ko = locale === "ko-KR";
       assert.match(await text(page, "results-title"), ko ? /^실패$/ : /^Fail/);
-      assert.match(await text(page, "results-main"), ko ? /6턴.*줄을 완성하지 못했어요/ : /6 turns.*completed a line/);
+      assert.match(
+        await text(page, "results-main"),
+        ko ? /6턴.*같은 줄에 모으지 못했어요/ : /6 turns.*from both passes/
+      );
       const size = id => page.locator(`#${id}`).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
       assert.ok((await size("results-title")) >= 1.5 * (await size("results-main")));
       assert.equal(

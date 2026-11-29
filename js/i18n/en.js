@@ -81,6 +81,10 @@ export const EN = {
   "현재 블록과 과거 블록이 같은 턴에 각각 줄을 지우지 못했어요.":
     "The present and past pieces did not each clear a line on the same turn.",
   "마지막 과거 블록이 떨어진 뒤 판에 블록이 남았어요.": "Blocks remained after the last past piece landed.",
+  "현재와 과거 블록을 한 줄에 모아 지우세요.": "Clear a row containing both present and past pieces.",
+  "현재와 과거 블록이 함께 한 줄을 지웠어요!": "Your present and past pieces cleared a row together!",
+  "두 플레이의 블록을 같은 줄에 모으지 못했어요.": "No row was cleared using pieces from both passes.",
+  "지금 놓으면 목표를 달성해요.": "This drop will solve the stage.",
   "지금 놓으면 과거 블록의 진입이 막혀요.": "Placing here would block the past piece.",
   되감기: "Rewind",
   "2차 재도전": "Retry pass 2",

@@ -29,9 +29,9 @@ const timeShiftLanding = (board, { type, x, rot }, fromY = ENTRY_Y) => {
 };
 
 /** @param {Board} board @param {Move} move */
-const placeAndClear = (board, move, y) => {
+const placeAndClear = (board, move, y, onClear = undefined) => {
   place(board, srs.cells(move.type, move.rot), move.x, y, CELL_ID[move.type]);
-  return clearLines(board);
+  return clearLines(board, onClear);
 };
 
 /** @param {Board} board */
@@ -52,28 +52,43 @@ const beforeCurrentClear = (board, lock) => {
 /**
  * @typedef {{
  *   beforeEcho: Board, board: Board, move: Move, landingY: number,
- *   current: any, echoRows: number[], turn: number,
+ *   current: any, echoRows: number[], turn: number, presentRows: Uint8Array,
  * }} Turn
  */
 
-/** @type {ReadonlyArray<{
+/**
+ * @typedef {{
  *   id: string, version: number, title: () => string, recordHint: () => string, goal: () => string,
  *   success: () => string, miss: () => string, board: string[], recording: PieceType[], playing: PieceType[],
  *   clears: (turn: Turn) => boolean,
- * }>} */
+ * }} Stage
+ */
+
+// 이전 코드와 저장된 판은 기록했을 때의 목표로 계속 플레이할 수 있다.
+/** @type {Stage} */
+const firstStageV1 = {
+  id: TIME_SHIFT_ID,
+  version: 1,
+  title: () => t("첫 합주"),
+  recordHint: () => t("첫 O를 왼쪽 끝에 놓고 6수를 기록하세요."),
+  goal: () => t("과거 블록으로 한 줄을 완성하세요."),
+  success: () => t("과거 블록이 한 줄을 완성했어요!"),
+  miss: () => t("과거 블록이 줄을 완성하지 못했어요."),
+  board: ["....######"],
+  recording: ["O", "I", "T", "J", "L", "S"],
+  playing: ["O", "T", "I", "L", "Z", "J"],
+  clears: ({ echoRows }) => echoRows.length > 0,
+};
+
+/** @type {ReadonlyArray<Stage>} */
 export const TIME_SHIFT_STAGES = [
   {
-    id: TIME_SHIFT_ID,
-    version: 1,
-    title: () => t("첫 합주"),
-    recordHint: () => t("첫 O를 왼쪽 끝에 놓고 6수를 기록하세요."),
-    goal: () => t("과거 블록으로 한 줄을 완성하세요."),
-    success: () => t("과거 블록이 한 줄을 완성했어요!"),
-    miss: () => t("과거 블록이 줄을 완성하지 못했어요."),
-    board: ["....######"],
-    recording: ["O", "I", "T", "J", "L", "S"],
-    playing: ["O", "T", "I", "L", "Z", "J"],
-    clears: ({ echoRows }) => echoRows.length > 0,
+    ...firstStageV1,
+    version: 2,
+    goal: () => t("현재와 과거 블록을 한 줄에 모아 지우세요."),
+    success: () => t("현재와 과거 블록이 함께 한 줄을 지웠어요!"),
+    miss: () => t("두 플레이의 블록을 같은 줄에 모으지 못했어요."),
+    clears: ({ echoRows, presentRows }) => echoRows.some(y => presentRows[y]),
   },
   {
     id: "time-shift-2",
@@ -139,7 +154,11 @@ export const TIME_SHIFT_STAGES = [
   },
 ];
 
-export const findTimeShiftStage = id => TIME_SHIFT_STAGES.find(stage => stage.id === id);
+/** @param {string} id @param {number} [version] */
+export const findTimeShiftStage = (id, version) => {
+  if (id === TIME_SHIFT_ID && version === 1) return firstStageV1;
+  return TIME_SHIFT_STAGES.find(stage => stage.id === id && (version === undefined || stage.version === version));
+};
 
 /** @param {unknown} value @returns {value is Move[]} */
 export const validTimeShiftMoves = (value, stage = TIME_SHIFT_STAGES[0]) =>
@@ -150,6 +169,37 @@ export const validTimeShiftMoves = (value, stage = TIME_SHIFT_STAGES[0]) =>
     if (move?.type !== type || !Number.isInteger(move.x) || ![0, 1, 2, 3].includes(move.rot)) return false;
     return srs.cells(move.type, move.rot).every(([x]) => move.x + x >= 0 && move.x + x < WIDTH);
   });
+
+// 줄 삭제 순서에 맞춰 현재 플레이 블록이 남은 줄도 보드와 함께 내린다.
+const collapsePresentRows = (presentRows, rows) => {
+  for (const y of rows) {
+    presentRows.copyWithin(1, 0, y);
+    presentRows[0] = 0;
+  }
+};
+
+/** @param {Stage} stage @param {Board} board @param {Move} move */
+const resolveEcho = (stage, board, current, move, turn, presentRows) => {
+  const landing = timeShiftLanding(board, move);
+  if (!landing) return null;
+
+  for (const [, y] of current.cells) presentRows[y] = 1;
+  collapsePresentRows(presentRows, current.rows);
+  const beforeEcho = copyBoard(board);
+  const rows = placeAndClear(board, move, landing.y);
+  const cleared = stage.clears({
+    beforeEcho,
+    board,
+    move,
+    landingY: landing.y,
+    current,
+    echoRows: rows,
+    turn,
+    presentRows,
+  });
+  collapsePresentRows(presentRows, rows);
+  return { landing, beforeEcho, rows, cleared };
+};
 
 /** @param {Move[] | null} past @param {"official" | "friend" | "demo"} source */
 export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source = "official") => {
@@ -193,6 +243,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
         preview: null,
         blocked: null,
         echoLines: 0,
+        presentRows: new Uint8Array(HEIGHT),
         cleared: false,
       };
     },
@@ -205,27 +256,18 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       }
       const turn = state.stats.pieces;
       const move = past[turn - 1];
-      const landing = timeShiftLanding(state.board, move);
-      if (!landing) {
+      const result = resolveEcho(stage, state.board, current, move, turn, shift.presentRows);
+      if (!result) {
         shift.blocked = srs
           .cells(move.type, move.rot)
           .filter(([x, y]) => collides(state.board, [[x, y]], move.x, ENTRY_Y))
           .map(([x]) => move.x + x + 1);
         return;
       }
-      const beforeEcho = copyBoard(state.board);
-      const rows = placeAndClear(state.board, move, landing.y);
+      const { landing, beforeEcho, rows, cleared } = result;
       shift.echoLines += rows.length;
       state.stats.lines += rows.length;
-      shift.cleared = stage.clears({
-        beforeEcho,
-        board: state.board,
-        move,
-        landingY: landing.y,
-        current,
-        echoRows: rows,
-        turn,
-      });
+      shift.cleared = cleared;
       events.push({
         type: "echoLock",
         piece: move.type,
@@ -246,8 +288,17 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       shift.activePosition = key;
       const board = copyBoard(state.board);
       const landing = timeShiftLanding(board, active, active.y);
-      if (landing) placeAndClear(board, active, landing.y);
-      shift.preview = timeShiftLanding(board, past[state.stats.pieces]);
+      if (!landing) {
+        shift.preview = null;
+        return;
+      }
+      const clearedCells = [];
+      const rows = placeAndClear(board, active, landing.y, (_row, cells) => clearedCells.push(cells));
+      const current = { cells: landing.cells, rows, lines: rows.length, clearedCells };
+      const turn = state.stats.pieces + 1;
+      const result = resolveEcho(stage, board, current, past[turn - 1], turn, shift.presentRows.slice());
+      const lockOut = !rows.length && landing.cells.every(([, y]) => y < HEIGHT - VISIBLE_ROWS);
+      shift.preview = result ? { ...result.landing, cleared: result.cleared && !lockOut } : null;
     },
     check(state) {
       if (state.timeShift.blocked) return { result: "echoBlocked" };
@@ -289,8 +340,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
   };
 };
 
-export const timeShiftDemo = () => {
-  const stage = TIME_SHIFT_STAGES[0];
+export const timeShiftDemo = (stage = TIME_SHIFT_STAGES[0]) => {
   const past = stage.recording.map((type, i) => ({ type, x: i === 0 ? 0 : 3, rot: 0 }));
   return timeShiftMode(past, stage, "demo");
 };

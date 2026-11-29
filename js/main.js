@@ -726,8 +726,14 @@ const updateHud = () => {
   setText(hud.linesLabel, lines.label);
   setText(hud.lines, lines.value);
   if (mode.past && screen === "play") {
-    const blocked = game.state.active && !game.state.timeShift.preview;
-    setText($("mode-objective"), blocked ? t("지금 놓으면 과거 블록의 진입이 막혀요.") : mode.description);
+    const { preview } = game.state.timeShift;
+    const blocked = game.state.active && !preview;
+    const objective = blocked
+      ? t("지금 놓으면 과거 블록의 진입이 막혀요.")
+      : preview?.cleared
+        ? t("지금 놓으면 목표를 달성해요.")
+        : "";
+    setText($("time-shift-preview-status"), objective);
   }
   setText(hud.pieces, String(stats.pieces));
   setText(hud.attack, String(game?.state.garbage?.sent ?? 0));
@@ -786,7 +792,8 @@ const setScreen = next => {
   const modeTitle = reviewPractice ? t("마지막 수 연습 · {name}", { name: title }) : title;
   $("session-title").textContent = next === "menu" ? "" : sceneView.current ? sceneView.title() : modeTitle;
   $("session-title").classList.remove("is-secret");
-  $("mode-objective").textContent = next === "menu" || next === "replay" ? "" : modeObjective(mode);
+  $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(mode);
+  $("time-shift-preview-status").textContent = "";
 };
 
 const puzzleInstructions = {
@@ -1779,7 +1786,8 @@ const nextStage = () => {
   if (mode.timeShift) {
     if (mode.timeShiftSource === "demo") return timeShiftMode();
     if (mode.timeShiftSource === "friend") return null;
-    const stage = TIME_SHIFT_STAGES[TIME_SHIFT_STAGES.indexOf(mode.timeShift) + 1];
+    const index = TIME_SHIFT_STAGES.findIndex(stage => stage.id === mode.id);
+    const stage = TIME_SHIFT_STAGES[index + 1];
     return stage ? timeShiftMode(null, stage) : null;
   }
   return mode.expedition != null ? EXPEDITION_STAGES[mode.expedition + 1] : nextPracticeLesson();
