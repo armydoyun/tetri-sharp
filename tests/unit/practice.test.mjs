@@ -228,7 +228,7 @@ test("소프트 드롭 속도는 중력이 1칸/초 이상이면 예전과 같�
 });
 
 test("퍼펙트 클리어 마무리: 다음 피스가 무엇이든 빈 판이 나오지 않는다(S·Z가 먼저 와도)", async () => {
-  const { buildPcRound } = await import("../../js/modes/practice.js");
+  const { buildPcRound } = await import("../../js/modes/puzzle-boards.js");
   const { createBoard, isEmpty } = await import("../../js/core/board.js");
   const { createRng } = await import("../../js/core/rng.js");
   const types = ["I", "J", "L", "O", "S", "T", "Z"];
