@@ -4839,18 +4839,20 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
 
     /** 버튼이 화면 안에 다 보이고, 가운데를 누르면 그 버튼이 눌리는가 */
-    const reachable = selector =>
-      page.$$eval(selector, els =>
-        els
-          .filter(el => el.checkVisibility())
-          .map(el => {
-            const r = el.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-            return inside && !!hit && el.contains(hit) ? "" : el.textContent.trim();
-          })
-          .filter(Boolean)
-      );
+    const reachable = async (selector, scroll = false) => {
+      const unreachable = [];
+      for (const button of await page.locator(`${selector}:visible`).all()) {
+        if (scroll) await button.scrollIntoViewIfNeeded();
+        const problem = await button.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+          return inside && !!hit && el.contains(hit) ? null : el.textContent.trim() || el.getAttribute("aria-label");
+        });
+        if (problem) unreachable.push(problem);
+      }
+      return unreachable;
+    };
     /** 글자가 한 줄을 넘게 꺾인 버튼 라벨 */
     const wrappedLabels = selector =>
       page.$$eval(selector, els =>
@@ -4898,8 +4900,7 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     const cols = Math.round((board.width / board.height) * 22);
     const field = (board.width * 10) / cols;
     assert.ok(field >= 68 && board.height >= 150, `리플레이 판 ${field}×${board.height}(${cols}칸) · ${where}`);
-    await page.locator('[data-replay="share"]').scrollIntoViewIfNeeded();
-    assert.deepEqual(await reachable(".replay-bar .btn"), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
+    assert.deepEqual(await reachable(".replay-bar .btn", true), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
     assert.deepEqual(errors, []);
     await context.close();
   }
