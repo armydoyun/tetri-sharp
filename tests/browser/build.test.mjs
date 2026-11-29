@@ -6253,7 +6253,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     }
     await advance();
   };
-  const active = phase => page.waitForFunction(value => document.body.dataset.screen === value, phase);
+  const active = phase => page.waitForFunction(value => document.body.dataset.screen === value, phase, { polling: 25 });
   const restore = async phase => {
     await page.reload();
     await page.click("#continue-run");
@@ -6339,7 +6339,12 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     await page.reload();
     await page.setInputFiles("#backup-file", file);
     await page.click("#ask-ok");
-    await page.waitForFunction(() => document.getElementById("menu-notice")?.textContent.includes("Backup loaded"));
+    // 앱 프레임은 수동으로 진행하지만 확인창 닫기와 백업 복원은 비동기로 끝난다.
+    await page.waitForFunction(
+      () => document.getElementById("menu-notice")?.textContent.includes("Backup loaded"),
+      null,
+      { polling: 25 }
+    );
     assert.match(await page.locator(menuRow).textContent(), /5 \/ 5 stages cleared/);
     assert.deepEqual(errors, []);
     assert.deepEqual(blocked, []);
@@ -6558,7 +6563,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     assert.deepEqual(await friend.page.evaluate(auditInPage), []);
     await friend.page.click("#time-shift-accept");
     await friend.page.click("#ask-ok");
-    await friend.page.waitForFunction(() => document.body.dataset.screen === "play");
+    await friend.page.waitForFunction(() => document.body.dataset.screen === "play", null, { polling: 25 });
     await advance(friend.page);
     assert.match(await text(friend.page, "session-title"), /Friend challenge/);
     assert.equal(await text(friend.page, "hud-lines-label"), "Second pass");
@@ -6566,7 +6571,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     assert.equal((await saved(friend.page)).timeShiftSource, "friend");
     await friend.page.reload();
     await friend.page.click("#continue-run");
-    await friend.page.waitForFunction(() => document.body.dataset.screen === "play");
+    await friend.page.waitForFunction(() => document.body.dataset.screen === "play", null, { polling: 25 });
     await advance(friend.page);
     await press(friend.page, "ArrowLeft");
     await press(friend.page, "ArrowLeft");
