@@ -2218,6 +2218,7 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
   assert.equal(await text(page, "results-mode"), "무한 · 모던");
   await page.click("#results-watch");
   assert.equal(await text(page, "replay-title"), "무한 · 모던");
+  assert.equal(await page.locator(".replay-tag").textContent(), "다시 보기");
   assert.deepEqual(errors, []);
   await context.close();
 });
