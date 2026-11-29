@@ -628,6 +628,7 @@ export const EN = {
   "주어진 피스로 판 비우기": "Clear the board with the given pieces",
   "최고 기록 대비": "vs Best",
   "{delta}초": "{delta}s",
+  "다른 모드": "More modes",
   "연습·퍼즐·기록": "Practice, puzzles & records",
   "연습·기록": "Practice & records",
   "초당 피스": "Pieces/sec",

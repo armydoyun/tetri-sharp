@@ -122,7 +122,7 @@ test("본편 오늘의 퍼즐: 날짜 시드로 플레이하고 새로고침 뒤
 
   await page.clock.setFixedTime(new Date("2026-12-02T01:00:00Z"));
   await page.goto(url);
-  await page.tap("#quick-daily-puzzle");
+  await page.tap("#open-daily-puzzle");
   await play.and(page.locator(":enabled")).waitFor();
   assert.equal(await page.locator("#daily-puzzle-level").textContent(), "어려움");
   const difficulty = page.locator("#daily-puzzle-difficulty");

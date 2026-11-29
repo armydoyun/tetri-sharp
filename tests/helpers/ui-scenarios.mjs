@@ -2,6 +2,12 @@
 // auditInPage()로 문제를 모은다. 브라우저 테스트(tests/browser/ui-audit.test.mjs)와 수동 검수가 함께 쓴다.
 import { auditInPage } from "./ui-audit.mjs";
 
+export const clickHomeMode = async (page, id) => {
+  const selector = `[data-mode="${id}"]`;
+  if (await page.locator(`#more-modes:not([open]) ${selector}`).count()) await page.click("#more-modes-toggle");
+  await page.click(selector);
+};
+
 /** @param {import("playwright").Page} page */
 export const runScenarios = async (page, { quick = false } = {}) => {
   try {
@@ -191,23 +197,23 @@ const scenarios = async (page, quick) => {
     await check("CPU 대전 난이도");
     await esc();
   }
-  await page.click('[data-mode="expedition"]');
+  await clickHomeMode(page, "expedition");
   await check("규칙 원정");
   await page.click("#expedition-close");
 
   if (await page.$('[data-mode="daily"]')) {
-    await page.click('[data-mode="daily"]');
+    await clickHomeMode(page, "daily");
     await page.waitForTimeout(100);
     await check("오늘의 도전");
     await esc();
   }
 
   // ---- 게임 화면: 모드마다 계기판, 일시정지, 확인, 결과, 통계 ----
-  const modes = await page.$$eval("#mode-list [data-mode]", els =>
+  const modes = await page.$$eval("#mode-list [data-mode], #more-mode-list [data-mode]", els =>
     els.map(e => e.getAttribute("data-mode")).filter(m => !["versus", "daily", "expedition"].includes(m))
   );
   for (const m of quick ? modes.slice(0, 2) : modes) {
-    await page.click(`[data-mode="${m}"]`);
+    await clickHomeMode(page, m);
     await page.waitForFunction(() => document.body.dataset.screen === "play", null, { timeout: 3000 });
     await check(`게임 ${m}`);
     await esc();

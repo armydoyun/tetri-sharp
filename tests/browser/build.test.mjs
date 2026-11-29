@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { build } from "../../tools/build.mjs";
 import { launchOptions } from "../helpers/browser.mjs";
-import { runScenarios } from "../helpers/ui-scenarios.mjs";
+import { clickHomeMode, runScenarios } from "../helpers/ui-scenarios.mjs";
 import { auditInPage } from "../helpers/ui-audit.mjs";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
@@ -147,7 +147,7 @@ const openList = async (page, button) => {
 };
 
 const startMode = async (page, id) => {
-  await page.click(`[data-mode="${id}"]`);
+  await clickHomeMode(page, id);
   await page.waitForFunction(() => document.body.dataset.screen === "play", null, {
     timeout: 3000,
   });
@@ -169,7 +169,7 @@ test("이어서 하기: 일곱 기본 모드에서 새로고침 뒤 같은 보�
   const snapshot = () => page.locator("#board").evaluate(canvas => canvas.toDataURL());
   try {
     for (const id of ["sprint40", "marathon", "ultra", "master", "dig", "survival", "endless"]) {
-      await page.click(`[data-mode="${id}"]`);
+      await clickHomeMode(page, id);
       await advance(24);
       await page.keyboard.press("Space");
       await advance(4);
@@ -308,7 +308,7 @@ test("이어서 하기: 날짜 도전, 최고 기록과 달리기, 리플레이 
     await page.click('[data-confirm="ok"]');
   };
   try {
-    await page.click('[data-mode="daily"]');
+    await clickHomeMode(page, "daily");
     await page.click("#daily-start");
     await advance(12);
     const daily = await text(page, "session-title");
@@ -603,9 +603,9 @@ test("설정: 슬라이더 값과 키 변경이 저장되고 새로고침 후에
   await context.close();
 });
 
-test("Ultra: 남은 시간이 줄어들고 하드 드롭으로 점수가 오른다, 메뉴에 시간차를 포함한 열한 가지 선택지", async () => {
+test("Ultra: 남은 시간이 줄어들고 하드 드롭으로 점수가 오른다, 다른 모드에서 시작할 수 있다", async () => {
   const { context, page, errors } = await openPage();
-  assert.equal(await page.locator("#mode-list .menu-row").count(), 11);
+  assert.equal(await page.locator("#more-mode-list .menu-row").count(), 7);
   await startMode(page, "ultra");
   assert.equal(await text(page, "hud-time-label"), "남은 시간");
   await page.waitForTimeout(300);
@@ -714,7 +714,7 @@ test("Custom 옵션: 고정 중력의 적용값이 메뉴에 보이고 180도·D
     await page.click("#rules-close");
     await page.waitForFunction(() => document.getElementById("active-rules")?.textContent.includes("0G"));
     assert.match(await marathon.getAttribute("aria-description"), /0G/);
-    await marathon.click();
+    await clickHomeMode(page, "marathon");
     await page.waitForFunction(() => document.body.dataset.screen === "play");
     assert.ok(await page.locator('[data-touch="R180"]').isDisabled());
     assert.deepEqual(errors, []);
@@ -2581,7 +2581,7 @@ test("CPU 대전: 낮은 창에서도 중간 난이도를 열 수 있고 기존 
 test("오늘의 도전: 창에서 시작하고, 받은 코드(이름 포함)로 겨루며, #daily= 링크로 열면 코드가 채워진다", async () => {
   const code = await encodeReplayCode(botDailyReplay(dateKey()), "봇");
   const { context, page, errors } = await openPage();
-  await page.click('[data-mode="daily"]');
+  await clickHomeMode(page, "daily");
   assert.equal(await page.locator("#daily").isVisible(), true);
   assert.equal(await page.locator("#daily-copy").count(), 0, "오늘 기록이 없으면 공유 섹션을 표시하지 않는다");
   assert.equal(await page.locator("#daily-race").isDisabled(), true);
@@ -2628,7 +2628,7 @@ test("최근 도전: 날짜별 최고 기록을 다시 보고 같은 시드로 �
   }, replay);
   try {
     await page.clock.setFixedTime(new Date(2026, 10, 21, 12));
-    const open = () => page.click('[data-mode="daily"]');
+    const open = () => clickHomeMode(page, "daily");
     const picker = page.locator("#daily-date");
     const pick = value => choose(page, "daily-date", value);
     await open();
@@ -4677,7 +4677,7 @@ test("만든 퍼즐: 시험 플레이 성공 후에만 공유하고, 휴대폰�
     await tools.tap();
     await invalid.waitForFunction(() => location.hash === "#training-tools-title");
     assert.equal(
-      await invalid.locator("#open-puzzles").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),
+      await invalid.locator("#open-practice").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),
       true
     );
     await invalid.evaluate(() => {
@@ -4860,7 +4860,7 @@ test("오늘의 도전: 날마다 바뀌는 모드가 첫 화면·대화상자·
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
   await page.goto(url);
   assert.match(await page.locator('[data-mode="daily"]').textContent(), /2026-12-02 · Ultra · 모두 같은 블록 순서/);
-  await page.click('[data-mode="daily"]');
+  await clickHomeMode(page, "daily");
   assert.equal(await text(page, "daily-mode"), "Ultra · Modern · 모두 같은 블록 순서");
   await choose(page, "daily-date", "2026-11-30");
   assert.equal(await text(page, "daily-mode"), "Sprint 40L · Modern · 모두 같은 블록 순서", "시작일 전은 Sprint");
@@ -5829,11 +5829,11 @@ test("모바일 퍼즐 편집판: 스와이프는 스크롤하고 탭과 끌어 
   try {
     const page = await context.newPage();
     await page.goto(url);
-    const shortcut = page.locator("#quick-puzzles");
+    const shortcut = page.locator("#open-puzzles");
     assert.ok((await shortcut.boundingBox()).y + (await shortcut.boundingBox()).height <= 568);
     await shortcut.tap();
     await page.locator("#puzzle-close").tap();
-    await page.waitForFunction(() => document.activeElement?.id === "quick-puzzles");
+    await page.waitForFunction(() => document.activeElement?.id === "open-puzzles");
     await shortcut.tap();
     await page.tap("#puzzle-create");
     await page.tap('#puzzle-height [data-value="20"]');
@@ -5894,7 +5894,7 @@ test("낮은 가로 휴대폰: 퍼즐 보드와 조작을 함께 보고 리플�
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
       });
-    await page.tap("#quick-daily-puzzle");
+    await page.tap("#open-daily-puzzle");
     await page.tap("#daily-puzzle-play");
     await page.waitForSelector('body[data-screen="play"]');
     for (const selector of ["#board", '#touchpad [data-touch="HARD"]', '#touchpad [data-touch="CW"]']) {
@@ -5977,7 +5977,7 @@ test("규칙 원정: 단계 잠금, 보너스 클리어, 다음 단계, 같은 �
     }
   };
   try {
-    await page.click('[data-mode="expedition"]');
+    await clickHomeMode(page, "expedition");
     assert.equal(await page.locator("#expedition [data-expedition-stage]").count(), 12);
     assert.equal(await row(5).isEnabled(), true);
     assert.equal(await row(6).isDisabled(), true);
@@ -6050,7 +6050,7 @@ test("규칙 원정: 작은 터치 화면에서 긴 목표와 보드·조작이 
       { viewport: { width, height }, locale, hasTouch: width < 1000 }
     );
     try {
-      await page.click('[data-mode="expedition"]');
+      await clickHomeMode(page, "expedition");
       assert.deepEqual(await page.evaluate(auditInPage), [], `${width}×${height} ${locale} 원정 목록`);
       await page.click('[data-expedition-stage="expedition-12"]');
       await page.waitForFunction(() => document.body.dataset.screen === "play");
@@ -6331,7 +6331,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     assert.equal(await page.locator("#time-shift-stages [data-time-shift-stage]:not(:disabled)").count(), 5);
     assert.deepEqual(await page.evaluate(auditInPage), []);
     await page.keyboard.press("Escape");
-    assert.match(await page.locator(menuRow).textContent(), /5 \/ 5 stages cleared/);
+    assert.equal(await text(page, "time-shift-progress"), "5 / 5");
 
     await page.click("#open-settings");
     await page.click('#settings .dialog-tabs [data-value="data"]');
@@ -6350,7 +6350,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
       null,
       { polling: 25 }
     );
-    assert.match(await page.locator(menuRow).textContent(), /5 \/ 5 stages cleared/);
+    assert.equal(await text(page, "time-shift-progress"), "5 / 5");
     assert.deepEqual(errors, []);
     assert.deepEqual(blocked, []);
   } finally {
@@ -6630,6 +6630,34 @@ test("시간차 코드 입력의 포커스 윤곽선이 대화상자의 스크�
     await page.keyboard.press("Tab");
     await input.tap();
     assert.deepEqual(await checkOutline(), { focused: true, visible: true, fits: true });
+  } finally {
+    await context.close();
+  }
+});
+
+test("첫 화면은 바로 시작할 모드를 먼저 보여 주고 다른 모드는 키보드로 펼칠 수 있다", async () => {
+  const { context, page } = await openPage(null, undefined, {
+    viewport: { width: 320, height: 568 },
+    locale: "en-US",
+    hasTouch: true,
+  });
+  try {
+    assert.deepEqual(
+      await page.locator("#mode-list [data-mode]").evaluateAll(rows => rows.map(row => row.dataset.mode)),
+      ["sprint40", "endless", "versus"]
+    );
+    assert.equal(await page.locator("#more-modes").getAttribute("open"), null);
+    assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), false);
+    assert.equal(await page.locator('#mode-list [data-mode="time-shift-1"]').count(), 0);
+    assert.equal(await page.locator("#open-time-shift").evaluate(el => el.closest("aside")?.className), "home-side");
+    assert.equal(await page.locator("#open-puzzles, #open-daily-puzzle").count(), 2);
+    const sprint = await page.locator('#mode-list [data-mode="sprint40"]').boundingBox();
+    assert.ok(sprint.y >= 0 && sprint.y + sprint.height <= 568);
+    await page.locator("#more-modes-toggle").focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), true);
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), false);
   } finally {
     await context.close();
   }
