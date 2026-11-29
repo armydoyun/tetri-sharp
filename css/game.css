@@ -2886,3 +2886,8 @@ body[data-battle-replay] .replay-info {
   display: grid;
   gap: var(--space-3);
 }
+
+/* 스크롤 영역 위쪽에서 코드 입력의 포커스 윤곽선이 잘리지 않게 한다. */
+#time-shift-code-form {
+  padding-block-start: var(--space-1);
+}

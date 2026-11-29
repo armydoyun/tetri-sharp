@@ -6584,3 +6584,45 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     await Promise.all([sender.context.close(), friend.context.close()]);
   }
 });
+
+test("시간차 코드 입력의 포커스 윤곽선이 대화상자의 스크롤 영역에 들어간다", async () => {
+  const { context, page } = await openPage(null, undefined, {
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  try {
+    await page.tap('[data-mode="time-shift-1"]');
+    await page.tap("#time-shift-paste");
+    const input = page.locator("#time-shift-code");
+    const checkOutline = () =>
+      input.evaluate(el => {
+        const scroll = el.closest(".dialog-body");
+        const outer = scroll.getBoundingClientRect();
+        const bounds = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const distance = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        const x = outer.left + scroll.clientLeft;
+        const y = outer.top + scroll.clientTop;
+        return {
+          focused: document.activeElement === el,
+          visible: style.outlineStyle === "solid" && parseFloat(style.outlineWidth) > 0,
+          fits:
+            bounds.top - distance >= y &&
+            bounds.left - distance >= x &&
+            bounds.bottom + distance <= y + scroll.clientHeight &&
+            bounds.right + distance <= x + scroll.clientWidth,
+        };
+      });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    assert.deepEqual(await checkOutline(), { focused: true, visible: true, fits: true });
+
+    // 화면 키보드가 차지하는 공간만큼 사용할 수 있는 화면을 줄인다.
+    await page.setViewportSize({ width: 390, height: 360 });
+    await page.keyboard.press("Tab");
+    await input.tap();
+    assert.deepEqual(await checkOutline(), { focused: true, visible: true, fits: true });
+  } finally {
+    await context.close();
+  }
+});
