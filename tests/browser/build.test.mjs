@@ -917,8 +917,16 @@ test("게임패드: A로 메뉴 선택, 십자키 위로 하드 드롭, Start로
     await page.waitForTimeout(80);
   };
   assert.equal(await page.locator('#key-help [aria-label="게임패드"]').count(), 1, "연결되면 패드 안내가 보인다");
-  await tap(13); // 아래: Sprint → Marathon
-  await tap(12); // 위: 다시 Sprint
+  for (let i = 0; i < 3; i++) await tap(13); // Sprint → Endless → CPU 대전 → 다른 모드
+  assert.equal(await page.locator(":focus").getAttribute("id"), "more-modes-toggle");
+  await tap(0);
+  assert.equal(await page.locator('#more-mode-list [data-mode="marathon"]').isVisible(), true);
+  await tap(13);
+  assert.equal(await page.locator(":focus").getAttribute("data-mode"), "marathon");
+  await tap(12);
+  await tap(0);
+  assert.equal(await page.locator('#more-mode-list [data-mode="marathon"]').isVisible(), false);
+  for (let i = 0; i < 3; i++) await tap(12); // 다시 Sprint
   await tap(0); // A: 선택
   await page.waitForFunction(() => document.body.dataset.screen === "play", null, {
     timeout: 3000,
