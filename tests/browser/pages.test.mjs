@@ -136,12 +136,12 @@ test("설치 캐시로 서버 장애와 오프라인 상태에서도 기록·리
     await offline.click('[data-mode="time-shift-1"]');
     await offline.click('[data-time-shift-stage="time-shift-1"]');
     await offline.keyboard.press("Space");
-    await offline.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 6");
+    await offline.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 2");
     await offline.reload();
     await ready(offline);
     await offline.click("#continue-run");
     await offline.waitForFunction(
-      () => document.body.dataset.screen === "play" && document.getElementById("hud-lines")?.textContent === "1 / 6"
+      () => document.body.dataset.screen === "play" && document.getElementById("hud-lines")?.textContent === "1 / 2"
     );
     assert.deepEqual(errors, []);
   } finally {

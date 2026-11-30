@@ -295,7 +295,7 @@ body.touch-on .rule-slot-home {
 
 .home-shortcuts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -1864,9 +1864,27 @@ body.gestures-mode {
   order: -1;
 }
 
-.results-card:has(#results-free-practice) [data-action="retry"],
-body.is-time-shift .results-card [data-action="retry"] {
+.results-card:has(#results-free-practice) [data-action="retry"] {
   grid-column: 1 / -1;
+}
+
+/* 시간차 결과: 주 버튼(다음 단계·되감기, 없으면 재도전)이 한 줄 전체. 남은 버튼이 홀수면 목록으로가 한 줄 전체 →
+   빈 반쪽 칸이 남지 않는다 */
+body.is-time-shift .results-card:has([data-action="next-puzzle"][hidden]) [data-action="retry"],
+body.is-time-shift .results-card:not(:has([data-action="next-puzzle"][hidden])):has(#time-shift-reset) [data-action="menu"],
+body.is-time-shift .results-card:has([data-action="next-puzzle"][hidden]):not(:has(#time-shift-reset)) [data-action="menu"] {
+  grid-column: 1 / -1;
+}
+
+/* 시간차에는 리플레이가 없다 → 늘 꺼진 다시 보기를 빼고(main.js) 통계·공유 두 칸 */
+body.is-time-shift .results-card .actions-row-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 시간차 결과는 보드 위쪽에 붙이고 덜 가린다 → 아래쪽에 쌓은 배치(기록한 수, 남은 칸)를 보면서 고른다 */
+body.is-time-shift #results {
+  justify-content: flex-start;
+  background: var(--scrim-soft);
 }
 
 body.is-time-shift .results-card #time-shift-reset {
@@ -2390,13 +2408,95 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
 }
 
 .mode-objective > span { grid-area: 1 / 1; }
-.mode-objective:has(#time-shift-preview-status:not(:empty)) > #mode-objective-text { visibility: hidden; }
+
+/* 시간차: 예고는 목표 아래 자기 줄에. 목표를 가리지 않고, 글이 생겨도 아래 칸이 밀리지 않게 한 줄을 비워 둔다 */
+body.is-time-shift .mode-objective > #time-shift-preview-status {
+  grid-area: 2 / 1;
+  min-block-size: 1.45em;
+  font-weight: 700;
+}
+
+#time-shift-preview-status[data-tone="goal"] { color: var(--accent); }
+#time-shift-preview-status[data-tone="blocked"] { color: var(--text); }
+
+/* 시간차 두 플레이 순서표: [이름] 아래 턴마다 작은 블록. 지난 턴은 흐리게, 이번 턴은 강조 */
+.time-shift-track { display: none; }
+
+body.is-time-shift:not([data-screen="menu"]) .time-shift-track {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.time-shift-row {
+  display: grid;
+  grid-template-columns: repeat(6, 24px);
+  gap: 2px;
+}
+
+/* 좁은 세로 화면: 이름을 같은 줄 왼쪽에 두어 보드 높이를 덜 뺏는다 */
+@media (max-width: 720px) and (orientation: portrait) {
+  .time-shift-row {
+    grid-template-columns: 4.5em repeat(6, 24px);
+    align-items: center;
+  }
+
+  .time-shift-row > .time-shift-label {
+    grid-column: auto;
+  }
+}
+
+.time-shift-label {
+  grid-column: 1 / -1;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.time-shift-cell {
+  display: grid;
+  grid-template-rows: 26px auto;
+  justify-items: center;
+  align-items: center;
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-s);
+  color: var(--text-dim);
+}
+
+.time-shift-cell small {
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+/* 열 번호는 윗줄(기록·과거)에만 있다. 기록하면서 번호가 생겨도 높이가 그대로이게 윗줄은 자리를 남기고, 아랫줄은 접는다 */
+.time-shift-cell small { min-block-size: 1em; }
+.time-shift-row + .time-shift-row .time-shift-cell small { display: none; }
+
+.time-shift-cell.is-done { opacity: 0.35; }
+.time-shift-cell.is-later { opacity: 0.7; }
+
+.time-shift-cell.is-now {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.time-shift-piece rect { fill: currentColor; }
+
+.time-shift-piece.is-past rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 1.5 1;
+}
 
 .mode-objective { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (max-width: 720px) and (orientation: portrait) {
-  body:is(.is-expedition, .is-time-shift) {
+  body.is-expedition {
     --chrome-h: 240px;
+  }
+
+  /* 시간차: 정보 칸(목표·예고·순서표)의 실제 높이만큼 보드를 줄인다(main.js가 --lesson-hud-h를 잰다) */
+  body.is-time-shift {
+    --chrome-h: calc(64px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 190px));
   }
 }
 body.is-versus [data-hud="lines"] dd { color: var(--accent); }
@@ -2414,9 +2514,13 @@ body[data-screen="results"] #action { display: none; }
 
   .home-tools-link { display: inline-flex; grid-column: 1 / -1; }
 
+  /* 좁은 세로 화면: 오늘의 퍼즐·퍼즐 두 칸 아래 시간차 한 줄(세 칸이면 이름과 진행 수가 잘린다) */
+  .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #open-time-shift { grid-column: 1 / -1; }
+
   @media (orientation: landscape) {
-    .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
-    .home-tools-link { grid-column: auto; }
+    .home-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+    #open-time-shift, .home-tools-link { grid-column: auto; }
   }
 }
 

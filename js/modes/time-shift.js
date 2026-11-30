@@ -5,7 +5,6 @@ import { MODERN } from "../rules/presets.js";
 import srs from "../rules/rotation/srs.js";
 
 export const TIME_SHIFT_ID = "time-shift-1";
-const TURNS = 6;
 const ENTRY_Y = HEIGHT - VISIBLE_ROWS - 2;
 /** @typedef {import("../core/board.js").Board} Board */
 /** @typedef {import("../core/pieces.js").PieceType} PieceType */
@@ -18,6 +17,8 @@ const rules = Object.freeze({
   gravity: 0,
   irs: false,
 });
+// 체험은 한 수뿐이라 다음 피스 칸(빈 제목)을 두지 않는다
+const demoRules = Object.freeze({ ...rules, previewCount: 0 });
 
 /** @param {Board} board @param {Move} move */
 const timeShiftLanding = (board, { type, x, rot }, fromY = ENTRY_Y) => {
@@ -80,8 +81,9 @@ const firstStageV1 = {
   clears: ({ echoRows }) => echoRows.length > 0,
 };
 
+// 6수 버전: 1~4단계는 첫 턴만으로 풀리고 나머지 기록은 채우기만 했다. 받은 코드와 저장된 판을 위해 남긴다.
 /** @type {ReadonlyArray<Stage>} */
-export const TIME_SHIFT_STAGES = [
+const SIX_MOVE_STAGES = [
   {
     ...firstStageV1,
     version: 2,
@@ -150,20 +152,58 @@ export const TIME_SHIFT_STAGES = [
     board: ["........##"],
     recording: ["I", "J", "L", "O", "J", "L"],
     playing: ["I", "J", "L", "O", "J", "L"],
-    clears: ({ board, turn }) => turn === TURNS && isEmpty(board),
+    clears: ({ board, turn }) => turn === 6 && isEmpty(board),
   },
+];
+
+/**
+ * 공식 단계. 1~4단계는 두 수로 줄이고 첫 턴만으로는 풀리지 않는 순서를 골랐다(tools/time-shift-analyze.mjs로 확인).
+ * 안내는 정답 위치 대신 생각할 거리만 준다.
+ * @param {Stage} stage @param {Partial<Stage>} change @returns {Stage}
+ */
+const revise = (stage, change) => ({ ...stage, version: stage.version + 1, ...change });
+
+/** @type {ReadonlyArray<Stage>} */
+export const TIME_SHIFT_STAGES = [
+  revise(SIX_MOVE_STAGES[0], {
+    recordHint: () => t("두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요."),
+    recording: ["Z", "O"],
+    playing: ["Z", "O"],
+  }),
+  revise(SIX_MOVE_STAGES[1], {
+    recordHint: () => t("현재 블록이 줄을 지운 뒤에야 과거 블록이 더 깊이 내려갈 수 있게 기록하세요."),
+    board: ["####.....#"],
+    recording: ["T", "O"],
+    playing: ["Z", "O"],
+  }),
+  revise(SIX_MOVE_STAGES[2], {
+    recordHint: () => t("과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요."),
+    recording: ["Z", "I"],
+    playing: ["Z", "O"],
+  }),
+  revise(SIX_MOVE_STAGES[3], {
+    recordHint: () => t("한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요."),
+    recording: ["I", "I"],
+    playing: ["J", "I"],
+  }),
+  SIX_MOVE_STAGES[4],
 ];
 
 /** @param {string} id @param {number} [version] */
 export const findTimeShiftStage = (id, version) => {
-  if (id === TIME_SHIFT_ID && version === 1) return firstStageV1;
-  return TIME_SHIFT_STAGES.find(stage => stage.id === id && (version === undefined || stage.version === version));
+  if (version === undefined) return TIME_SHIFT_STAGES.find(stage => stage.id === id);
+  return [firstStageV1, ...SIX_MOVE_STAGES, ...TIME_SHIFT_STAGES].find(
+    stage => stage.id === id && stage.version === version
+  );
 };
+
+/** 한 플레이에 놓는 블록 수. 두 플레이의 수는 같다. @param {Stage} stage */
+export const timeShiftTurns = stage => stage.recording.length;
 
 /** @param {unknown} value @returns {value is Move[]} */
 export const validTimeShiftMoves = (value, stage = TIME_SHIFT_STAGES[0]) =>
   Array.isArray(value) &&
-  value.length === TURNS &&
+  value.length === timeShiftTurns(stage) &&
   stage.recording.every((type, index) => {
     const move = value[index];
     if (move?.type !== type || !Number.isInteger(move.x) || ![0, 1, 2, 3].includes(move.rot)) return false;
@@ -178,15 +218,27 @@ const collapsePresentRows = (presentRows, rows) => {
   }
 };
 
+// 지운 줄만큼 칸 표시도 한 줄씩 내린다(collapsePresentRows의 칸 버전).
+const collapseCells = (cells, rows) => {
+  for (const y of rows) {
+    cells.copyWithin(WIDTH, 0, y * WIDTH);
+    cells.fill(0, 0, WIDTH);
+  }
+};
+
+/** 과거 블록이 보이는 판 위에만 걸리면 현재 블록의 고정 아웃처럼 이어 갈 수 없다. */
+const overflows = landing => landing.cells.every(([, y]) => y < HEIGHT - VISIBLE_ROWS);
+
 /** @param {Stage} stage @param {Board} board @param {Move} move */
 const resolveEcho = (stage, board, current, move, turn, presentRows) => {
   const landing = timeShiftLanding(board, move);
-  if (!landing) return null;
+  if (!landing || overflows(landing)) return null;
 
   for (const [, y] of current.cells) presentRows[y] = 1;
   collapsePresentRows(presentRows, current.rows);
   const beforeEcho = copyBoard(board);
-  const rows = placeAndClear(board, move, landing.y);
+  const clearedCells = [];
+  const rows = placeAndClear(board, move, landing.y, (_row, cells) => clearedCells.push(cells));
   const cleared = stage.clears({
     beforeEcho,
     board,
@@ -198,14 +250,33 @@ const resolveEcho = (stage, board, current, move, turn, presentRows) => {
     presentRows,
   });
   collapsePresentRows(presentRows, rows);
-  return { landing, beforeEcho, rows, cleared };
+  return { landing, beforeEcho, rows, clearedCells, cleared };
+};
+
+/**
+ * 현재 블록을 지금 자세 그대로 내려놓았을 때의 한 턴을 보드 사본에서 계산한다. 원래 보드와 줄 표시는 바꾸지 않는다.
+ * 실제 턴과 같은 착지·삭제·목표 규칙을 쓰므로 예상 착지와 단계 분석이 실제 플레이와 어긋나지 않는다.
+ * @param {Stage} stage @param {Board} board @param {{ type: PieceType, x: number, y: number, rot: number }} active
+ * @param {Move} move @param {number} turn @param {Uint8Array} presentRows
+ */
+export const simulateTimeShiftTurn = (stage, board, active, move, turn, presentRows) => {
+  const next = copyBoard(board);
+  const placed = timeShiftLanding(next, active, active.y);
+  if (!placed) return null;
+  const clearedCells = [];
+  const rows = placeAndClear(next, active, placed.y, (_row, cells) => clearedCells.push(cells));
+  const current = { cells: placed.cells, rows, lines: rows.length, clearedCells };
+  const lockOut = !rows.length && placed.cells.every(([, y]) => y < HEIGHT - VISIBLE_ROWS);
+  const nextRows = presentRows.slice();
+  const echo = resolveEcho(stage, next, current, move, turn, nextRows);
+  return { board: next, presentRows: nextRows, current, lockOut, echo };
 };
 
 /** @param {Move[] | null} past @param {"official" | "friend" | "demo"} source */
 export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source = "official") => {
   const echo = past !== null;
   const demo = source === "demo";
-  const turns = demo ? 1 : TURNS;
+  const turns = demo ? 1 : timeShiftTurns(stage);
   const goal = stage.goal();
   return {
     id: stage.id,
@@ -222,9 +293,10 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       : echo
         ? `${goal} ${t("점선은 과거 블록의 착지예요.")}`
         : stage.recordHint(),
-    rules,
+    rules: demo ? demoRules : rules,
     sequence: echo ? stage.playing : stage.recording,
-    hud: ["lines", "time"],
+    // 시간은 기록에 쓰지 않으므로 진행 수만 보인다
+    hud: ["lines"],
     noReplay: true,
     gravityFor: () => 0,
     isRecordable: () => false,
@@ -244,6 +316,8 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
         blocked: null,
         echoLines: 0,
         presentRows: new Uint8Array(HEIGHT),
+        // 과거 블록이 놓인 칸. 렌더러가 현재 블록과 구분해 표시한다
+        pastCells: new Uint8Array(WIDTH * HEIGHT),
         cleared: false,
       };
     },
@@ -256,15 +330,19 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       }
       const turn = state.stats.pieces;
       const move = past[turn - 1];
+      collapseCells(shift.pastCells, current.rows ?? []);
       const result = resolveEcho(stage, state.board, current, move, turn, shift.presentRows);
       if (!result) {
+        // 막힌 열이 없으면 보이는 판 위로 넘친 것이다
         shift.blocked = srs
           .cells(move.type, move.rot)
           .filter(([x, y]) => collides(state.board, [[x, y]], move.x, ENTRY_Y))
           .map(([x]) => move.x + x + 1);
         return;
       }
-      const { landing, beforeEcho, rows, cleared } = result;
+      const { landing, beforeEcho, rows, clearedCells, cleared } = result;
+      for (const [x, y] of landing.cells) shift.pastCells[y * WIDTH + x] = 1;
+      collapseCells(shift.pastCells, rows);
       shift.echoLines += rows.length;
       state.stats.lines += rows.length;
       shift.cleared = cleared;
@@ -276,6 +354,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
         turn,
         beforeEcho,
         rows,
+        clearedCells,
         lines: rows.length,
       });
     },
@@ -286,19 +365,9 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       const shift = state.timeShift;
       if (key === shift.activePosition) return;
       shift.activePosition = key;
-      const board = copyBoard(state.board);
-      const landing = timeShiftLanding(board, active, active.y);
-      if (!landing) {
-        shift.preview = null;
-        return;
-      }
-      const clearedCells = [];
-      const rows = placeAndClear(board, active, landing.y, (_row, cells) => clearedCells.push(cells));
-      const current = { cells: landing.cells, rows, lines: rows.length, clearedCells };
       const turn = state.stats.pieces + 1;
-      const result = resolveEcho(stage, board, current, past[turn - 1], turn, shift.presentRows.slice());
-      const lockOut = !rows.length && landing.cells.every(([, y]) => y < HEIGHT - VISIBLE_ROWS);
-      shift.preview = result ? { ...result.landing, cleared: result.cleared && !lockOut } : null;
+      const result = simulateTimeShiftTurn(stage, state.board, active, past[turn - 1], turn, shift.presentRows);
+      shift.preview = result?.echo ? { ...result.echo.landing, cleared: result.echo.cleared && !result.lockOut } : null;
     },
     check(state) {
       if (state.timeShift.blocked) return { result: "echoBlocked" };
@@ -308,7 +377,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
     },
     hudLines(state) {
       return {
-        label: echo ? t("두 번째 플레이") : t("첫 번째 플레이"),
+        label: demo ? t("한 수 체험") : echo ? t("두 번째 플레이") : t("첫 번째 플레이"),
         value: `${state.stats.pieces} / ${turns}`,
       };
     },
@@ -317,7 +386,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       const turn = state.stats.pieces;
       if (state.over === "rewind")
         return {
-          title: t("6수를 기록했어요"),
+          title: t("{n}수를 기록했어요", { n: turns }),
           detail: t("되감으면 시작 판으로 돌아가요. 현재 블록을 놓을 때마다 과거 블록 하나가 떨어져요."),
         };
       if (demo) {
@@ -328,10 +397,12 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
       if (state.over === "clear") return { title: t("성공!"), detail: stage.success() };
       const detail =
         state.over === "echoBlocked"
-          ? t("{n}번째 과거 블록의 진입이 막혔어요. 막힌 열: {columns}번.", {
-              n: turn,
-              columns: [...new Set(state.timeShift.blocked)].sort((a, b) => Number(a) - Number(b)).join(", "),
-            })
+          ? state.timeShift.blocked.length
+            ? t("{n}번째 과거 블록의 진입이 막혔어요. 막힌 열: {columns}번.", {
+                n: turn,
+                columns: [...new Set(state.timeShift.blocked)].sort((a, b) => Number(a) - Number(b)).join(", "),
+              })
+            : t("{n}번째 과거 블록이 보이는 판 위에 걸렸어요.", { n: turn })
           : state.over === "blockOut" || state.over === "lockOut"
             ? t("{n}번째 현재 블록을 놓을 공간이 부족해요.", { n: turn + Number(state.over === "blockOut") })
             : t("{n}턴 종료 · {reason}", { n: turn, reason: stage.miss() });
@@ -340,7 +411,8 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
   };
 };
 
-export const timeShiftDemo = (stage = TIME_SHIFT_STAGES[0]) => {
+// 체험은 6수 첫 합주의 첫 턴(과거 O와 현재 O)만 쓴다. 저장된 체험도 같은 단계 버전으로 되살린다.
+export const timeShiftDemo = (stage = SIX_MOVE_STAGES[0]) => {
   const past = stage.recording.map((type, i) => ({ type, x: i === 0 ? 0 : 3, rot: 0 }));
   return timeShiftMode(past, stage, "demo");
 };

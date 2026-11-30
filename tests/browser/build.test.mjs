@@ -2331,7 +2331,7 @@ test("단일 HTML 파일을 처음부터 오프라인에서 열어 Sprint와 시
     await page.click('[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await page.keyboard.press("Space");
-    await page.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 6");
+    await page.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 2");
   } finally {
     await context.close();
   }
@@ -6273,12 +6273,14 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await advance();
     assert.equal(await text(page, "hud-lines-label"), "첫 번째 플레이");
+    // 첫 합주(2수): Z를 한 칸 오른쪽, O를 왼쪽 끝에 기록한다
+    await press("ArrowRight");
+    await press("Space");
+    await advance();
     for (let i = 0; i < 4; i++) await press("ArrowLeft");
-    for (let i = 0; i < 6; i++) {
-      await press("Space");
-      await advance();
-    }
-    assert.equal(await text(page, "results-title"), "6수를 기록했어요");
+    await press("Space");
+    await advance();
+    assert.equal(await text(page, "results-title"), "2수를 기록했어요");
     assert.match(await next.textContent(), /되감기/);
     await next.click();
     await advance();
@@ -6288,6 +6290,9 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await page.click("#continue-run");
     await page.waitForFunction(() => document.body.dataset.screen === "play");
     const solve = async () => {
+      await press("ArrowRight");
+      await press("Space");
+      await advance();
       await press("ArrowLeft");
       assert.doesNotMatch(await text(page, "mode-objective"), /지금 놓으면 목표를 달성해요/);
       await press("ArrowLeft");
@@ -6304,7 +6309,7 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await page.click("#time-shift-reset");
     await advance();
     assert.equal(await text(page, "hud-lines-label"), "첫 번째 플레이");
-    assert.equal(await text(page, "hud-lines"), "0 / 6");
+    assert.equal(await text(page, "hud-lines"), "0 / 2");
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -6340,16 +6345,21 @@ test("시간차: 모바일 세로·가로에서 터치로 풀고 보드와 안�
       await advance();
       assert.equal(await text(page, "hud-lines-label"), first);
       assert.deepEqual(await page.evaluate(auditInPage), []);
+      await tap("RIGHT");
+      await tap("HARD");
+      await advance();
       for (let move = 0; move < 4; move++) await tap("LEFT");
-      for (let turn = 0; turn < 6; turn++) {
-        await tap("HARD");
-        await advance();
-      }
+      await tap("HARD");
+      await advance();
       await page.locator('#results [data-action="next-puzzle"]').tap();
       await advance();
       assert.equal(await text(page, "hud-lines-label"), second);
       assert.deepEqual(await page.evaluate(auditInPage), []);
       const board = await page.locator("#board").boundingBox();
+      await tap("RIGHT");
+      await tap("HARD");
+      await advance();
+      assert.deepEqual(await page.locator("#board").boundingBox(), board);
       await tap("LEFT");
       await tap("LEFT");
       assert.match(await text(page, "time-shift-preview-status"), /solve the stage|목표를 달성/);
@@ -6370,7 +6380,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
   const { context, page, errors, blocked } = await openPage(null, undefined, { frameClock: true, locale: "en-US" });
   const advance = () => page.evaluate(() => window.advanceFrame());
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("tetrisharp:run:suspended")));
-  const keys = { left: "ArrowLeft", right: "ArrowRight", rotate: "KeyA", drop: "Space" };
+  const keys = { left: "ArrowLeft", right: "ArrowRight", cw: "ArrowUp", ccw: "KeyZ", rotate: "KeyA", drop: "Space" };
   const placeAt = async move => {
     for (const input of timeShiftInputs(move)) {
       await page.keyboard.press(keys[input]);
@@ -6394,9 +6404,10 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     for (const [index, solution] of timeShiftSolutions.entries()) {
       await advance();
       assert.equal(await text(page, "hud-lines-label"), "First pass");
-      for (let turn = 0; turn < 6; turn++) {
+      const turns = solution.record.length;
+      for (let turn = 0; turn < turns; turn++) {
         await placeAt(solution.record[turn]);
-        if (index === 0 && turn === 1) {
+        if (index === 0 && turn === 0) {
           // PR #101 형식에는 버전 필드가 없었다.
           await page.click("#pause-game");
           await page.evaluate(() => {
@@ -6406,10 +6417,10 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
             localStorage.setItem(key, JSON.stringify(entry));
           });
           await restore("play");
-          assert.equal(await text(page, "hud-lines"), "2 / 6");
+          assert.equal(await text(page, "hud-lines"), "1 / 2");
         }
       }
-      assert.equal(await text(page, "results-title"), "Six moves recorded");
+      assert.equal(await text(page, "results-title"), `${turns} moves recorded`);
       if (index === 0) {
         assert.equal((await saved()).timeShiftBoundary, "rewind");
         await restore("results");
@@ -6419,7 +6430,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
         const rewound = await saved();
         assert.equal(rewound.steps, 0);
         assert.equal(rewound.timeShiftBoundary, undefined);
-        assert.equal(rewound.timeShiftPast.length, 6);
+        assert.equal(rewound.timeShiftPast.length, turns);
         assert.equal(
           await page.locator("#board").evaluate(board => board.getAnimations().some(a => a.id === "time-shift-rewind")),
           false
@@ -6427,7 +6438,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
         await restore("play");
       } else await advance();
       assert.equal(await text(page, "hud-lines-label"), "Second pass");
-      assert.equal(await text(page, "hud-lines"), "0 / 6");
+      assert.equal(await text(page, "hud-lines"), `0 / ${turns}`);
       for (const [turn, move] of solution.play.entries()) {
         await placeAt(move);
         if (index === 4 && turn === 2) {
@@ -6502,12 +6513,16 @@ test("시간차: 게임패드로 놓고 되감아 다음 단계로 간다", asyn
     await page.click('[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await advance();
+    await tap(15);
+    await tap(12);
     for (let i = 0; i < 4; i++) await tap(14);
-    for (let i = 0; i < 6; i++) await tap(12);
-    assert.equal(await text(page, "results-title"), "6수를 기록했어요");
+    await tap(12);
+    assert.equal(await text(page, "results-title"), "2수를 기록했어요");
     await tap(0);
     await tap(0);
     assert.equal(await text(page, "hud-lines-label"), "두 번째 플레이");
+    await tap(15);
+    await tap(12);
     await tap(14);
     await tap(14);
     await tap(12);
@@ -6549,8 +6564,8 @@ test("시간차 실패 결과: 상태가 크게 보이고 재도전 버튼과 �
     { viewport: { width: 667, height: 375 }, locale: "en-US", hasTouch: true },
   ]) {
     const { context, page } = await openPage(null, undefined, { frameClock: true, viewport, locale, hasTouch });
-    const sixDrops = async () => {
-      for (let i = 0; i < 6; i++) {
+    const drops = async () => {
+      for (let i = 0; i < 2; i++) {
         await page.keyboard.press("Space");
         await page.evaluate(() => {
           window.advanceFrame();
@@ -6561,14 +6576,14 @@ test("시간차 실패 결과: 상태가 크게 보이고 재도전 버튼과 �
     try {
       await page.click('[data-mode="time-shift-1"]');
       await page.click('[data-time-shift-stage="time-shift-1"]');
-      await sixDrops();
+      await drops();
       await page.click('#results [data-action="next-puzzle"]');
-      await sixDrops();
+      await drops();
       const ko = locale === "ko-KR";
       assert.match(await text(page, "results-title"), ko ? /^실패$/ : /^Fail/);
       assert.match(
         await text(page, "results-main"),
-        ko ? /6턴.*같은 줄에 모으지 못했어요/ : /6 turns.*from both passes/
+        ko ? /2턴.*같은 줄에 모으지 못했어요/ : /2 turns.*from both passes/
       );
       const size = id => page.locator(`#${id}`).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
       assert.ok((await size("results-title")) >= 1.5 * (await size("results-main")));
@@ -6650,11 +6665,12 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     await sender.page.click('[data-mode="time-shift-1"]');
     await sender.page.click('[data-time-shift-stage="time-shift-1"]');
     await advance(sender.page);
+    await press(sender.page, "ArrowRight");
+    await press(sender.page, "Space");
+    await advance(sender.page);
     for (let i = 0; i < 4; i++) await press(sender.page, "ArrowLeft");
-    for (let i = 0; i < 6; i++) {
-      await press(sender.page, "Space");
-      await advance(sender.page);
-    }
+    await press(sender.page, "Space");
+    await advance(sender.page);
     await sender.page.setViewportSize({ width: 320, height: 568 });
     await sender.page.click('#results [data-action="export"]');
     assert.deepEqual(await sender.page.evaluate(auditInPage), []);
@@ -6665,7 +6681,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     const link = await field.inputValue();
     assert.equal(new URL(link).hash, `#time-shift=${code}`);
     await sender.page.click("#time-shift-close");
-    assert.equal(await text(sender.page, "results-title"), "6수를 기록했어요");
+    assert.equal(await text(sender.page, "results-title"), "2수를 기록했어요");
 
     await friend.page.click('[data-mode="time-shift-1"]');
     await friend.page.click('[data-time-shift-stage="time-shift-1"]');
@@ -6700,6 +6716,9 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     await friend.page.reload();
     await friend.page.click("#continue-run");
     await friend.page.waitForFunction(() => document.body.dataset.screen === "play", null, { polling: 25 });
+    await advance(friend.page);
+    await press(friend.page, "ArrowRight");
+    await press(friend.page, "Space");
     await advance(friend.page);
     await press(friend.page, "ArrowLeft");
     await press(friend.page, "ArrowLeft");
@@ -6769,8 +6788,10 @@ test("첫 화면은 바로 시작할 모드를 먼저 보여 주고 다른 모�
     assert.equal(await page.locator("#more-modes").getAttribute("open"), null);
     assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), false);
     assert.equal(await page.locator('#mode-list [data-mode="time-shift-1"]').count(), 0);
-    assert.equal(await page.locator("#open-time-shift").evaluate(el => el.closest("aside")?.className), "home-side");
-    assert.equal(await page.locator("#open-puzzles, #open-daily-puzzle").count(), 2);
+    // 시간차는 플레이 모드 목록이 아니라 퍼즐 바로가기 줄에 둔다
+    assert.equal(await page.locator("#open-time-shift").evaluate(el => el.closest("nav")?.className), "home-shortcuts");
+    assert.equal(await page.locator("#open-puzzles, #open-daily-puzzle, #open-time-shift").count(), 3);
+    assert.deepEqual(await page.evaluate(auditInPage), []);
     const sprint = await page.locator('#mode-list [data-mode="sprint40"]').boundingBox();
     assert.ok(sprint.y >= 0 && sprint.y + sprint.height <= 568);
     await page.locator("#more-modes-toggle").focus();

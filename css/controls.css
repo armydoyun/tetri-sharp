@@ -591,6 +591,22 @@
   background: var(--accent-soft);
 }
 
+/* 잠긴 줄: 색만 바꾸고 크기·위치는 그대로. 호버·누름에 반응하지 않고 화살표 대신 자물쇠 */
+.menu-row:disabled,
+.menu-row:disabled:hover,
+.menu-row:disabled:active {
+  background: var(--surface-2);
+  border-left-color: var(--border);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.menu-row:disabled .menu-text small,
+.menu-row:disabled .menu-index,
+.menu-row:disabled > :is(.mode-best, .icon) {
+  color: var(--text-faint);
+}
+
 .menu-index {
   justify-self: end;
   color: var(--text-faint);

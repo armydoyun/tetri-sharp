@@ -1,0 +1,98 @@
+// 시간차 단계 분석기: 모든 기록·현재 배치를 하드 드롭으로 시험해 가장 빠른 해법 턴과 해법 수를 센다.
+// 단계를 만들거나 고칠 때 "첫 턴만으로 풀리지 않는가", "해법이 너무 많거나 없지 않은가"를 확인한다.
+//   node tools/time-shift-analyze.mjs        공식 단계 전체를 둘째 턴까지 분석한다(6수 단계는 "없음"이 정상)
+import { HEIGHT, VISIBLE_ROWS, WIDTH, createBoard, collides, set } from "../js/core/board.js";
+import { GARBAGE, PIECES } from "../js/core/pieces.js";
+import { TIME_SHIFT_STAGES, simulateTimeShiftTurn, timeShiftTurns } from "../js/modes/time-shift.js";
+import srs from "../js/rules/rotation/srs.js";
+
+const SPAWN_Y = HEIGHT - VISIBLE_ROWS - 1;
+
+/** 스폰 높이에서 회전·좌우 이동만으로 고를 수 있는 자세. 같은 모양이 같은 칸에 놓이면 하나로 센다. */
+const placements = type => {
+  const spawnX = Math.floor((WIDTH - PIECES[type].size) / 2);
+  const empty = createBoard();
+  const seen = new Set();
+  const out = [];
+  for (const rot of [0, 1, 2, 3]) {
+    const shape = srs.cells(type, rot);
+    for (let x = -3; x < WIDTH; x++) {
+      if (collides(empty, shape, x, SPAWN_Y)) continue;
+      const key = shape
+        .map(([cx, cy]) => `${x + cx},${cy}`)
+        .sort()
+        .join(" ");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ type, x, rot, shift: x - spawnX });
+    }
+  }
+  return out;
+};
+
+const startBoard = stage => {
+  const board = createBoard();
+  for (const [row, pattern] of stage.board.entries())
+    for (let x = 0; x < WIDTH; x++) if (pattern[x] === "#") set(board, x, HEIGHT - stage.board.length + row, GARBAGE);
+  return board;
+};
+
+/**
+ * @param {import("../js/modes/time-shift.js").TIME_SHIFT_STAGES[number]} stage
+ * @returns {{ firstTurn: number | null, solutions: number, tried: number, example: any, pastChoices: number[][] }}
+ *   maxDepth까지만 찾는다(턴마다 조합이 수백 배로 늘어난다).
+ *   firstTurn: 목표를 처음 이룰 수 있는 턴, solutions·tried: 그 턴까지 끝나는 기록·현재 배치 조합 중 해법 수와 전체 수
+ *   pastChoices: 턴마다 [해법에 쓰이는 기록 자세 수, 전체 자세 수]. 둘이 같으면 그 기록은 아무렇게나 해도 되는 채우기 수다
+ */
+export const analyzeTimeShiftStage = (stage, maxDepth = 3) => {
+  const turns = Math.min(timeShiftTurns(stage), maxDepth);
+  const record = stage.recording.map(placements);
+  const play = stage.playing.map(placements);
+  for (let depth = 1; depth <= turns; depth++) {
+    let solutions = 0;
+    let tried = 0;
+    let example = null;
+    const used = record.slice(0, depth).map(() => new Set());
+    const walk = (turn, board, presentRows, path) => {
+      for (const past of record[turn - 1]) {
+        for (const current of play[turn - 1]) {
+          const active = { ...current, y: SPAWN_Y };
+          const result = simulateTimeShiftTurn(stage, board, active, past, turn, presentRows);
+          if (!result || result.lockOut || !result.echo) {
+            if (turn === depth) tried++;
+            continue;
+          }
+          const step = [...path, { past, current }];
+          if (result.echo.cleared) {
+            if (turn === depth) {
+              tried++;
+              solutions++;
+              example ??= step;
+              step.forEach(({ past }, i) => used[i].add(`${past.x},${past.rot}`));
+            }
+            continue;
+          }
+          if (turn === depth) tried++;
+          else walk(turn + 1, result.board, result.presentRows, step);
+        }
+      }
+    };
+    walk(1, startBoard(stage), new Uint8Array(HEIGHT), []);
+    const pastChoices = used.map((set, i) => [set.size, record[i].length]);
+    if (solutions) return { firstTurn: depth, solutions, tried, example, pastChoices };
+  }
+  return { firstTurn: null, solutions: 0, tried: 0, example: null, pastChoices: [] };
+};
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  for (const stage of TIME_SHIFT_STAGES) {
+    const { firstTurn, solutions, tried, example, pastChoices } = analyzeTimeShiftStage(stage, 2);
+    const steps = example?.map(
+      ({ past, current }) => `과거 ${past.x}/${past.rot} 현재 ${current.shift}/${current.rot}`
+    );
+    console.log(
+      `${stage.id} v${stage.version}: ${timeShiftTurns(stage)}턴 · 첫 해법 ${firstTurn ? `${firstTurn}턴` : "2턴까지 없음"} · ` +
+        `${solutions} / ${tried} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
+    );
+  }
+}

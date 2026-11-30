@@ -213,7 +213,7 @@ export const menuRow = ({ index, title, desc, meta, onClick, ...attrs }) => {
     ...(index === undefined ? [] : [el("span", { class: "menu-index num", text: String(index).padStart(2, "0") })]),
     el("span", { class: "menu-text" }, el("strong", { text: title }), el("small", { text: desc })),
     ...(meta === undefined ? [] : [el("span", { class: "mode-best num", text: meta })]),
-    iconSvg("chevron-right")
+    iconSvg(attrs.disabled ? "lock" : "chevron-right")
   );
   b.addEventListener("click", onClick);
   return b;

@@ -90,6 +90,7 @@ import { TIME_SHIFT_ID, TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode } from "
 import { decodeTimeShiftChallenge, encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
 import { createTimeShiftProgress } from "./storage/time-shift-progress.js";
 import { createTimeShiftUI } from "./ui/time-shift.js";
+import { createTimeShiftTrack } from "./ui/time-shift-track.js";
 import { decodePack, packStageMode } from "./modes/puzzle-pack.js";
 import { createPuzzlePacks, MAX_PACKS } from "./storage/puzzle-packs.js";
 import { createPuzzlePacksUI } from "./ui/puzzle-packs.js";
@@ -418,8 +419,12 @@ const keyHelp = createKeyHelp({
 const keysOf = keyHelp.keysOf;
 const renderKeyHelp = () => {
   keyHelp.render();
+  const active = game?.rules ?? currentRules();
   const rotate180 = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="R180"]'));
-  rotate180.disabled = (game?.rules ?? currentRules()).allow180 === false;
+  rotate180.disabled = active.allow180 === false;
+  // 홀드가 없는 규칙(레트로·시간차): 눌러도 아무 일이 없는 버튼은 자리만 남기고 끈다
+  const hold = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="HOLD"]'));
+  hold.disabled = active.hold?.enabled === false;
 };
 
 /** 프리셋 한 줄 설명(첫 화면 규칙 카드) */
@@ -698,6 +703,7 @@ const puzzleReview = createPuzzleReview();
 let failedPuzzleMove = null;
 let reviewPractice = false;
 const puzzleGoalHud = createPuzzleGoalHud($("puzzle-goal-hud"));
+const timeShiftTrack = createTimeShiftTrack($("time-shift-track"));
 let lastHud;
 const updateHud = () => {
   const frame = game?.state.frame ?? 0;
@@ -723,15 +729,21 @@ const updateHud = () => {
   setText(hud.level, game ? (mode.hudLevel?.(game.state) ?? String(game.state.level)) : "1");
   setText(hud.linesLabel, lines.label);
   setText(hud.lines, lines.value);
+  timeShiftTrack.update(screen === "menu" ? null : mode, game?.state);
   if (mode.past && screen === "play") {
     const { preview } = game.state.timeShift;
     const blocked = game.state.active && !preview;
-    const objective = blocked
-      ? t("지금 놓으면 과거 블록의 진입이 막혀요.")
-      : preview?.cleared
-        ? t("지금 놓으면 목표를 달성해요.")
-        : "";
-    setText($("time-shift-preview-status"), objective);
+    const status = $("time-shift-preview-status");
+    const tone = blocked ? "blocked" : preview?.cleared ? "goal" : "";
+    setText(
+      status,
+      blocked
+        ? t("지금 놓으면 과거 블록이 들어올 자리가 없어요.")
+        : preview?.cleared
+          ? t("지금 놓으면 목표를 달성해요.")
+          : ""
+    );
+    if (status.dataset.tone !== tone) status.dataset.tone = tone;
   }
   setText(hud.pieces, String(stats.pieces));
   setText(hud.attack, String(game?.state.garbage?.sent ?? 0));
@@ -762,7 +774,7 @@ const formatSplitComparison = delta =>
 const lessonHud = document.querySelector(".stage-side");
 if (lessonHud) {
   new ResizeObserver(() => {
-    if (screen !== "play" || !hasHintControls(mode)) return;
+    if (screen !== "play" || !(hasHintControls(mode) || mode.timeShift)) return;
     const height = Math.ceil(lessonHud.getBoundingClientRect().height);
     document.body.style.setProperty("--lesson-hud-h", `${height}px`);
   }).observe(lessonHud);
@@ -1514,8 +1526,11 @@ const finish = () => {
       })
     );
   }
+  // R은 언제나 "이번 플레이를 다시": 첫 번째 플레이 뒤에는 다시 기록, 두 번째 플레이 뒤에는 같은 기록으로 2차 재도전
   retry.querySelector(".btn-label").textContent =
-    mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("처음부터")) : t("다시 하기");
+    mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 하기");
+  // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼
+  retry.classList.toggle("btn-primary", nextPuzzle.hidden);
   lastReplay = recorder ? recorder.finish(state) : null;
   const survivalRetry = $("survival-retry-seed");
   survivalRetry.hidden = !survival || !lastReplay;
@@ -1524,6 +1539,8 @@ const finish = () => {
   if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
   const watchButton = /** @type {HTMLButtonElement} */ ($("results-watch"));
   watchButton.disabled = !lastReplay && !failedPuzzleMove;
+  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/game.css)
+  watchButton.hidden = Boolean(mode.timeShift);
   watchButton.querySelector(".btn-label").textContent = failedPuzzleMove ? t("복기") : t("다시 보기");
   watchButton.title = failedPuzzleMove ? t("마지막 수 다시 보기") : "";
   // 피스 몇 개 만에 막힌 판: 비율 값(PPS)은 뜻이 없고, 공유·"마지막 판"으로 남길 만한 판도 아니다(F11)
@@ -1546,7 +1563,8 @@ const finish = () => {
   }
   recorder = null;
 
-  $("results-mode").textContent = `${mode.name} · ${ruleLabel(rules.name)}`;
+  // 시간차는 규칙이 고정이라 규칙 이름을 붙이지 않는다
+  $("results-mode").textContent = mode.timeShift ? mode.name : `${mode.name} · ${ruleLabel(rules.name)}`;
   const summary = mode.summary(state);
   const detail = reviewPractice
     ? t("마지막 수 연습")
@@ -1641,6 +1659,18 @@ const finish = () => {
       mode.dailyPuzzle
         ? [t("날짜"), mode.dailyPuzzle.key]
         : [t("깬 단계"), mode.puzzle.number ? `${puzzleProgress.cleared().size} / ${PUZZLES.length}` : "—"]
+    );
+  }
+  // 시간차: 점수·레벨·초당 피스·순위는 뜻이 없다 → 진행 수, 현재·과거 블록이 지운 줄, 완료 단계
+  if (mode.timeShift) {
+    const shift = state.timeShift;
+    rows.splice(
+      0,
+      rows.length,
+      [mode.past ? t("두 번째 플레이") : t("첫 번째 플레이"), `${state.stats.pieces} / ${shift.turns}`],
+      [t("현재 블록이 지운 줄"), String(state.stats.lines - shift.echoLines)],
+      [t("과거 블록이 지운 줄"), mode.past ? String(shift.echoLines) : "—"],
+      [t("완료 단계"), `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`]
     );
   }
   if (mode.lesson) {

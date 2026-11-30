@@ -96,7 +96,25 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
   let animating = false;
   let echoDrop = null;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const echoDuration = 165;
+  // 과거 블록은 이 모드의 핵심 장면이라 하드 드롭(즉시)과 구분되게 천천히 떨어뜨린다.
+  const echoDuration = 300;
+  /** 과거 블록이 다 떨어진 뒤 줄 삭제·착지 효과를 낸다(현재 블록 고정과 같은 효과) */
+  const settleEcho = (event, now, visual) =>
+    effects.add(
+      [
+        {
+          type: "lock",
+          piece: event.piece,
+          cells: event.cells,
+          rows: event.rows,
+          lines: event.lines,
+          clearedCells: event.clearedCells,
+        },
+      ],
+      visual.effects,
+      now,
+      findTheme(visual.theme).motion
+    );
 
   /**
    * @param {ReturnType<typeof import("../core/engine.js").createGame> | null} game  null이면 빈 보드만
@@ -112,8 +130,10 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
         now - echoDrop.at >= echoDuration ||
         visual.effects !== "full" ||
         reducedMotion.matches)
-    )
+    ) {
+      if (state?.timeShift && state.stats.pieces === echoDrop.event.turn) settleEcho(echoDrop.event, now, visual);
       echoDrop = null;
+    }
     const board = echoDrop?.event.beforeEcho ?? state?.board ?? emptyBoard;
     const active = state?.active;
     const hold = state?.hold;
@@ -223,6 +243,23 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
         drawBlock(bx + x * cell, toY(y), cell, value);
         if (impact) ctx.restore();
       }
+    }
+
+    // 과거 블록이 놓인 칸: 가운데를 보드 바탕색으로 비워 현재 블록과 구분한다(색을 못 봐도 모양으로 구분)
+    const pastCells = !echoDrop && state?.timeShift?.pastCells;
+    if (pastCells) {
+      ctx.save();
+      ctx.fillStyle = theme.board.bg;
+      ctx.globalAlpha = 0.85;
+      const hole = Math.max(3, Math.round(cell * 0.3));
+      const inset = (cell - hole) / 2;
+      for (let y = VISIBLE_TOP - MARGIN_TOP; y < board.height; y++) {
+        for (let x = 0; x < board.width; x++) {
+          if (pastCells[y * board.width + x] && get(board, x, y))
+            ctx.fillRect(bx + x * cell + inset, toY(y) + inset, hole, hole);
+        }
+      }
+      ctx.restore();
     }
 
     if (echoDrop) {
@@ -441,6 +478,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       const visual = getVisual();
       const echo = events.findLast(event => event.type === "echoLock");
       if (echo && visual.effects === "full" && !reducedMotion.matches) echoDrop = { event: echo, at: now };
+      else if (echo) settleEcho(echo, now, visual);
       effects.add(events, visual.effects, now, findTheme(visual.theme).motion);
       if (visual.effects === "full") accents.add(events, now);
       else accents.clear();

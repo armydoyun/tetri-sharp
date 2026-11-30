@@ -85,6 +85,11 @@ export const ICONS = Object.freeze({
   "chevron-down": [["path", { d: "M6.5 9.5 12 15l5.5-5.5" }]],
   "chevron-right": [["path", { d: "M9.5 6.5 15 12l-5.5 5.5" }]],
   check: [["path", { d: "M5.5 12.5 10 17l8.5-9.5" }]],
+  // 잠긴 줄: 몸통 사각형과 고리
+  lock: [
+    ["path", { d: "M5 11h14v9H5z" }],
+    ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }],
+  ],
   undo: [["path", { d: "M9 7.5H4.5V3M4.8 7.3A8 8 0 1 1 4.5 15" }]],
   redo: [["path", { d: "M15 7.5h4.5V3M19.2 7.3A8 8 0 1 0 19.5 15" }]],
   // 좌우 뒤집기: 가운데 축과 마주 보는 두 삼각형

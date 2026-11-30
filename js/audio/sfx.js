@@ -39,6 +39,11 @@ export const soundsFor = events => {
       else if (!dropped) add("lock");
       if (e.b2b) add("b2b");
       if (e.combo >= 1) add(`combo${Math.min(e.combo, 12)}`);
+    } else if (e.type === "echoLock") {
+      // 시간차의 과거 블록: 줄을 지우면 삭제 소리, 아니면 고정 소리
+      if (e.lines >= 4) add("quad");
+      else if (e.lines > 0) add(`clear${e.lines}`);
+      else add("lock");
     } else if (e.type === "levelUp") add("levelUp");
     else if (e.type === "garbage") add("garbage");
     else if (e.type === "practice" && !e.reset) add(e.success ? "success" : "miss");
