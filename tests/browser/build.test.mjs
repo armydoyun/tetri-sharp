@@ -892,7 +892,8 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
     page,
     Array.from({ length: 60 }, (_, i) => [i % 3 ? "Space" : "ArrowLeft", 1])
   );
-  await page.waitForFunction(() => !document.getElementById("results")?.hidden, null, { timeout: 5000 });
+  // frameClock에서는 requestAnimationFrame이 멈춰 있어 기본(raf) 폴링이 다시 확인하지 않는다 → 시간 간격으로 확인한다
+  await page.waitForFunction(() => !document.getElementById("results")?.hidden, null, { timeout: 5000, polling: 25 });
   const pieces = await text(page, "hud-pieces");
 
   // 보기: 4배속으로 끝까지
@@ -913,6 +914,7 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
   });
   await page.waitForFunction(() => document.getElementById("replay-status")?.textContent === "끝", null, {
     timeout: 10000,
+    polling: 25,
   });
   assert.equal(await text(page, "hud-pieces"), pieces, "원래 판과 같은 피스 수로 끝난다");
   await page.keyboard.press("Escape");
@@ -943,7 +945,10 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#watch-last").isEnabled(), true);
   await page.locator("#replay-file").setInputFiles(file);
-  await page.waitForFunction(() => !document.getElementById("replay-bar")?.hidden, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById("replay-bar")?.hidden, null, {
+    timeout: 5000,
+    polling: 25,
+  });
   assert.equal(await text(page, "replay-note"), "", "검증 통과 → 경고 없음");
   await page.keyboard.press("Escape");
   assert.equal(await visible(page, "menu"), true);
@@ -955,7 +960,7 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(saved)),
   });
-  await page.waitForFunction(() => !document.getElementById("replay-bar")?.hidden);
+  await page.waitForFunction(() => !document.getElementById("replay-bar")?.hidden, null, { polling: 25 });
   assert.match(await text(page, "replay-note"), /저장된 결과와 재생 결과가 달라요/);
   await page.click('[data-replay="restart"]');
   assert.equal(await visible(page, "replay-note"), true);
@@ -967,6 +972,7 @@ test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파�
     .setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{oops") });
   await page.waitForFunction(() => document.getElementById("menu-notice")?.textContent !== "", null, {
     timeout: 3000,
+    polling: 25,
   });
   assert.match(await text(page, "menu-notice"), /읽을 수 없는/);
   assert.deepEqual(errors, []);
