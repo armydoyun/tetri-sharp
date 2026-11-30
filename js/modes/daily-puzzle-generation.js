@@ -205,7 +205,12 @@ const generateFor = (date, recent, varied) => {
           ? fallback(candidateRng)
           : FAMILIES[family].make(candidateRng, varied);
       if (!puzzle) continue;
-      const stats = analyzeDailyPuzzle(puzzle, hard);
+      // 어려움만 받는 후보는 떨어질 것이 정해지면 분석을 멈춘다(홀드 요일은 홀드 없는 완주가 나와도)
+      const stats = analyzeDailyPuzzle(
+        puzzle,
+        hard,
+        hard ? { hardOnly: true, holdOnly: holdChallenge || recipe === 1 } : {}
+      );
       if (!stats.complete || !stats.path || (!hard && !FAMILIES[family].accepts(stats, puzzle))) continue;
       const rating = assessed(puzzle, stats);
       if (
@@ -253,6 +258,18 @@ const generateWith = (date, cache) => {
   const result = selected.controls ? selected : { ...selected, ...assessed(selected, selected.stats) };
   cache.set(date, result);
   return result;
+};
+
+/**
+ * 서로 참고하는 날짜의 묶음. 날짜는 같은 요일의 앞선 날만, VARIETY_WEEKS주 단위로 끊어 참고한다(generateWith).
+ * 묶음이 다르면 따로(다른 스레드에서) 만들어도 결과가 같다.
+ * @param {string} key
+ */
+export const generationGroup = key => {
+  const date = Date.parse(key);
+  if (date < VARIETY_START) return key;
+  const days = Math.round((date - VARIETY_START) / DAY);
+  return `${days % WEEK.length}:${Math.floor(Math.floor(days / WEEK.length) / VARIETY_WEEKS)}`;
 };
 
 const recentDays = new Map();

@@ -124,3 +124,9 @@ test("홀드 요일은 2026-12-05부터 홀드가 꼭 필요한 어려움 판을
   assert.ok(day.stats.path.some(move => move.hold));
   assert.equal(replayPuzzleInputs(day), true);
 });
+
+test("견본 빌드의 병렬 생성은 차례로 만든 것과 같다(5주 묶음 경계 포함)", async () => {
+  const { generateSampleParallel } = await import("../../tools/daily-sample.mjs");
+  const parallel = await generateSampleParallel("2026-11-26", 42);
+  assert.equal(JSON.stringify(parallel), JSON.stringify(generateSample("2026-11-26", 42)));
+});

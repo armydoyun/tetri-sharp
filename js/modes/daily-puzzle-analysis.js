@@ -56,7 +56,14 @@ const naturalChoices = (choices, height) => {
  * @param {import("./custom-puzzle.js").CustomPuzzle} puzzle
  * @param {boolean} [assessPlanning] 판 비우기 후보의 쉬운 우회 풀이도 확인할지
  */
-export const analyzeDailyPuzzle = (puzzle, assessPlanning = false) => {
+/**
+ * @param {boolean} [assessPlanning] 어려움 후보: 판단 난이도까지 따진다
+ * @param {{ hardOnly?: boolean, holdOnly?: boolean }} [early] 어려움만 받는 후보에서 결과가 정해지면 바로 멈춘다.
+ *   hardOnly: 완주로 이어지는 첫 배치가 3분의 1을 넘으면 판단 어려움이 될 수 없다.
+ *   holdOnly: 홀드 없이 완주하는 첫 배치가 나오면 "홀드가 꼭 필요한 판"이 아니다.
+ *   멈춘 결과는 complete: false라 후보에서 빠진다(받는 후보의 결과는 그대로다).
+ */
+export const analyzeDailyPuzzle = (puzzle, assessPlanning = false, early = {}) => {
   const { pieces, goal } = puzzle;
   const opts = searchOptions(puzzle);
   const target = goalOf(goal.kind, pieces.length, goal.lines);
@@ -147,6 +154,8 @@ export const analyzeDailyPuzzle = (puzzle, assessPlanning = false) => {
       wins += 1;
       if (choice.swap) holdWins += 1;
       if (!path || result.path.length < path.length) path = result.path;
+      if ((early.hardOnly && wins * 3 > root.length) || (early.holdOnly && wins > holdWins))
+        return { complete: false, quickWin, firstChoices: root.length, wins, holdWins, path: null };
     } else {
       deepestDeadEnd = Math.max(deepestDeadEnd, result.depth);
       if (natural.has(choice)) naturalMisses.push(choice);
