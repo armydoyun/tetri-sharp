@@ -6860,3 +6860,64 @@ test("첫 화면은 바로 시작할 모드를 먼저 보여 주고 다른 모�
     await context.close();
   }
 });
+
+test("뒤로가기: 게임·대화상자에서는 페이지를 떠나지 않고 앱 안에서 한 단계씩 물러난다", async () => {
+  for (const options of [{}, { viewport: { width: 390, height: 844 }, hasTouch: true }]) {
+    const { context, page, errors } = await openPage(
+      () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
+      undefined,
+      options
+    );
+    const back = () => page.evaluate(() => history.back());
+    const screen = value =>
+      page.waitForFunction(v => document.body.dataset.screen === v, value, { polling: 25, timeout: 3000 });
+    const guard = value =>
+      page.waitForFunction(v => (history.state?.tetriSharpBack === true) === v, value, { polling: 25, timeout: 3000 });
+    try {
+      const url = page.url();
+      await guard(false);
+      // 플레이 → 일시정지 → 목록으로 갈지 묻기(뒤로가기로는 판을 잃지 않는다) → 취소 → 다시 묻기 → 확인
+      await startMode(page, "sprint40");
+      await guard(true);
+      await back();
+      await screen("paused");
+      await back();
+      await page.locator("#confirm").waitFor({ state: "visible" });
+      await back();
+      await page.locator("#confirm").waitFor({ state: "hidden" });
+      assert.equal(await page.evaluate(() => document.body.dataset.screen), "paused");
+      await back();
+      await page.locator("#confirm").waitFor({ state: "visible" });
+      await page.locator('#confirm [data-confirm="ok"]').click();
+      await screen("menu");
+      // 첫 화면으로 돌아오면 칸을 치워, 다음 뒤로가기는 원래대로 페이지를 떠난다
+      await guard(false);
+
+      // 결과 화면 → 목록 → 목록 닫기
+      await page.locator('[data-mode="time-shift-1"]').click();
+      await guard(true);
+      await back();
+      await page.waitForFunction(() => !document.getElementById("time-shift-stages")?.open, null, { polling: 25 });
+      await guard(false);
+      await page.locator('[data-mode="time-shift-1"]').click();
+      await page.locator('[data-time-shift-stage="time-shift-1"]').click();
+      await screen("play");
+      for (let i = 0; i < 2; i++) {
+        await page.keyboard.press("Space");
+        await page.waitForTimeout(80);
+      }
+      await screen("results");
+      await back();
+      await screen("menu");
+      await page.locator("#time-shift-stages[open]").waitFor();
+      await guard(true);
+      await back();
+      await page.waitForFunction(() => !document.getElementById("time-shift-stages")?.open, null, { polling: 25 });
+      await guard(false);
+      assert.equal(page.url(), url, "페이지를 떠나지 않았다");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+});
