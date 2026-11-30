@@ -41,7 +41,7 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
         { class: "time-shift-overview" },
         el("h3", { class: "section-title", text: stage.title() }),
         describe(stage.goal()),
-        describe(t("친구가 기록한 6수를 받아 두 번째 플레이부터 시작해요."))
+        describe(t("친구가 기록한 수를 받아 두 번째 플레이부터 시작해요."))
       ),
       [play]
     );
@@ -149,7 +149,7 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
         el(
           "div",
           { class: "time-shift-overview" },
-          describe(t("친구가 내 첫 판의 6수로 두 번째 플레이를 풀 수 있어요.")),
+          describe(t("친구가 내 첫 판의 기록으로 두 번째 플레이를 풀 수 있어요.")),
           field,
           el("div", { class: "inline-control" }, copyCode)
         ),

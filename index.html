@@ -50,8 +50,9 @@
           </section>
 
           <nav class="home-shortcuts" aria-label="연습·퍼즐·기록">
-            <button id="open-daily-puzzle" class="btn btn-small" type="button"><span class="btn-label">오늘의 퍼즐</span></button>
+            <button id="open-daily-puzzle" class="btn btn-small btn-split" type="button"><span class="btn-label">오늘의 퍼즐</span></button>
             <button id="open-puzzles" class="btn btn-small btn-split" type="button"><span class="btn-label">퍼즐</span><small id="puzzle-progress" class="btn-meta"></small></button>
+            <button id="open-time-shift" data-mode="time-shift-1" class="btn btn-small btn-split" type="button"><span class="btn-label">시간차</span><small id="time-shift-progress" class="btn-meta"></small></button>
             <a class="home-tools-link" href="#training-tools-title">연습·기록</a>
           </nav>
           <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
@@ -90,7 +91,6 @@
             <div class="tool-list">
               <button id="open-practice" class="tool-row" type="button"><span class="tool-label">연습</span><span data-icon="chevron-right"></span></button>
               <button id="open-puzzle-packs" class="tool-row" type="button"><span class="tool-label">퍼즐 팩</span><span data-icon="chevron-right"></span></button>
-              <button id="open-time-shift" data-mode="time-shift-1" class="tool-row" type="button"><span class="tool-label">시간차</span><small id="time-shift-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
               <button id="open-records" class="tool-row" type="button"><span class="tool-label">기록</span><span data-icon="chevron-right"></span></button>
               <button id="open-achievements" class="tool-row" type="button"><span class="tool-label">업적</span><small id="achievement-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
             </div>
@@ -125,6 +125,7 @@
           <p id="sprint-guide" class="sprint-guide" aria-live="polite"></p>
           <div id="puzzle-goal-hud" hidden></div>
           <p id="mode-objective" class="mode-objective"><span id="mode-objective-text"></span><span id="time-shift-preview-status" role="status"></span></p>
+          <div id="time-shift-track" class="time-shift-track" role="group" aria-label="두 플레이 순서"></div>
           <div class="downstack-controls">
             <div class="actions-row">
               <button id="downstack-hint" class="btn btn-small" type="button"><span class="btn-label">힌트</span><kbd data-key="HINT"></kbd></button>

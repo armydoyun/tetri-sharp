@@ -17,15 +17,16 @@ export const EN = {
   "친구 도전 · {stage}": "Friend challenge · {stage}",
   "받은 시간차 도전": "Time Shift challenge",
   도전하기: "Play challenge",
-  "친구가 기록한 6수를 받아 두 번째 플레이부터 시작해요.":
-    "Use your friend's six moves and start with the second pass.",
+  "친구가 기록한 수를 받아 두 번째 플레이부터 시작해요.":
+    "Use your friend's recorded moves and start with the second pass.",
   "시간차 도전 코드 또는 링크": "Time Shift challenge code or link",
   "코드 또는 링크": "Code or link",
   "코드 열기": "Open code",
   "시간차 도전 코드를 읽을 수 없어요. 코드나 단계 버전을 확인해 주세요.":
     "Could not read the challenge. Check the code or stage version.",
   "시간차 도전 공유": "Share Time Shift challenge",
-  "친구가 내 첫 판의 6수로 두 번째 플레이를 풀 수 있어요.": "A friend can use your six moves to solve the second pass.",
+  "친구가 내 첫 판의 기록으로 두 번째 플레이를 풀 수 있어요.":
+    "A friend can use your first-pass moves to solve the second pass.",
   "링크의 시간차 도전을 읽을 수 없었어요.": "Could not read the Time Shift challenge in this link.",
   "코드 복사": "Copy code",
   "복사했어요.": "Copied.",
@@ -59,7 +60,7 @@ export const EN = {
   "점선은 과거 블록의 착지예요.": "The dashed outline shows where the past piece will land.",
   "두 번째 플레이": "Second pass",
   "첫 번째 플레이": "First pass",
-  "6수를 기록했어요": "Six moves recorded",
+  "{n}수를 기록했어요": "{n} moves recorded",
   "되감으면 시작 판으로 돌아가요. 현재 블록을 놓을 때마다 과거 블록 하나가 떨어져요.":
     "Rewind to reset the board. One past piece drops each time you place a present piece.",
   "과거 블록이 한 줄을 완성했어요!": "A past piece completed a line!",
@@ -85,7 +86,29 @@ export const EN = {
   "현재와 과거 블록이 함께 한 줄을 지웠어요!": "Your present and past pieces cleared a row together!",
   "두 플레이의 블록을 같은 줄에 모으지 못했어요.": "No row was cleared using pieces from both passes.",
   "지금 놓으면 목표를 달성해요.": "This drop will solve the stage.",
-  "지금 놓으면 과거 블록의 진입이 막혀요.": "Placing here would block the past piece.",
+  "지금 놓으면 과거 블록이 들어올 자리가 없어요.": "Placing here leaves no room for the past piece.",
+  "{n}번째 과거 블록이 보이는 판 위에 걸렸어요.": "Past piece {n} landed above the visible board.",
+  "두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요.":
+    "Your recorded pieces fall again in the same columns. Leave room to fill together.",
+  "현재 블록이 줄을 지운 뒤에야 과거 블록이 더 깊이 내려갈 수 있게 기록하세요.":
+    "Record so a past piece can only reach deeper after a present piece clears a line.",
+  "과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요.":
+    "The upper row fills only if a past piece rests high. Record with a platform in mind.",
+  "한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요.":
+    "You need two lines in one turn. Leave one for the present piece and one for the past piece.",
+  "두 플레이 순서": "Order of both passes",
+  "현재 블록이 지운 줄": "Lines by present pieces",
+  "과거 블록이 지운 줄": "Lines by past pieces",
+  "완료 단계": "Stages cleared",
+  "다시 기록": "Record again",
+  과거: "Past",
+  현재: "Now",
+  "첫 번째": "First",
+  "두 번째": "Second",
+  "{n}번째 과거 블록 · {column}열": "Past piece {n} · column {column}",
+  "{n}번째 기록 · {column}열": "Record {n} · column {column}",
+  "{n}번째 기록": "Record {n}",
+  "두 번째 플레이 {n}번째 블록": "Second pass piece {n}",
   되감기: "Rewind",
   "2차 재도전": "Retry pass 2",
 
