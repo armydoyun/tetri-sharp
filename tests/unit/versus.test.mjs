@@ -335,7 +335,7 @@ test("봇 밀어 넣기: 위가 막힌 처마 아래 빈칸은 바닥에서 옆�
 });
 
 test("봇 T-spin: T-spin Double 자리에서 T를 돌려 넣고, 엔진도 T-spin Double로 판정한다", async () => {
-  const { buildTsd } = await import("../../js/modes/practice.js");
+  const { buildTsd } = await import("../../js/modes/puzzle-boards.js");
   const { VISIBLE_TOP } = await import("../../js/core/engine.js");
   for (const roofLeft of [true, false]) {
     const mode = versusMode(levelById("master"));

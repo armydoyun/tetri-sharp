@@ -5,33 +5,7 @@
 import { DIG, SPRINT_40, ULTRA } from "./index.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
-
-/** 이 기기 시간대 기준 날짜 "YYYY-MM-DD" */
-export const dateKey = (date = new Date()) => {
-  const p = n => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
-};
-
-/** 오늘부터 최근 count일의 로컬 달력 날짜. */
-export const recentDailyKeys = (date = new Date(), count = 7) => {
-  const day = new Date(date);
-  day.setHours(12, 0, 0, 0);
-  return Array.from({ length: count }, () => {
-    const key = dateKey(day);
-    day.setDate(day.getDate() - 1);
-    return key;
-  });
-};
-
-/** 날짜 → 32비트 시드(FNV-1a). 같은 날짜면 어디서나 같은 값 */
-export const dailySeed = key => {
-  let h = 0x811c9dc5;
-  for (const ch of `tetri-sharp-daily-${key}`) {
-    h ^= ch.charCodeAt(0);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-};
+import { dailySeed } from "./daily-calendar.js";
 
 /** 이 날부터 날마다 모드가 바뀐다(이전 날짜는 Sprint 40L 그대로) */
 export const ROTATION_START = "2026-12-01";

@@ -11,8 +11,9 @@ import { MODERN } from "../rules/presets.js";
 import { createRng } from "../core/rng.js";
 import { WIDTH } from "../core/board.js";
 import { GARBAGE } from "../core/pieces.js";
-import { buildPcExact, buildQuadExact, buildTsd, buildTst } from "./practice.js";
+import { buildPcExact, buildQuadExact, buildTsd, buildTst } from "./puzzle-boards.js";
 import { t } from "../i18n/index.js";
+import { elapsed } from "./mode-common.js";
 import { goalOf, puzzleCombo } from "./puzzle-goals.js";
 
 const TYPES = ["I", "J", "L", "O", "S", "T", "Z"];
@@ -379,7 +380,7 @@ export const makePuzzleMode = (puzzle, rules = MODERN) => {
     },
     check: state => (state.puzzle.result ? { result: state.puzzle.result } : null),
     hudLines: state => ({ label: t("남은 피스"), value: String(Math.max(0, need - state.puzzle.placed)) }),
-    hudTime: state => ({ label: t("시간"), frames: state.frame }),
+    hudTime: elapsed,
     summary: state => ({
       title: state.over === "clear" ? t("성공!") : t("실패"),
     }),

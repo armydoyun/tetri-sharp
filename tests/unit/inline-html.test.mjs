@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { inlineTabIcon } from "../../tools/build.mjs";
+import { buildSolverWorker, inlineTabIcon } from "../../tools/build.mjs";
 import { inlineHtml, scriptSafe } from "../../tools/inline-html.mjs";
 
 const html = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8");
@@ -18,4 +18,10 @@ test("개발용 index.html을 인라인 한 파일로 바꾼다", () => {
 test("스크립트 안의 </script>는 이스케이프한다", () => {
   assert.equal(scriptSafe('"</script>"'), '"<\\/script>"');
   assert.throws(() => scriptSafe("a<!--b"));
+});
+
+test("퍼즐 Worker 번들에 화면용 영어 사전이 들어가지 않는다", async () => {
+  const worker = await buildSolverWorker();
+  assert.doesNotMatch(worker, /Sprint 40L|Time Shift stages/);
+  assert.ok(Buffer.byteLength(worker) < 64 * 1024);
 });

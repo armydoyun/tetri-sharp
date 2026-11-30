@@ -1,4 +1,4 @@
-import { isDailyPuzzleDate } from "./daily-puzzle.js";
+import { isDailyPuzzleDate } from "./daily-calendar.js";
 import { generateDay } from "./daily-puzzle-generation.js";
 import { runSolverTask } from "./puzzle-solver.js";
 

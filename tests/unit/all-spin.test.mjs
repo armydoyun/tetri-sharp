@@ -3,14 +3,8 @@ import { test } from "node:test";
 import { HEIGHT, set, WIDTH } from "../../js/core/board.js";
 import { BTN, createGame } from "../../js/core/engine.js";
 import { detectSpin, movedByRotation } from "../../js/core/spins.js";
-import {
-  customPuzzleMode,
-  decodePuzzle,
-  DEFAULT_RULES,
-  encodePuzzle,
-  PUZZLE_CELLS,
-  solutionTask,
-} from "../../js/modes/custom-puzzle.js";
+import { decodePuzzle, DEFAULT_RULES, encodePuzzle, PUZZLE_CELLS, solutionTask } from "../../js/modes/custom-puzzle.js";
+import { customPuzzleMode } from "../../js/modes/custom-puzzle-mode.js";
 import { runSolverTask } from "../../js/modes/puzzle-solver.js";
 import { analyzeReplay } from "../../js/replay/analyze.js";
 import { createPlayer, createRecorder, sanitizeReplay, verifyReplay } from "../../js/replay/replay.js";

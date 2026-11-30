@@ -9,13 +9,12 @@ import {
   DEFAULT_RULES,
   PUZZLE_CELLS,
   baseRules,
-  customPuzzleMode,
   decodePuzzle,
   encodePuzzle,
-  ruleSummary,
   searchOptions,
   solutionTask,
 } from "../../js/modes/custom-puzzle.js";
+import { customPuzzleMode, ruleSummary } from "../../js/modes/custom-puzzle-mode.js";
 import { template } from "../../js/modes/puzzle-edit.js";
 import { placementKey, runSolverTask } from "../../js/modes/puzzle-solver.js";
 

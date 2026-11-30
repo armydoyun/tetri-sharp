@@ -29,13 +29,8 @@ import {
   template,
   usedHeight,
 } from "../../js/modes/puzzle-edit.js";
-import {
-  MAX_PUZZLE_PIECES,
-  PUZZLE_CELLS,
-  customPuzzleMode,
-  decodePuzzle,
-  encodePuzzle,
-} from "../../js/modes/custom-puzzle.js";
+import { MAX_PUZZLE_PIECES, PUZZLE_CELLS, decodePuzzle, encodePuzzle } from "../../js/modes/custom-puzzle.js";
+import { customPuzzleMode } from "../../js/modes/custom-puzzle-mode.js";
 import { findFirstMove } from "../../js/modes/puzzle-hint.js";
 import { runSolverTask } from "../../js/modes/puzzle-solver.js";
 import { goalOf } from "../../js/modes/puzzle-goals.js";

@@ -1,5 +1,6 @@
 import { fromBase64Url, toBase64Url } from "../core/base64url.js";
-import { customPuzzleMode, decodePuzzle, encodePuzzle, puzzleId } from "./custom-puzzle.js";
+import { decodePuzzle, encodePuzzle, puzzleId } from "./custom-puzzle.js";
+import { customPuzzleMode } from "./custom-puzzle-mode.js";
 
 export const MIN_PACK_STAGES = 2;
 export const MAX_PACK_STAGES = 5;

@@ -1,4 +1,4 @@
-import { isDailyPuzzleDate } from "../modes/daily-puzzle.js";
+import { isDailyPuzzleDate } from "../modes/daily-calendar.js";
 
 export const DAILY_PUZZLE_CLEARED = "daily-puzzle:cleared";
 
