@@ -96,6 +96,13 @@ export const EN = {
   "한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요.":
     "You need two lines in one turn. Leave one for the present piece and one for the past piece.",
   "두 플레이 순서": "Order of both passes",
+  "왼쪽 빈칸은 바닥까지 비어 있어요. 과거 블록이 아래에서 3번째 줄 높이에 걸리도록 받침을 계획하며 기록하세요.":
+    "The left gap is empty to the floor. Record a platform so a past piece rests at the third row from the bottom.",
+  "과거 블록으로 아래에서 3번째 줄을 채워 지우세요. 받침은 어느 블록이든 괜찮아요.":
+    "Clear the third row from the bottom with a past piece. Any piece can be the platform.",
+  "과거 블록이 받침 위에 걸려 아래에서 3번째 줄을 지웠어요!":
+    "A past piece rested on a platform and cleared the third row!",
+  "과거 블록이 아래에서 3번째 줄을 지우지 못했어요.": "No past piece cleared the third row from the bottom.",
   "현재 블록이 지운 줄": "Lines by present pieces",
   "과거 블록이 지운 줄": "Lines by past pieces",
   "완료 단계": "Stages cleared",
