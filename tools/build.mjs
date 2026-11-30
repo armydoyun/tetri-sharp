@@ -143,7 +143,8 @@ export const OG_HEAD = [
   ["og:title", "Tetri#"],
   ["og:description", "블록 쌓기. 규칙은 마음대로."],
   ["og:url", SITE_URL],
-  ["og:image", `${SITE_URL}og.png`],
+  // 메신저는 이미지를 주소로 오래 캐시한다 → 배너를 다시 찍으면 주소도 바뀌게 내용 해시를 붙인다
+  ["og:image", `${SITE_URL}og.png?v=${shortHash(fs.readFileSync(path.join(ROOT, "assets", "og", "og.png")))}`],
   ["og:image:width", "1200"],
   ["og:image:height", "630"],
   ["og:image:alt", "Tetri# 로고와 블록이 쌓인 게임 보드"],
