@@ -12,7 +12,11 @@ const DAY = 86_400_000;
 const EPOCH = Date.UTC(2026, 10, 26);
 const MAX_ATTEMPTS = 24;
 const CHALLENGE_START = Date.UTC(2026, 10, 29);
+// 홀드 요일도 어려움을 먼저 시도한다(주 1회였던 어려움을 주 2회로). 이전 날짜의 퍼즐은 바꾸지 않는다.
+const HOLD_CHALLENGE_START = Date.UTC(2026, 11, 5);
 const CHALLENGE_ATTEMPTS = 16;
+// 홀드 요일은 홀드가 꼭 필요한 판만 받으므로 후보가 더 필요하다
+const HOLD_CHALLENGE_ATTEMPTS = 24;
 const VARIETY_START = Date.UTC(2026, 10, 27);
 // 같은 유형이 다섯 번 돌아오는 구간만 살펴보므로, 먼 미래의 날짜도 그 기간만 계산하면 된다.
 const VARIETY_WEEKS = 5;
@@ -178,19 +182,23 @@ const generateFor = (date, recent, varied) => {
   const planned = WEEK[((offset % WEEK.length) + WEEK.length) % WEEK.length];
   const seed = dailyPuzzleSeed(key);
   const rng = createRng(seed);
-  const advanced = date >= CHALLENGE_START && planned === "trap";
+  const holdChallenge = date >= HOLD_CHALLENGE_START && planned === "hold";
+  const advanced = (date >= CHALLENGE_START && planned === "trap") || holdChallenge;
   const recipeOffset = Math.floor((date - CHALLENGE_START) / (WEEK.length * DAY));
   const passes = advanced ? ["challenge", planned, "fill"] : [planned, "fill"];
   for (const [passIndex, pass] of passes.entries()) {
     const hard = pass === "challenge";
-    const family = hard ? "trap" : pass;
-    const attempts = hard ? CHALLENGE_ATTEMPTS : MAX_ATTEMPTS;
+    const family = hard ? (holdChallenge ? "hold" : "trap") : pass;
+    const attempts = hard ? (holdChallenge ? HOLD_CHALLENGE_ATTEMPTS : CHALLENGE_ATTEMPTS) : MAX_ATTEMPTS;
     const candidateRng = hard ? createRng(dailyPuzzleSeed(`challenge:${key}`)) : rng;
     let nearest = null;
     let bestPenalty = Infinity;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       // 같은 조합에 막히면 다른 홀드 조건으로 넘어가고, 기준을 만족하는 판만 어려움으로 내보낸다.
-      const recipe = (recipeOffset + Math.floor((attempt - 1) / 6)) % 3;
+      // 홀드 요일은 홀드가 필요한 두 조합(1: 유인 피스, 2: 앞 두 피스 순서 바꾸기)만 번갈아 쓴다.
+      const recipe = holdChallenge
+        ? 1 + ((recipeOffset + Math.floor((attempt - 1) / 8)) % 2)
+        : (recipeOffset + Math.floor((attempt - 1) / 6)) % 3;
       const puzzle = hard
         ? challenge(candidateRng, recipe)
         : passIndex === passes.length - 1 && attempt === attempts
@@ -204,7 +212,8 @@ const generateFor = (date, recent, varied) => {
         hard &&
         (!rating.controls ||
           rating.level !== 3 ||
-          (recipe === 1 && stats.holdWins !== stats.wins) ||
+          // 홀드 요일: 홀드 없이 풀 수 있는 판은 "홀드 순서"가 아니다
+          ((recipe === 1 || holdChallenge) && stats.holdWins !== stats.wins) ||
           (recipe === 2 && !stats.path.some(move => move.hold)))
       )
         continue;
