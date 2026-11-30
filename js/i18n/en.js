@@ -100,6 +100,8 @@ export const EN = {
   "과거 블록이 지운 줄": "Lines by past pieces",
   "완료 단계": "Stages cleared",
   "다시 기록": "Record again",
+  "첫 번째 플레이부터 다시 기록할까요?": "Record the first pass again?",
+  "두 번째 플레이를 다시 할까요?": "Restart the second pass?",
   과거: "Past",
   현재: "Now",
   "첫 번째": "First",

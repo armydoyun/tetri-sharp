@@ -725,7 +725,8 @@ const updateHud = () => {
   setText(hud.level, game ? (mode.hudLevel?.(game.state) ?? String(game.state.level)) : "1");
   setText(hud.linesLabel, lines.label);
   setText(hud.lines, lines.value);
-  timeShiftTrack.update(screen === "menu" ? null : mode, game?.state);
+  // 시간차: 순서표·예고가 바뀐 자리에서 바로 잰다. 다음 프레임의 ResizeObserver를 기다리면 그 사이 화면이 넘친다
+  let sideChanged = timeShiftTrack.update(screen === "menu" ? null : mode, game?.state);
   if (mode.past && screen === "play") {
     const { preview } = game.state.timeShift;
     const blocked = game.state.active && !preview;
@@ -739,8 +740,12 @@ const updateHud = () => {
           ? t("지금 놓으면 목표를 달성해요.")
           : ""
     );
-    if (status.dataset.tone !== tone) status.dataset.tone = tone;
+    if (status.dataset.tone !== tone) {
+      status.dataset.tone = tone;
+      sideChanged = true;
+    }
   }
+  if (sideChanged && mode.timeShift && screen !== "menu") measureSideHud();
   setText(hud.pieces, String(stats.pieces));
   setText(hud.attack, String(game?.state.garbage?.sent ?? 0));
   if (versus) {
@@ -768,11 +773,17 @@ const formatSplitComparison = delta =>
   delta === null ? formatDelta(delta) : t("{delta}초", { delta: formatDelta(delta) });
 
 const lessonHud = document.querySelector(".stage-side");
+/** 정보 칸 높이를 재서 좁은 세로 화면의 보드 높이 계산(--lesson-hud-h)에 넘긴다 */
+const measureSideHud = () => {
+  if (!lessonHud) return;
+  const height = `${Math.ceil(lessonHud.getBoundingClientRect().height)}px`;
+  if (document.body.style.getPropertyValue("--lesson-hud-h") !== height)
+    document.body.style.setProperty("--lesson-hud-h", height);
+};
 if (lessonHud) {
   new ResizeObserver(() => {
     if (screen !== "play" || !(hasHintControls(mode) || mode.timeShift)) return;
-    const height = Math.ceil(lessonHud.getBoundingClientRect().height);
-    document.body.style.setProperty("--lesson-hud-h", `${height}px`);
+    measureSideHud();
   }).observe(lessonHud);
 }
 
@@ -800,6 +811,7 @@ const setScreen = next => {
   $("session-title").classList.remove("is-secret");
   $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(mode);
   $("time-shift-preview-status").textContent = "";
+  if (mode.timeShift && next !== "menu") measureSideHud();
 };
 
 const puzzleInstructions = {
@@ -1035,7 +1047,7 @@ const resume = () => {
 
 // ---- 진행 중인 판을 버리기 전에 묻기(R 다시 시작 · 로고로 첫 화면) ----
 
-/** @type {null | "restart" | "menu"} 지금 묻고 있는 것 */
+/** @type {null | "restart" | "record" | "menu"} 지금 묻고 있는 것. record: 시간차 두 번째 플레이에서 첫 번째 플레이로 */
 let confirming = null;
 let confirmWasPaused = false;
 /** 게임이 진행 중(끝나지 않음)이라 버리면 잃는 게 있는가 */
@@ -1100,6 +1112,28 @@ const updateBackLabels = () => {
   if (!sceneView.current)
     /** @type {HTMLElement} */ (panels.pause.querySelector('[data-action="menu"] .btn-label')).textContent =
       listLabel || t("첫 화면으로");
+  updateTimeShiftPause();
+};
+
+/**
+ * 시간차 일시정지: 다시 시작이 어느 플레이를 다시 하는지 이름으로 보이고,
+ * 공식 단계의 두 번째 플레이에서는 첫 번째 플레이(기록)로 돌아가는 "처음부터"를 더한다.
+ * 받은 도전은 기록이 친구 것이라 처음부터가 없다.
+ */
+const updateTimeShiftPause = () => {
+  if (sceneView.current) return;
+  $("pause-time-shift-reset")?.remove();
+  /** @type {HTMLElement} */ (panels.pause.querySelector('[data-action="retry"] .btn-label')).textContent =
+    mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 시작");
+  if (mode.timeShiftSource !== "official" || !mode.past) return;
+  panels.pause.querySelector('[data-action="menu"]').before(
+    button({
+      id: "pause-time-shift-reset",
+      label: t("처음부터"),
+      icon: "restart",
+      onClick: () => askConfirm("record"),
+    })
+  );
 };
 
 /** 첫 화면으로 — 퍼즐·연습이면 그 목록을 위에 연다 */
@@ -1116,28 +1150,35 @@ const askConfirm = kind => {
   confirmWasPaused = screen === "paused";
   pause();
   confirming = kind;
-  const restart = kind === "restart";
+  const record = kind === "record";
+  const restart = kind === "restart" || record;
   panels.confirm.querySelector(".confirm-cancel-text").textContent = confirmWasPaused ? t("취소") : t("계속하기");
   // "계속하기"는 판으로 돌아가니 재생 표시, "취소"는 일시정지 화면으로 돌아가니 뒤로 표시
   /** @type {HTMLElement} */ (panels.confirm.querySelector(".confirm-cancel-icon")).replaceChildren(
     icon(confirmWasPaused ? "arrow-left" : "play")
   );
   const back = backList();
-  $("confirm-title").textContent = restart
-    ? t("다시 시작할까요?")
-    : back
-      ? t("{list}으로 갈까요?", { list: back.label })
-      : t("첫 화면으로 갈까요?");
+  $("confirm-title").textContent = record
+    ? t("첫 번째 플레이부터 다시 기록할까요?")
+    : restart
+      ? mode.timeShift && mode.past
+        ? t("두 번째 플레이를 다시 할까요?")
+        : t("다시 시작할까요?")
+      : back
+        ? t("{list}으로 갈까요?", { list: back.label })
+        : t("첫 화면으로 갈까요?");
   const ok = /** @type {HTMLElement} */ (panels.confirm.querySelector('[data-confirm="ok"]'));
   /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-icon")).replaceChildren(icon(restart ? "restart" : "menu"));
-  /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-text")).textContent = restart
-    ? t("다시 시작")
-    : back
-      ? t("{list}으로", { list: back.label })
-      : t("첫 화면으로");
+  /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-text")).textContent = record
+    ? t("처음부터")
+    : restart
+      ? t("다시 시작")
+      : back
+        ? t("{list}으로", { list: back.label })
+        : t("첫 화면으로");
   const first = keysOf("RESTART")[0];
   /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-key")).replaceChildren(
-    ...(restart && first ? [keycap(first)] : [])
+    ...(kind === "restart" && first ? [keycap(first)] : [])
   );
   showPanel("confirm");
 };
@@ -1181,6 +1222,7 @@ const acceptConfirm = () => {
   confirming = null;
   const kept = keepAbandonedAchievements();
   if (kind === "restart") start(mode, rules, race?.target);
+  else if (kind === "record") startTimeShift(mode.timeShift);
   else {
     runs.clear();
     if (sceneView.current) {

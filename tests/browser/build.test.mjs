@@ -6299,6 +6299,8 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await advance();
     assert.equal(await text(page, "hud-lines-label"), "두 번째 플레이");
     await page.click("#pause-game");
+    assert.equal(await text(page, "pause-time-shift-reset"), "처음부터");
+    assert.match(await page.locator('#pause [data-action="retry"]').textContent(), /2차 재도전/);
     await page.reload();
     await page.click("#continue-run");
     await page.waitForFunction(() => document.body.dataset.screen === "play");
@@ -6323,6 +6325,28 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await advance();
     assert.equal(await text(page, "hud-lines-label"), "첫 번째 플레이");
     assert.equal(await text(page, "hud-lines"), "0 / 2");
+    // 두 번째 플레이 도중에 첫 배치가 틀렸다고 깨달으면 일시정지에서 바로 첫 번째 플레이로 돌아간다
+    await press("ArrowRight");
+    await press("Space");
+    await advance();
+    for (let i = 0; i < 4; i++) await press("ArrowLeft");
+    await press("Space");
+    await advance();
+    await next.click();
+    await advance();
+    await press("Space");
+    await advance();
+    assert.equal(await text(page, "hud-lines"), "1 / 2");
+    await press("KeyP");
+    await page.click("#pause-time-shift-reset");
+    assert.equal(await text(page, "confirm-title"), "첫 번째 플레이부터 다시 기록할까요?");
+    await page.click('#confirm [data-confirm="ok"]');
+    await advance();
+    assert.equal(await text(page, "hud-lines-label"), "첫 번째 플레이");
+    assert.equal(await text(page, "hud-lines"), "0 / 2");
+    await press("KeyP");
+    assert.equal(await page.locator("#pause-time-shift-reset").count(), 0);
+    assert.match(await page.locator('#pause [data-action="retry"]').textContent(), /다시 기록/);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -6381,6 +6405,20 @@ test("시간차: 모바일 세로·가로에서 터치로 풀고 보드와 안�
       assert.equal(await text(page, "results-title"), solved);
       assert.deepEqual(await page.evaluate(auditInPage), []);
       await page.locator('#results [data-action="next-puzzle"]').tap();
+      await advance();
+      assert.equal(await text(page, "hud-lines-label"), first);
+      // 터치: 두 번째 플레이 도중 일시정지 → 처음부터 → 확인으로 첫 번째 플레이에 돌아간다
+      await tap("HARD");
+      await advance();
+      await tap("HARD");
+      await advance();
+      await page.locator('#results [data-action="next-puzzle"]').tap();
+      await advance();
+      assert.equal(await text(page, "hud-lines-label"), second);
+      await page.tap('[data-touch="PAUSE"]');
+      assert.deepEqual(await page.evaluate(auditInPage), []);
+      await page.locator("#pause-time-shift-reset").tap();
+      await page.locator('#confirm [data-confirm="ok"]').tap();
       await advance();
       assert.equal(await text(page, "hud-lines-label"), first);
     } finally {
