@@ -61,7 +61,10 @@ export const createDailyPuzzleArchive = ({ dialog, fetchDay, progress, onPick, o
           ? t("일부 날짜의 퍼즐을 불러오지 못했어요.")
           : rows.length
             ? t("{n}개 퍼즐", { n: rows.length })
-            : t("이 기간에 조건에 맞는 퍼즐이 없어요.");
+            : filters.level === "3"
+              ? // 어려움은 주에 한두 번만 나온다 → 비었을 때 언제 나오는지 알려 준다
+                t("이 기간에는 어려움 퍼즐이 없어요. 어려움은 첫 배치 함정·홀드 순서 요일에 나와요.")
+              : t("이 기간에 조건에 맞는 퍼즐이 없어요.");
     };
     const filter = (key, label, options) =>
       dropdown({

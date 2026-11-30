@@ -97,7 +97,14 @@ export const createTimeShiftTrack = root => {
           echo ? state_(i) : "is-later"
         )
       );
-      root.replaceChildren(row(echo ? t("과거") : t("첫 번째"), first), row(echo ? t("현재") : t("두 번째"), second));
+      // 지금 플레이와 진행 수. 좁은 세로 화면에서는 진행 수 칸 대신 이 줄을 쓴다(css/game.css)
+      const progress = mode.hudLines(state);
+      root.replaceChildren(
+        el("p", { class: "time-shift-phase num", text: `${progress.label} · ${progress.value}` }),
+        row(echo ? t("과거") : t("첫 번째"), first),
+        row(echo ? t("현재") : t("두 번째"), second)
+      );
+      return true;
     },
   };
 };

@@ -96,6 +96,15 @@ export const EN = {
   "한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요.":
     "You need two lines in one turn. Leave one for the present piece and one for the past piece.",
   "두 플레이 순서": "Order of both passes",
+  "시간차 완주!": "Time Shift complete!",
+  "공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.":
+    "You solved every official stage. Use Share to send your moves to a friend as a challenge.",
+  "이 기간에는 어려움 퍼즐이 없어요. 어려움은 첫 배치 함정·홀드 순서 요일에 나와요.":
+    "No hard puzzles in this range. Hard puzzles come on First-move trap and Hold order days.",
+  "이 기록으로 목표를 이룰 수 있어요.": "These moves can still solve the stage.",
+  "이 기록으로는 목표를 이룰 수 없어요. 다시 기록해 보세요.": "These moves can't solve the stage. Try recording again.",
+  "가운데 빈칸을 두 플레이가 함께 채워요. 과거 O가 다시 떨어질 자리를 생각하며 기록하세요.":
+    "Both passes fill the middle gap together. Record with your past O pieces' landing spots in mind.",
   "왼쪽 빈칸은 바닥까지 비어 있어요. 과거 블록이 아래에서 3번째 줄 높이에 걸리도록 받침을 계획하며 기록하세요.":
     "The left gap is empty to the floor. Record a platform so a past piece rests at the third row from the bottom.",
   "과거 블록으로 아래에서 3번째 줄을 채워 지우세요. 받침은 어느 블록이든 괜찮아요.":

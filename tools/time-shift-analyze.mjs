@@ -84,6 +84,34 @@ export const analyzeTimeShiftStage = (stage, maxDepth = 3) => {
   return { firstTurn: null, solutions: 0, tried: 0, example: null, pastChoices: [] };
 };
 
+/**
+ * 아무렇게나 기록했을 때 두 번째 플레이에서 풀 길이 남는 비율(2수 단계). 두 번째 플레이는 점선 예고가 도와주므로
+ * 체감 난이도는 주로 이 값이 정한다. 입문 단계는 높고, 뒤 단계로 갈수록 낮아야 한다.
+ * @param {import("../js/modes/time-shift.js").TIME_SHIFT_STAGES[number]} stage
+ */
+export const recordSolvableRate = stage => {
+  if (timeShiftTurns(stage) !== 2) throw new Error("2수 단계만 계산한다");
+  const record = stage.recording.map(placements);
+  const play = stage.playing.map(placements);
+  const board = startBoard(stage);
+  let solvable = 0;
+  for (const first of record[0]) {
+    for (const second of record[1]) {
+      const found = play[0].some(a => {
+        const one = simulateTimeShiftTurn(stage, board, { ...a, y: SPAWN_Y }, first, 1, new Uint8Array(HEIGHT));
+        if (!one || one.lockOut || !one.echo) return false;
+        if (one.echo.cleared) return true;
+        return play[1].some(b => {
+          const two = simulateTimeShiftTurn(stage, one.board, { ...b, y: SPAWN_Y }, second, 2, one.presentRows);
+          return Boolean(two && !two.lockOut && two.echo?.cleared);
+        });
+      });
+      if (found) solvable++;
+    }
+  }
+  return solvable / (record[0].length * record[1].length);
+};
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const stage of TIME_SHIFT_STAGES) {
     const { firstTurn, solutions, tried, example, pastChoices } = analyzeTimeShiftStage(stage, 2);
@@ -92,7 +120,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
     console.log(
       `${stage.id} v${stage.version}: ${timeShiftTurns(stage)}턴 · 첫 해법 ${firstTurn ? `${firstTurn}턴` : "2턴까지 없음"} · ` +
-        `${solutions} / ${tried} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
+        `${solutions} / ${tried}${timeShiftTurns(stage) === 2 ? ` · 풀 수 있는 기록 ${(recordSolvableRate(stage) * 100).toFixed(1)}%` : ""} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
     );
   }
 }
