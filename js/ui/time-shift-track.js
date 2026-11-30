@@ -41,19 +41,20 @@ const leftColumn = move => move.x + Math.min(...srs.cells(move.type, move.rot).m
 export const createTimeShiftTrack = root => {
   let shown = "";
   return {
-    /** @param {any} mode @param {any} state 게임 상태(없으면 비운다) */
+    /** @param {any} mode @param {any} state 게임 상태(없으면 비운다) @returns {boolean} 다시 그렸는가 */
     update(mode, state) {
       if (!mode?.timeShift || !state?.timeShift) {
-        if (shown) root.replaceChildren();
+        const had = Boolean(shown);
+        if (had) root.replaceChildren();
         shown = "";
-        return;
+        return had;
       }
       const stage = mode.timeShift;
       const { turns, moves } = state.timeShift;
       const placed = state.stats.pieces;
       const echo = Boolean(mode.past);
       const key = `${stage.id}:${stage.version}:${echo}:${turns}:${placed}:${moves.length}`;
-      if (key === shown) return;
+      if (key === shown) return false;
       shown = key;
 
       const state_ = index => (index < placed ? "is-done" : index === placed && !state.over ? "is-now" : "");
