@@ -163,6 +163,14 @@ const SIX_MOVE_STAGES = [
  */
 const revise = (stage, change) => ({ ...stage, version: stage.version + 1, ...change });
 
+// 받침대 2수 첫 버전: 같은 턴의 현재 블록이 받침일 때만 성공이었다. 과거 블록을 받침으로 써서 3번째 줄을 지워도
+// 실패라 무엇을 하라는지 알기 어려웠다. 받은 코드와 저장된 판을 위해 남긴다.
+const platformV2 = revise(SIX_MOVE_STAGES[2], {
+  recordHint: () => t("과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요."),
+  recording: ["Z", "I"],
+  playing: ["Z", "O"],
+});
+
 /** @type {ReadonlyArray<Stage>} */
 export const TIME_SHIFT_STAGES = [
   revise(SIX_MOVE_STAGES[0], {
@@ -176,10 +184,14 @@ export const TIME_SHIFT_STAGES = [
     recording: ["T", "O"],
     playing: ["Z", "O"],
   }),
-  revise(SIX_MOVE_STAGES[2], {
-    recordHint: () => t("과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요."),
-    recording: ["Z", "I"],
-    playing: ["Z", "O"],
+  // 받침은 현재·과거 블록 무엇이든 된다. 왼쪽 빈칸은 바닥까지 비어 있어 받침 없이는 3번째 줄에 닿지 않는다.
+  revise(platformV2, {
+    recordHint: () =>
+      t("왼쪽 빈칸은 바닥까지 비어 있어요. 과거 블록이 아래에서 3번째 줄 높이에 걸리도록 받침을 계획하며 기록하세요."),
+    goal: () => t("과거 블록으로 아래에서 3번째 줄을 채워 지우세요. 받침은 어느 블록이든 괜찮아요."),
+    success: () => t("과거 블록이 받침 위에 걸려 아래에서 3번째 줄을 지웠어요!"),
+    miss: () => t("과거 블록이 아래에서 3번째 줄을 지우지 못했어요."),
+    clears: ({ current, echoRows }) => !current.lines && echoRows.includes(HEIGHT - 3),
   }),
   revise(SIX_MOVE_STAGES[3], {
     recordHint: () => t("한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요."),
@@ -192,7 +204,7 @@ export const TIME_SHIFT_STAGES = [
 /** @param {string} id @param {number} [version] */
 export const findTimeShiftStage = (id, version) => {
   if (version === undefined) return TIME_SHIFT_STAGES.find(stage => stage.id === id);
-  return [firstStageV1, ...SIX_MOVE_STAGES, ...TIME_SHIFT_STAGES].find(
+  return [firstStageV1, ...SIX_MOVE_STAGES, platformV2, ...TIME_SHIFT_STAGES].find(
     stage => stage.id === id && stage.version === version
   );
 };

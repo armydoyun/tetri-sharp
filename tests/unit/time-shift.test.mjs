@@ -296,10 +296,43 @@ test("공식 1~4단계는 첫 턴만으로 풀리지 않고 두 턴 안에 풀�
 
 test("6수 단계의 받은 코드와 저장된 판은 기록 당시의 단계로 이어진다", () => {
   for (const stage of TIME_SHIFT_STAGES.slice(0, 4)) {
-    const legacy = findTimeShiftStage(stage.id, stage.version - 1);
-    assert.equal(timeShiftTurns(legacy), 6);
-    assert.equal(legacy.title(), stage.title());
+    // 이전 버전을 거슬러 올라가면 6수 버전이 나온다(받침대는 2수 v2를 한 번 더 거친다)
+    const versions = [];
+    for (let version = stage.version - 1; version > 0; version--) versions.push(findTimeShiftStage(stage.id, version));
+    assert.ok(versions.every(Boolean), stage.id);
+    assert.ok(
+      versions.some(legacy => timeShiftTurns(legacy) === 6),
+      stage.id
+    );
+    assert.ok(versions.every(legacy => legacy.title() === stage.title()));
   }
   assert.equal(findTimeShiftStage(TIME_SHIFT_ID), TIME_SHIFT_STAGES[0]);
   assert.equal(timeShiftDemo().timeShift, sixMoveFirst);
+});
+
+test("받침대는 과거 블록이 받침이어도 과거 블록이 아래에서 3번째 줄을 지우면 성공한다", () => {
+  const stage = TIME_SHIFT_STAGES[2];
+  const earlier = findTimeShiftStage(stage.id, stage.version - 1);
+  // 두 번째 과거 I는 왼쪽 빈칸 위에 가로로 떨어진다
+  const past = [
+    { type: "Z", x: 5, rot: 0 },
+    { type: "I", x: 0, rot: 0 },
+  ];
+  const outcome = definition => {
+    const game = play(past, definition);
+    placeAt(game, [3]);
+    game.step();
+    // 첫 턴까지 쌓인 받침: 왼쪽 빈칸의 아래 두 줄(현재 블록이 아니다)
+    for (let x = 0; x < 4; x++) {
+      set(game.state.board, x, HEIGHT - 1, GARBAGE);
+      set(game.state.board, x, HEIGHT - 2, GARBAGE);
+    }
+    const { preview, current, echo } = placeAt(game, [3]);
+    assert.equal(current.lines, 0);
+    assert.deepEqual(echo.rows, [HEIGHT - 3]);
+    return { over: game.state.over, predicted: preview.cleared };
+  };
+  assert.deepEqual(outcome(stage), { over: "clear", predicted: true });
+  // 이전 규칙(같은 턴의 현재 블록이 받침이어야 함)은 받은 코드에서 그대로 실패한다
+  assert.deepEqual(outcome(earlier), { over: "fail", predicted: false });
 });
