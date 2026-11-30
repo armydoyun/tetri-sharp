@@ -10,6 +10,7 @@ import { findVersus } from "./versus.js";
 export { raiseGarbage, receiveGarbage };
 import { formatScore, formatTime } from "./format.js";
 import { t } from "../i18n/index.js";
+import { elapsed } from "./mode-common.js";
 
 /**
  * @typedef {Object} Mode
@@ -48,7 +49,6 @@ export const guidelineGravity = level => {
 
 const levelByLines = state => Math.min(MAX_LEVEL, 1 + Math.floor(state.stats.lines / LINES_PER_LEVEL));
 
-const elapsed = state => ({ label: t("시간"), frames: state.frame });
 const recordTime = e => formatTime(e.frames);
 const recordLines = e => t("{n}줄", { n: e.lines });
 const recordScore = e => t("{n}점", { n: formatScore(e.score ?? 0) });
@@ -368,21 +368,14 @@ export const ENDLESS_MAX_LEVEL = 20;
  * @type {Mode}
  */
 export const ENDLESS = Object.freeze({
+  ...ZEN,
   id: "endless",
   hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
   name: t("무한"),
   description: t("10줄마다 빨라지며 막힐 때까지"),
-  rules: MODERN,
-  check: () => null,
   levelFor: state => Math.min(ENDLESS_MAX_LEVEL, 1 + Math.floor(state.stats.lines / LINES_PER_LEVEL)),
   allowsFixedGravity: true,
   gravityFor: state => guidelineGravity(state.level),
-  hudLines: state => ({ label: t("줄"), value: String(state.stats.lines) }),
-  hudTime: elapsed,
-  summary: state => ({ title: t("게임 오버"), metric: t("{n}줄", { n: state.stats.lines }) }),
-  record: Object.freeze({ metric: "lines", order: "desc" }),
-  formatRecord: recordLines,
-  isRecordable: state => state.stats.lines > 0,
 });
 
 export const MODES = Object.freeze([SPRINT_40, MARATHON, ULTRA, MASTER, DIG, SURVIVAL, ENDLESS]);

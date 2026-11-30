@@ -1,6 +1,7 @@
 import { t } from "../i18n/index.js";
 import { MODERN } from "../rules/presets.js";
 import { PUZZLES } from "./puzzles.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const tuck = PUZZLES.find(stage => stage.kind === "tuck");
 
@@ -36,14 +37,10 @@ export const GESTURE_LESSONS = Object.freeze(
       ...lesson,
       rules: MODERN,
       gestureLesson: index + 1,
-      practice: true,
-      noReplay: true,
+      ...LESSON_DEFAULTS,
       hud: [],
       gravityFor: () => 0,
       hudLines: () => ({ label: t("줄"), value: "0" }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({ title: state.over === "clear" ? t("성공!") : t("실패") }),
     })
   )

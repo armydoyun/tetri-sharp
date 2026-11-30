@@ -3,7 +3,6 @@
 /** @type {Record<string, string>} */
 export const EN = {
   시간차: "Time Shift",
-  "과거의 배치와 맞춰 퍼즐 풀기 · 친구 도전": "Solve puzzles with your past moves · Friend challenges",
   "한 수 체험": "One-move demo",
   "공식 스테이지": "Official stages",
   "같은 과거 블록도 내가 놓는 위치에 따라 다른 곳에 떨어져요.":
@@ -173,7 +172,6 @@ export const EN = {
   "ARS 회전으로 진행해요.": "Uses ARS rotation.",
   "{n}초 안에 끝내기": "Finish within {n} seconds",
   "추가 목표 · {goal}": "Bonus · {goal}",
-  "추가 목표까지 달성!": "Bonus objective complete!",
   "추가 목표 달성": "Bonus earned",
   잠김: "Locked",
   "{n} / {total}단계 완료": "{n} / {total} stages cleared",
@@ -263,8 +261,6 @@ export const EN = {
     "Move one cell right, then drag down. Slide left into the gap without lifting. Release, then flick down to hard drop.",
   "Tetri# · 테마와 효과음 견본": "Tetri# · Theme & sound preview",
   "테마와 효과음 견본": "Theme & sound preview",
-  "새 테마와 기존 테마의 삭제 연출을 보고, 원본과 나란히 비교해 보세요.":
-    "Preview line clears for new and existing themes alongside the originals.",
   "새 테마": "New theme",
   "기존 테마": "Existing theme",
   "테마 목록": "Theme library",
@@ -312,7 +308,6 @@ export const EN = {
   "붓의 마찰음과 낮은 북소리": "Brush strokes and low drum hits",
   "비교할 기존 테마": "Existing theme for comparison",
   "보드 동작 보기": "Preview board motion",
-  "들을 테마": "Theme to listen to",
   "A/B 비교": "A/B compare",
   "연속 재생": "Play sequence",
   "테마를 고르고 플레이 연출과 효과음을 원본 보드와 비교해 보세요.":
@@ -358,7 +353,6 @@ export const EN = {
   "콤보 표시": "Combo meter",
   "새 피스와 다음 칸의 테두리를 잠깐 밝혀요": "Briefly highlights the new piece and the next slot.",
   "홀드 칸에 들어가는 피스를 짧게 움직여요": "Animates the piece as it enters the hold slot.",
-  "T스핀을 확정한 자리에서 회전선을 보여 줘요": "Shows a rotation arc where a T-spin locks.",
   "보드를 모두 비우면 가장자리를 밝혀요": "Highlights the border when the board is cleared.",
   "연속으로 줄을 지울 때 보드 옆 칸을 채워요": "Fills the meter beside the board as line clears chain.",
   "동작을 눌러 선택한 테마를 미리 보세요.": "Choose an action to preview the selected theme.",
@@ -415,7 +409,6 @@ export const EN = {
   "더 버텼어요": "Survived longer",
   "덜 버텼어요": "Survived less",
   "같은 시간": "Same time",
-  "구조 시도 결과": "Rescue attempt",
   "원래 판보다 {time}초 더 버텼어요.": "Survived {time}s longer than the original.",
   "원래 판보다 {time}초 덜 버텼어요.": "Survived {time}s less than the original.",
   "막은 쓰레기 줄 차이 {n}": "Garbage blocked difference: {n}",
@@ -579,7 +572,6 @@ export const EN = {
   "처음부터 홀드 칸에 들어 있는 피스": "The piece already in the hold slot at the start",
   "생성기·점수표·지연 시간 같은 나머지 규칙은 바탕 규칙을 그대로 따라요(퍼즐에서는 거의 쓰이지 않아요).":
     "Other rules, like the randomizer, scoring and delays, follow the base rules (puzzles hardly use them).",
-  "{n} / {total} · 홀드 먼저": "{n} / {total} · hold first",
   "이 피스로는 목표({goal})를 이룰 수 없어요.": "These pieces can't reach the goal ({goal}).",
   "규칙대로 떨어지는 퍼즐은 손 빠르기에 따라 달라 자동으로 확인할 수 없어요. 시험 플레이로 직접 풀어 주세요.":
     "Puzzles with falling pieces depend on how fast you are, so they can't be checked automatically. Solve it yourself in a test play.",
@@ -592,7 +584,6 @@ export const EN = {
   "{name} 회전": "{name} rotation",
   "홀드(처음 {piece})": "Hold (starts with {piece})",
   "미리보기 {n}": "Preview {n}",
-  "T-spin 없음": "No T-spins",
   "하드 드롭 없음": "No hard drop",
   "고정 지연 없음": "No lock delay",
   "시작 틀": "Start from",
@@ -685,7 +676,6 @@ export const EN = {
     "Changes save automatically. Each rule set keeps its own records.",
   "최고 기록과 달리기": "Race my best",
   "같은 순서로 다시": "Retry same order",
-  "같은 블록 순서로 재시작": "Retry same blocks",
   "규칙 · {name}": "Rules · {name}",
   "받은 사람이 링크를 열면 바로 재생할 수 있어요.": "Anyone who opens the link can watch this replay.",
   "자동 복사가 막혔어요. 선택된 링크를 직접 복사해 주세요.":
@@ -727,8 +717,6 @@ export const EN = {
     "Arcade feel: ARS rotation, a generator that avoids the last 4 pieces, spawn and line-clear delays, IRS.",
   "맞춤을 고르면 규칙을 직접 바꾸고, 내 규칙을 10개까지 저장해 공유할 수 있어요.":
     "Pick Custom to change the rules yourself and save up to 10 rule sets to share.",
-  '직접 조합한 규칙이에요. "편집"으로 바꿀 수 있고, 조합마다 기록이 따로 쌓여요.':
-    'Your own mix of rules. Change it with "Edit"; each mix keeps its own records.',
   "최고 기록 {record}": "Best {record}",
   "이 최고 기록은 현재 버전에서 재현할 수 없어요. 새 최고 기록이 필요해요.":
     "This best run can't be reproduced in this version. Set a new best first.",
@@ -1075,7 +1063,6 @@ export const EN = {
   "남은 피스": "Pieces left",
   "성공!": "Solved!",
   실패: "Failed",
-  "단계 {n}": "Stage {n}",
   "다음 단계": "Next stage",
   "{n}단계 · {kind} · 피스 {count}개{done}": "Stage {n} · {kind} · {count} pieces{done}",
   깸: "solved",
@@ -1365,9 +1352,6 @@ export const EN = {
   // ---- Custom 규칙 ----
   "맞춤 규칙": "Custom rules",
   "1칸/초": "1 row/s",
-  "1.25칸/초": "1.25 rows/s",
-  "2칸/초": "2 rows/s",
-  "6칸/초": "6 rows/s",
   "1G (60칸/초)": "1G (60 rows/s)",
   "20G (즉시 바닥)": "20G (instant)",
   "회전 시스템": "Rotation system",
@@ -1399,11 +1383,9 @@ export const EN = {
   "{n}회": "{n} times",
   "‘움직이면 리셋’ 방식에서만 써요": "Only used with move reset",
   "기본 중력": "Base gravity",
-  "마라톤은 레벨에 따라 따로 정해진다": "Marathon sets it by level",
   "생성 지연": "Spawn delay",
   "줄 삭제 지연": "Line clear delay",
   "T-spin 판정": "T-spin detection",
-  "3-corner (Mini 포함)": "3-corner (with Mini)",
   점수표: "Scoring",
   "가이드라인 — B2B·콤보·퍼펙트 클리어": "Guideline — B2B, combos, perfect clears",
   "클래식 — 줄 수만": "Classic — lines only",
@@ -1429,7 +1411,6 @@ export const EN = {
   "공유 링크": "Share link",
   "배포 주소에서 열었을 때 쓸모 있어요": "Useful when opened from the published address",
   "코드 불러오기": "Load a code",
-  "받은 코드나 링크를 붙여 넣기": "Paste a code or link you received",
   누적: "Lifetime",
   "100판": "100 games",
   "실제 판 100번 끝까지": "Finish 100 real games",
@@ -1601,7 +1582,6 @@ export const EN = {
   "오늘의 퍼즐": "Daily puzzle",
   "{kind} · {date}": "{kind} · {date}",
   "이 퍼즐을 풀었어요.": "You solved this puzzle.",
-  "오늘의 퍼즐을 만드는 중이에요…": "Generating the daily puzzle…",
   "퍼즐을 만들지 못했어요. 창을 닫고 다시 열어 주세요.": "Could not generate the puzzle. Close and reopen this window.",
   // 오늘의 퍼즐 견본
   입문: "Beginner",

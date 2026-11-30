@@ -1,7 +1,8 @@
 import path from "node:path";
 import { BTN, createGame } from "../js/core/engine.js";
 import { generateSample, SAMPLE_START } from "../js/modes/daily-puzzle-generation.js";
-import { dailyPuzzleMode, isDailyPuzzleDate } from "../js/modes/daily-puzzle.js";
+import { dailyPuzzleMode } from "../js/modes/daily-puzzle.js";
+import { isDailyPuzzleDate } from "../js/modes/daily-calendar.js";
 import { comparePuzzleFingerprints, puzzleFingerprint } from "../js/modes/daily-puzzle-variety.js";
 
 const placementKey = cells =>

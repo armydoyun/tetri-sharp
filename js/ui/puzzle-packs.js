@@ -1,4 +1,5 @@
-import { decodePuzzle, goalLabel, puzzleId } from "../modes/custom-puzzle.js";
+import { decodePuzzle, puzzleId } from "../modes/custom-puzzle.js";
+import { goalLabel } from "../modes/custom-puzzle-mode.js";
 import { encodePack, MAX_PACK_STAGES, MAX_PACK_TITLE, MIN_PACK_STAGES, packLink } from "../modes/puzzle-pack.js";
 import { MAX_PACKS } from "../storage/puzzle-packs.js";
 import { copyText, revealForCopy } from "./clipboard.js";

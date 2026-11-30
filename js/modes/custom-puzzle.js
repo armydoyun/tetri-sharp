@@ -7,14 +7,12 @@
 import { fromBase64Url, toBase64Url } from "../core/base64url.js";
 import { HEIGHT, VISIBLE_ROWS, WIDTH } from "../core/board.js";
 import { GARBAGE, PIECE_TYPES } from "../core/pieces.js";
-import { t } from "../i18n/index.js";
-import { MODERN, PRESETS, ruleLabel } from "../rules/presets.js";
+import { MODERN, PRESETS } from "../rules/presets.js";
 import { RANDOMIZERS } from "../rules/randomizer/index.js";
 import { GRAVITY_OPTIONS, sanitizeRuleBody } from "../rules/sanitize.js";
 import { SCORINGS } from "../rules/scoring/index.js";
-import { ALL_SPINS, spinBit, spinMask, spinSettings, T_SPIN } from "../rules/spins.js";
-import { GOAL_KINDS, goalOf } from "./puzzle-goals.js";
-import { KIND_NAMES, makePuzzleMode } from "./puzzles.js";
+import { ALL_SPINS, spinMask, spinSettings, T_SPIN } from "../rules/spins.js";
+import { GOAL_KINDS } from "./puzzle-goals.js";
 
 export const PUZZLE_CELLS = WIDTH * VISIBLE_ROWS;
 /** 피스 수 안전선(판 비우기 기준 판 높이에 맞춘 넉넉한 값). 링크에서는 피스 하나가 한 글자다 */
@@ -299,7 +297,7 @@ export const solverBoard = cells => {
 };
 
 /** 피스 수(처음 홀드 피스 포함) @param {FullPuzzle} p */
-const totalPieces = p => p.pieces.length + (p.holdStart ? 1 : 0);
+export const totalPieces = p => p.pieces.length + (p.holdStart ? 1 : 0);
 
 /**
  * 풀이 탐색 설정(js/modes/puzzle-solver.js). 판 비우기는 블록 수로 쌓을 수 있는 높이를 정하고,
@@ -347,57 +345,4 @@ export const solutionTask = puzzle => {
     holdStart: p.holdStart || null,
     opts: searchOptions(p),
   };
-};
-
-/** 목표 이름 @param {{ kind: string, lines?: number }} goal */
-export const goalLabel = goal =>
-  goal.kind === "lines" ? t("{n}줄 지우기", { n: goal.lines ?? 1 }) : (KIND_NAMES[goal.kind] ?? KIND_NAMES.pc);
-
-/**
- * 처음 형식(Modern·홀드 없음·중력 없음)과 다른 규칙을 짧게: "20G · 홀드 · ARS 회전"
- * @param {CustomPuzzle} puzzle
- */
-export const ruleSummary = puzzle => {
-  const p = normalizePuzzle(puzzle);
-  const r = p.rules;
-  const parts = [];
-  if (p.base !== "modern") parts.push(t("{name} 바탕", { name: ruleLabel(PRESETS[p.base].name) }));
-  if (p.gravity === "20g") parts.push("20G");
-  if (p.gravity === "rules") parts.push(t("규칙대로 떨어짐"));
-  if (r.rotation !== DEFAULT_RULES.rotation) parts.push(t("{name} 회전", { name: r.rotation.toUpperCase() }));
-  if (r.hold.enabled) parts.push(p.holdStart ? t("홀드(처음 {piece})", { piece: p.holdStart }) : t("홀드"));
-  if (r.previewCount !== DEFAULT_RULES.previewCount) parts.push(t("미리보기 {n}", { n: r.previewCount }));
-  const spins = spinMask(r);
-  if (spins === 0) parts.push(t("스핀 없음"));
-  else if (spins === ALL_SPINS) parts.push(t("올스핀"));
-  else if (spins !== T_SPIN)
-    parts.push(t("직접 선택 · {pieces}", { pieces: PIECE_TYPES.filter(piece => spins & spinBit(piece)).join(", ") }));
-  if (!r.hardDrop) parts.push(t("하드 드롭 없음"));
-  if (r.allow180 === false) parts.push(t("180도 회전 없음"));
-  if (r.lock.type === "none") parts.push(t("고정 지연 없음"));
-  return parts.join(" · ");
-};
-
-/** @param {CustomPuzzle} puzzle */
-export const customPuzzleMode = puzzle => {
-  const p = normalizePuzzle(puzzle);
-  const preset = PRESETS[p.base];
-  const rules = Object.freeze({ id: preset.id, name: preset.name, ...p.rules });
-  return makePuzzleMode(
-    {
-      kind: p.goal.kind,
-      lines: p.goal.lines,
-      pieces: [...p.pieces],
-      holdStart: p.holdStart || null,
-      gravity: p.gravity,
-      custom: p,
-      build: board =>
-        board.cells.set(
-          p.cells.map(value => value * GARBAGE),
-          board.cells.length - PUZZLE_CELLS
-        ),
-      ...goalOf(p.goal.kind, totalPieces(p), p.goal.lines),
-    },
-    rules
-  );
 };

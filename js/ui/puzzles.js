@@ -3,15 +3,8 @@
 //  - 내 퍼즐: 만든 퍼즐 목록(누르면 편집) + 플레이 · 링크 복사 · 지우기
 //  - 받은 퍼즐: 링크로 연 퍼즐(누르면 플레이) + 복사해서 편집 · 지우기, 풀었는지와 가장 빠른 시간
 import { CHAPTERS, KIND_NAMES, PUZZLES } from "../modes/puzzles.js";
-import {
-  CHECKED_AUTO,
-  CHECKED_TRIED,
-  canSearch,
-  decodePuzzle,
-  goalLabel,
-  puzzleLink,
-  ruleSummary,
-} from "../modes/custom-puzzle.js";
+import { CHECKED_AUTO, CHECKED_TRIED, canSearch, decodePuzzle, puzzleLink } from "../modes/custom-puzzle.js";
+import { goalLabel, ruleSummary } from "../modes/custom-puzzle-mode.js";
 import { formatDate, formatTime } from "../modes/format.js";
 import { copyText, revealForCopy } from "./clipboard.js";
 import { MAX_MADE, MAX_RECEIVED } from "../storage/custom-puzzles.js";

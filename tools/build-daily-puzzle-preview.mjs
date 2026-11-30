@@ -1,9 +1,7 @@
-import { build as esbuild, transform } from "esbuild";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { build, CSS_OPTIONS, JS_OPTIONS, inlineCssUrls } from "./build.mjs";
-import { cssHrefs, inlineHtml } from "./inline-html.mjs";
+import { build, buildInlinePage } from "./build.mjs";
 import { dayKey, generateSample, SAMPLE_START } from "../js/modes/daily-puzzle-generation.js";
 import { WIDTH } from "../js/core/board.js";
 import { auditPuzzleVariety } from "./audit-daily-puzzles.mjs";
@@ -52,24 +50,15 @@ export const buildDailyPuzzlePreview = async (
     const game = await build({ outFile: path.join(temp, "index.html") });
     const gameBase64 = await fs.readFile(game.outFile, "base64");
     const html = await fs.readFile(path.join(ROOT, "daily-puzzle-preview.html"), "utf8");
-    const [bundle, styles] = await Promise.all([
-      esbuild({
-        ...JS_OPTIONS,
-        entryPoints: [path.join(ROOT, ENTRY)],
-        write: false,
+    const { html: preview } = await buildInlinePage({
+      html,
+      entry: ENTRY,
+      options: {
         define: {
           "globalThis.__TETRI_DAILY_SAMPLE__": JSON.stringify(data),
           "globalThis.__TETRI_DAILY_GAME__": JSON.stringify(gameBase64),
         },
-      }),
-      Promise.all(cssHrefs(html).map(href => fs.readFile(path.join(ROOT, href), "utf8"))),
-    ]);
-    const css = (await transform(inlineCssUrls(styles.join("\n")), CSS_OPTIONS)).code;
-    const preview = inlineHtml({
-      html,
-      css,
-      js: bundle.outputFiles[0].text,
-      entryTag: `<script type="module" src="./${ENTRY}"></script>`,
+      },
       buildComment: "<!-- 오늘의 퍼즐 단일 파일 견본 -->",
     });
     await fs.mkdir(path.dirname(outFile), { recursive: true });

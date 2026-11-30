@@ -4,7 +4,8 @@ import { BTN, createGame } from "../../js/core/engine.js";
 import { HEIGHT, WIDTH, get, isEmpty } from "../../js/core/board.js";
 import { GARBAGE } from "../../js/core/pieces.js";
 import { MODERN } from "../../js/rules/presets.js";
-import { DRILLS, buildDoubleWell, buildTsd, findPractice, practiceMode } from "../../js/modes/practice.js";
+import { DRILLS, findPractice, practiceMode } from "../../js/modes/practice.js";
+import { buildDoubleWell, buildTsd } from "../../js/modes/puzzle-boards.js";
 import { findMode } from "../../js/modes/index.js";
 
 const drill = id => DRILLS.find(d => d.id === id);
@@ -98,7 +99,7 @@ test("2줄 우물: O로 두 번 성공하면 연속 기록이 쌓이고 실패�
 
 // ---- 새 연습: T-spin Triple · 퍼펙트 클리어 마무리 · 피네스 ----
 import { placements } from "../helpers/solver.mjs";
-import { buildPcFinish, buildTst } from "../../js/modes/practice.js";
+import { buildPcFinish, buildTst } from "../../js/modes/puzzle-boards.js";
 import { FINESSE_LESSONS } from "../../js/modes/finesse-lessons.js";
 import { finesseCost, createFinesseTracker } from "../../js/modes/finesse.js";
 import { ROTATIONS } from "../../js/rules/rotation/index.js";
@@ -227,7 +228,7 @@ test("소프트 드롭 속도는 중력이 1칸/초 이상이면 예전과 같�
 });
 
 test("퍼펙트 클리어 마무리: 다음 피스가 무엇이든 빈 판이 나오지 않는다(S·Z가 먼저 와도)", async () => {
-  const { buildPcRound } = await import("../../js/modes/practice.js");
+  const { buildPcRound } = await import("../../js/modes/puzzle-boards.js");
   const { createBoard, isEmpty } = await import("../../js/core/board.js");
   const { createRng } = await import("../../js/core/rng.js");
   const types = ["I", "J", "L", "O", "S", "T", "Z"];

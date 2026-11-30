@@ -12,7 +12,8 @@ import { MAX_RULE_SLOTS, createRuleSlots } from "./storage/rule-slots.js";
 import { ACHIEVEMENTS, createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
 import { ENDLESS, MODES, RECORD_MODES, SURVIVAL_MILESTONES, findMode as findBaseMode } from "./modes/index.js";
-import { dailyMode, dateKey, findDaily, recentDailyKeys } from "./modes/daily.js";
+import { dailyMode, findDaily } from "./modes/daily.js";
+import { dateKey, recentDailyKeys } from "./modes/daily-calendar.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "./replay/share.js";
 import { createDailyUI } from "./ui/daily.js";
 import { createDailyPuzzleUI } from "./ui/daily-puzzle.js";
@@ -49,7 +50,8 @@ import {
   verifyReplay,
 } from "./replay/replay.js";
 import { recordKey } from "./storage/records.js";
-import { MODERN, PRESETS, PRESET_LIST, ruleLabel } from "./rules/presets.js";
+import { MODERN, PRESETS, PRESET_LIST } from "./rules/presets.js";
+import { ruleLabel } from "./i18n/rule-label.js";
 import { makeCustomRules, sanitizeRuleBody } from "./rules/sanitize.js";
 import { decodeRules } from "./rules/share.js";
 import { createSfx } from "./audio/sfx.js";
@@ -74,14 +76,8 @@ import { createHelpUI } from "./ui/help.js";
 import { PUZZLES, createPuzzleProgress, findPuzzle, puzzleMode } from "./modes/puzzles.js";
 import { describeSteps } from "./modes/puzzle-hint.js";
 import { createSolver, SOLVER_UNAVAILABLE } from "./app/solver.js";
-import {
-  CHECKED_AUTO,
-  CHECKED_TRIED,
-  customPuzzleMode,
-  decodePuzzle,
-  ruleSummary,
-  searchOptions,
-} from "./modes/custom-puzzle.js";
+import { CHECKED_AUTO, CHECKED_TRIED, decodePuzzle, searchOptions } from "./modes/custom-puzzle.js";
+import { customPuzzleMode, ruleSummary } from "./modes/custom-puzzle-mode.js";
 import { sceneToPuzzle } from "./modes/puzzle-edit.js";
 import { createPuzzleEditor } from "./ui/puzzle-editor.js";
 import { createCustomPuzzles } from "./storage/custom-puzzles.js";

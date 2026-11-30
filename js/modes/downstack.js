@@ -3,6 +3,7 @@ import { cellsOf, GARBAGE } from "../core/pieces.js";
 import { reachableLandings, sameCells } from "./placement-hints.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const rules = Object.freeze({ ...MODERN, hold: Object.freeze({ enabled: false }) });
 
@@ -81,8 +82,7 @@ export const DOWNSTACK_LESSONS = Object.freeze(
       name: label,
       description: t("주어진 피스로 회색 쓰레기 줄을 모두 지우세요."),
       rules,
-      practice: true,
-      noReplay: true,
+      ...LESSON_DEFAULTS,
       downstack: { index, title: t(title) },
       sequence: moves.map(move => move[0]),
       hud: ["lines", "pieces"],
@@ -131,9 +131,6 @@ export const DOWNSTACK_LESSONS = Object.freeze(
           : t("현재 피스로 맨 위 쓰레기 줄을 바로 지울 자리가 없어요.");
       },
       hudLines: state => ({ label: t("남은 쓰레기 줄"), value: String(state.downstack.remaining) }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({
         title: state.over === "clear" ? t("성공!") : t("실패"),
         detail: state.over === "clear" ? t("쓰레기 줄을 모두 지웠어요!") : t("쓰레기 줄이 남았어요"),

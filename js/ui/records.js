@@ -2,7 +2,8 @@
 // 표는 늘 10줄이라 고르는 조건이 바뀌어도 대화상자 크기가 그대로다(원칙 2).
 import { recentSprintMedian } from "../storage/sprint-history.js";
 import { formatDate, formatTime } from "../modes/format.js";
-import { PRESET_LIST, ruleLabel } from "../rules/presets.js";
+import { PRESET_LIST } from "../rules/presets.js";
+import { ruleLabel } from "../i18n/rule-label.js";
 import { recordKey } from "../storage/records.js";
 import { MAX_RANKED } from "../replay/replay.js";
 import { el, fillDialog, fieldRow } from "./dom.js";

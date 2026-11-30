@@ -2,7 +2,7 @@ import { PUZZLE_CELLS } from "../modes/custom-puzzle.js";
 import { SOLVER_UNAVAILABLE } from "../app/solver.js";
 import { GARBAGE } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
-import { recentDailyKeys } from "../modes/daily.js";
+import { recentDailyKeys } from "../modes/daily-calendar.js";
 import { dailyPuzzleInfo, dailyPuzzleLevel, dailyPuzzleTitle } from "../modes/daily-puzzle.js";
 import { createDailyPuzzleBoard } from "../render/daily-puzzle-board.js";
 import { findTheme, paletteFor } from "../render/themes.js";

@@ -1,7 +1,7 @@
 import { t } from "../i18n/index.js";
-import { recentDailyKeys } from "../modes/daily.js";
+import { recentDailyKeys } from "../modes/daily-calendar.js";
 import { dailyPuzzleLevel, dailyPuzzleTitle } from "../modes/daily-puzzle.js";
-import { goalLabel } from "../modes/custom-puzzle.js";
+import { goalLabel } from "../modes/custom-puzzle-mode.js";
 import { button, dropdown, menuRow } from "./components.js";
 import { el, fillDialog } from "./dom.js";
 

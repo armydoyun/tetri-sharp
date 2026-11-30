@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dailyMode, dailySeed, dateKey, findDaily, recentDailyKeys } from "../../js/modes/daily.js";
+import { dailyMode, findDaily } from "../../js/modes/daily.js";
+import { dailySeed, dateKey, recentDailyKeys } from "../../js/modes/daily-calendar.js";
 import { SPRINT_40, findMode as findBaseMode } from "../../js/modes/index.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "../../js/replay/share.js";
 import { sanitizeReplay, verifyReplay } from "../../js/replay/replay.js";

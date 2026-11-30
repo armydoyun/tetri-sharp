@@ -2,8 +2,9 @@ import { HEIGHT, set } from "../core/board.js";
 import { cellsOf } from "../core/pieces.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
-import { buildTsd } from "./practice.js";
+import { buildTsd } from "./puzzle-boards.js";
 import { reachableLandings, sameCells } from "./placement-hints.js";
+import { LESSON_DEFAULTS } from "./mode-common.js";
 
 const rules = Object.freeze({ ...MODERN, hold: Object.freeze({ enabled: false }) });
 
@@ -59,9 +60,8 @@ export const BUILD_LESSONS = Object.freeze(
       name: exercise.name,
       description: exercise.description,
       rules,
-      practice: true,
+      ...LESSON_DEFAULTS,
       buildLesson: index + 1,
-      noReplay: true,
       sequence: exercise.moves.map(move => move[0]),
       hud: ["lines", "pieces"],
       setup: state => {
@@ -104,9 +104,6 @@ export const BUILD_LESSONS = Object.freeze(
         return t("이 배치에서는 준비된 자리 힌트를 쓸 수 없어요. 계속 쌓거나 같은 판을 다시 시작할 수 있어요.");
       },
       hudLines: state => ({ label: t("남은 피스"), value: String(Math.max(0, need - state.puzzle.placed)) }),
-      hudTime: state => ({ label: t("시간"), frames: state.frame }),
-      isRecordable: () => false,
-      formatRecord: () => "",
       summary: state => ({ title: state.over === "clear" ? t("성공!") : t("실패") }),
     });
   })
