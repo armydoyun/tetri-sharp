@@ -43,8 +43,8 @@
     display: flex; align-items: center; gap: 30px;
     margin: auto 0 0; font-size: 124px; font-weight: 900; letter-spacing: -0.035em; line-height: 1;
   }
-  .mark { position: relative; width: 120px; height: 80px; flex: none; }
-  .mark i { position: absolute; width: 38px; height: 38px; background: var(--accent); border-radius: 4px; }
+  /* 앱·탭 아이콘과 같은 T 표식(assets/brand/t-mark.svg의 모양을 그대로) */
+  .mark { width: 120px; height: 80px; flex: none; fill: var(--accent); }
   .tag { margin: 44px 0 auto; font-size: 38px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
   .tag span { color: var(--dim); font-weight: 500; }
   .foot {
@@ -61,7 +61,7 @@
 <body>
   <section class="copy">
     <h1 class="word">
-      <span class="mark"><i style="left:0;top:0"></i><i style="left:41px;top:0"></i><i style="left:82px;top:0"></i><i style="left:41px;top:41px"></i></span>
+      <svg class="mark" viewBox="4 8 24 16" aria-hidden="true"><path d="M4 8h24v8h-8v8h-8v-8H4z"/></svg>
       Tetri#
     </h1>
     <p class="tag">블록 쌓기.<br><span>규칙은 마음대로.</span></p>
@@ -72,8 +72,9 @@
   const PAL = ["", "#8ed6cd", "#9baff4", "#f5ab87", "#d6ed84", "#8bc994", "#c4a6ec", "#ee9095", "#727b74"];
   const BOARD = { bg: "#202421", grid: "#2b312c", edge: "#414941" };
   const COLS = 10, ROWS = 13, CELL = 39;
-  // 아래 다섯 줄 + 떨어지는 T(위) + 고스트(T-spin Double 자리). 숫자 = 팔레트 번호
-  // 떨어지는 T가 고스트 자리에 들어가면 아래 두 줄이 지워진다
+  // 아래 다섯 줄 + 떨어지는 T(위) + 고스트. 숫자 = 팔레트 번호
+  // 고스트는 T를 그대로 떨어뜨렸을 때의 자리다(3~5열 위가 비어 있다). 들어가면 아래 두 줄이 지워진다.
+  // tests/unit/og-image.test.mjs가 고스트 자리와 두 줄 삭제를 확인한다
   const STACK = [
     "..........",
     "..........",
@@ -84,8 +85,8 @@
     "..........",
     "..........",
     "1.......2.",
-    "1.55....2.",
-    "155..7.22.",
+    "1.5.....2.",
+    "155....22.",
     "177...3355",
     "4477.33366",
   ];

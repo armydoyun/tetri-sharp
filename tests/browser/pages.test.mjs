@@ -73,7 +73,7 @@ test("배포본 파일: index.html·매니페스트·아이콘·링크 배너·�
   assert.ok(appIcon.includes(tabIcon.toString().match(/<path\b[^>]*\/>/)[0]), "앱과 탭에 같은 T 표식을 쓴다");
   assert.match(fs.readFileSync(path.join(dir, "sw.js"), "utf8"), /const VERSION = "[0-9a-f]{12}"/);
   // 링크 배너: 메신저가 읽는 태그(이미지는 절대 주소, 1200×630 PNG)
-  assert.match(html, /<meta property="og:image" content="https:\/\/[^"]+\/og\.png">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/[^"]+\/og\.png\?v=[0-9a-f]{12}">/);
   assert.match(html, /<meta property="og:title" content="Tetri#">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
   const png = fs.readFileSync(path.join(dir, "og.png"));
