@@ -96,5 +96,13 @@ export const createSolver = () => {
     run: task => /** @type {Job<SolverResult>} */ (dispatch(task)),
     /** @param {string} key */
     generateDaily: key => /** @type {Job<DailyResult | null>} */ (dispatch({ type: "daily", key })),
+    /**
+     * 시간차 기록으로 풀 수 있는가(true · false · 모름 null)
+     * @param {{ id: string, version: number }} stage @param {any[]} past @param {number} limit
+     */
+    timeShiftSolvable: (stage, past, limit) =>
+      /** @type {Job<boolean | null>} */ (
+        dispatch({ type: "timeShift", id: stage.id, version: stage.version, past, limit })
+      ),
   };
 };

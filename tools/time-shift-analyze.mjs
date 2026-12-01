@@ -4,6 +4,7 @@
 import { HEIGHT, VISIBLE_ROWS, WIDTH, createBoard, collides, set } from "../js/core/board.js";
 import { GARBAGE, PIECES } from "../js/core/pieces.js";
 import { TIME_SHIFT_STAGES, simulateTimeShiftTurn, timeShiftTurns } from "../js/modes/time-shift.js";
+import { createRng } from "../js/core/rng.js";
 import srs from "../js/rules/rotation/srs.js";
 
 const SPAWN_Y = HEIGHT - VISIBLE_ROWS - 1;
@@ -85,31 +86,41 @@ export const analyzeTimeShiftStage = (stage, maxDepth = 3) => {
 };
 
 /**
- * 아무렇게나 기록했을 때 두 번째 플레이에서 풀 길이 남는 비율(2수 단계). 두 번째 플레이는 점선 예고가 도와주므로
+ * 아무렇게나 기록했을 때 두 번째 플레이에서 풀 길이 남는 비율. 두 번째 플레이는 점선 예고가 도와주므로
  * 체감 난이도는 주로 이 값이 정한다. 입문 단계는 높고, 뒤 단계로 갈수록 낮아야 한다.
+ * 2수 단계는 모든 기록을 따지고, 그보다 긴 단계는 정해진 씨앗으로 samples개를 뽑아 추정한다.
  * @param {import("../js/modes/time-shift.js").TIME_SHIFT_STAGES[number]} stage
  */
-export const recordSolvableRate = stage => {
-  if (timeShiftTurns(stage) !== 2) throw new Error("2수 단계만 계산한다");
+export const recordSolvableRate = (stage, samples = 600) => {
+  const turns = timeShiftTurns(stage);
   const record = stage.recording.map(placements);
   const play = stage.playing.map(placements);
   const board = startBoard(stage);
-  let solvable = 0;
-  for (const first of record[0]) {
-    for (const second of record[1]) {
-      const found = play[0].some(a => {
-        const one = simulateTimeShiftTurn(stage, board, { ...a, y: SPAWN_Y }, first, 1, new Uint8Array(HEIGHT));
-        if (!one || one.lockOut || !one.echo) return false;
-        if (one.echo.cleared) return true;
-        return play[1].some(b => {
-          const two = simulateTimeShiftTurn(stage, one.board, { ...b, y: SPAWN_Y }, second, 2, one.presentRows);
-          return Boolean(two && !two.lockOut && two.echo?.cleared);
-        });
+  /** 기록 past로 두 번째 플레이를 풀 수 있는가(같은 판·턴은 다시 찾지 않는다) */
+  const solvable = past => {
+    const seen = new Set();
+    const solve = (now, presentRows, turn) =>
+      play[turn - 1].some(current => {
+        const result = simulateTimeShiftTurn(stage, now, { ...current, y: SPAWN_Y }, past[turn - 1], turn, presentRows);
+        if (!result || result.lockOut || !result.echo) return false;
+        if (result.echo.cleared) return true;
+        if (turn === turns) return false;
+        const key = `${turn}:${result.board.cells.join("")}:${result.presentRows.join("")}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return solve(result.board, result.presentRows, turn + 1);
       });
-      if (found) solvable++;
-    }
+    return solve(board, new Uint8Array(HEIGHT), 1);
+  };
+  if (turns === 2) {
+    let count = 0;
+    for (const first of record[0]) for (const second of record[1]) if (solvable([first, second])) count++;
+    return count / (record[0].length * record[1].length);
   }
-  return solvable / (record[0].length * record[1].length);
+  const rng = createRng(0x7173);
+  let count = 0;
+  for (let i = 0; i < samples; i++) if (solvable(record.map(list => list[rng.int(list.length)]))) count++;
+  return count / samples;
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -120,7 +131,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
     console.log(
       `${stage.id} v${stage.version}: ${timeShiftTurns(stage)}턴 · 첫 해법 ${firstTurn ? `${firstTurn}턴` : "2턴까지 없음"} · ` +
-        `${solutions} / ${tried}${timeShiftTurns(stage) === 2 ? ` · 풀 수 있는 기록 ${(recordSolvableRate(stage) * 100).toFixed(1)}%` : ""} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
+        `${solutions} / ${tried}${timeShiftTurns(stage) <= 3 ? ` · 풀 수 있는 기록 ${(recordSolvableRate(stage) * 100).toFixed(1)}%` : ""} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
     );
   }
 }

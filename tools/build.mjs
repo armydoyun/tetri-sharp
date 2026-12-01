@@ -67,12 +67,28 @@ export const buildInlinePage = async ({ html, entry, options, buildComment }) =>
   };
 };
 
+/**
+ * Worker는 화면 글자를 만들지 않는다(풀이·생성·판정 결과만 돌려준다). 시간차 단계 정의처럼 t()를 쓰는 모듈을 불러도
+ * 영어 사전(js/i18n/en.js, 본 스크립트에 이미 있다)이 Worker 소스에 한 번 더 들어가지 않게 빈 사전으로 바꾼다.
+ * @type {import("esbuild").Plugin}
+ */
+const workerWithoutDictionary = {
+  name: "worker-without-dictionary",
+  setup(build) {
+    build.onResolve({ filter: /^\.\/en\.js$/ }, args =>
+      /[\\/]i18n[\\/]index\.js$/.test(args.importer) ? { path: "en", namespace: "empty-dictionary" } : undefined
+    );
+    build.onLoad({ filter: /.*/, namespace: "empty-dictionary" }, () => ({ contents: "export const EN = {};" }));
+  },
+};
+
 /** 퍼즐 풀이 Worker(js/workers/solver.js)를 따로 묶은 소스 */
 export const buildSolverWorker = async () => {
   const bundle = await esbuild({
     ...JS_OPTIONS,
     banner: { js: '"use strict";' },
     entryPoints: [path.join(ROOT, "js", "workers", "solver.js")],
+    plugins: [workerWithoutDictionary],
     write: false,
     logLevel: "silent",
   });

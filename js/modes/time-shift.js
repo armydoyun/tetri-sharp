@@ -210,6 +210,22 @@ export const TIME_SHIFT_STAGES = [
     recording: ["I", "I"],
     playing: ["J", "I"],
   }),
+  // 4단계와 6수 판 비우기 사이의 다리: 세 수로 시작 판의 회색 줄을 모두 지운다(판 비우기 연습).
+  // 해법은 모두 세 번째 턴에 끝난다. 아무렇게나 기록하면 약 3.5%만 풀 길이 남는다(4단계 5.7%, 6수 단계보다 쉽다).
+  {
+    id: "time-shift-6",
+    version: 1,
+    title: () => t("회색 줄 걷어내기"),
+    recordHint: () =>
+      t("회색 줄 세 개를 두 플레이의 블록 여섯 개로 지워요. 과거 블록이 맡을 빈칸을 남기며 기록하세요."),
+    goal: () => t("세 번째 턴까지 회색 블록을 모두 지우세요."),
+    success: () => t("회색 블록을 모두 지웠어요!"),
+    miss: () => t("마지막 과거 블록이 떨어진 뒤 회색 블록이 남았어요."),
+    board: ["###..#####", "...#######", "...#######"],
+    recording: ["S", "I", "S"],
+    playing: ["I", "T", "J"],
+    clears: ({ board }) => !board.cells.includes(GARBAGE),
+  },
   SIX_MOVE_STAGES[4],
 ];
 

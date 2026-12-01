@@ -82,14 +82,7 @@ import { sceneToPuzzle } from "./modes/puzzle-edit.js";
 import { createPuzzleEditor } from "./ui/puzzle-editor.js";
 import { createCustomPuzzles } from "./storage/custom-puzzles.js";
 import { createPuzzleUI } from "./ui/puzzles.js";
-import {
-  TIME_SHIFT_ID,
-  TIME_SHIFT_STAGES,
-  timeShiftDemo,
-  timeShiftMode,
-  timeShiftSolvable,
-  timeShiftTurns,
-} from "./modes/time-shift.js";
+import { TIME_SHIFT_ID, TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode, timeShiftTurns } from "./modes/time-shift.js";
 import { decodeTimeShiftChallenge, encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
 import { createTimeShiftProgress } from "./storage/time-shift-progress.js";
 import { createTimeShiftUI } from "./ui/time-shift.js";
@@ -415,6 +408,8 @@ const showPanel = name => {
 let padRef = null;
 /** 판을 시작할 때 눌려 있던 패드 버튼(뗄 때까지 조작으로 받지 않는다) */
 let padIgnored = 0;
+/** @type {{ cancel: () => void } | null} 시간차 되감기 전 판정(풀이 Worker) */
+let recordCheckJob = null;
 const keyHelp = createKeyHelp({
   target: $("key-help"),
   getSettings: () => settings,
@@ -924,6 +919,8 @@ const start = (
   rules = selectedRules;
   // 결과·메뉴에서 이 판을 연 패드 버튼(A 등)이 아직 눌려 있으면 새 판의 조작으로 새지 않게 뗄 때까지 무시한다
   padIgnored = padRef?.held ?? 0;
+  recordCheckJob?.cancel();
+  recordCheckJob = null;
   runPlayerName = restored?.name ?? records.playerName;
   const seed = target?.replay.seed ?? retrySeed ?? m.fixedSeed ?? (Math.random() * 2 ** 32) >>> 0;
   $("race-label").textContent = target?.friend ? t("{name}의 기록", { name: target.friend }) : t("내 최고 기록");
@@ -1009,6 +1006,34 @@ let pausedFrom = /** @type {"play" | "countdown"} */ ("play");
 const startTimeShift = (stage = TIME_SHIFT_STAGES[0], past = null, source = "official") => {
   const m = timeShiftMode(past, stage, source);
   start(m, m.rules);
+};
+
+/**
+ * 시간차 되감기 전: 기록한 수로 두 번째 플레이를 풀 수 있는지 풀이 Worker에서 찾아 알린다(화면은 멈추지 않는다).
+ * 풀 수 없으면 다시 기록이 주 버튼이 된다. 6수 단계는 짧게만 찾고, 찾았을 때만 알린다(모르면 말하지 않는다).
+ * @param {NonNullable<typeof game>} checked
+ */
+const checkTimeShiftRecord = checked => {
+  const stage = mode.timeShift;
+  const job = solver.timeShiftSolvable(
+    stage,
+    checked.state.timeShift.moves,
+    timeShiftTurns(stage) > 3 ? 300000 : 1000000
+  );
+  recordCheckJob = job;
+  job.promise.then(result => {
+    if (recordCheckJob !== job) return;
+    recordCheckJob = null;
+    if (game !== checked || screen !== "results" || checked.state.over !== "rewind") return;
+    $("race-result").textContent =
+      result === true
+        ? t("이 기록으로 목표를 이룰 수 있어요.")
+        : result === false
+          ? t("이 기록으로는 목표를 이룰 수 없어요. 다시 기록해 보세요.")
+          : "";
+    panels.results.querySelector('[data-action="retry"]').classList.toggle("btn-primary", result === false);
+    panels.results.querySelector('[data-action="next-puzzle"]').classList.toggle("btn-primary", result !== false);
+  });
 };
 
 const timeShiftChallengeMoves = () => {
@@ -1578,14 +1603,9 @@ const finish = () => {
   // R은 언제나 "이번 플레이를 다시": 첫 번째 플레이 뒤에는 다시 기록, 두 번째 플레이 뒤에는 같은 기록으로 2차 재도전
   retry.querySelector(".btn-label").textContent =
     mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 하기");
-  // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼
-  // 시간차 되감기 전: 이 기록으로 풀 수 있는지 미리 알려 준다. 풀 수 없으면 다시 기록이 주 버튼.
-  // 2수 단계는 금방 끝난다. 6수 단계는 짧게만 찾고, 찾으면 알리고 못 찾으면 말하지 않는다(null).
-  const recordCheck = rewind
-    ? timeShiftSolvable(mode.timeShift, state.timeShift.moves, timeShiftTurns(mode.timeShift) > 2 ? 20000 : 200000)
-    : null;
-  retry.classList.toggle("btn-primary", nextPuzzle.hidden || recordCheck === false);
-  nextPuzzle.classList.toggle("btn-primary", recordCheck !== false);
+  // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼(시간차 되감기 전 판정이 "풀 수 없음"이면 바뀐다)
+  retry.classList.toggle("btn-primary", nextPuzzle.hidden);
+  nextPuzzle.classList.add("btn-primary");
   lastReplay = recorder ? recorder.finish(state) : null;
   const survivalRetry = $("survival-retry-seed");
   survivalRetry.hidden = !survival || !lastReplay;
@@ -1665,12 +1685,11 @@ const finish = () => {
     ? t("시간차 완료 진행도를 저장하지 못했어요.")
     : timeShiftComplete
       ? t("공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.")
-      : recordCheck === true
-        ? t("이 기록으로 목표를 이룰 수 있어요.")
-        : recordCheck === false
-          ? t("이 기록으로는 목표를 이룰 수 없어요. 다시 기록해 보세요.")
-          : "";
+      : rewind
+        ? t("이 기록으로 풀 수 있는지 확인하는 중…")
+        : "";
   $("race-result").textContent = [resultNote, packNote, shortNote, timeShiftNote].filter(Boolean).join(" · ");
+  if (rewind) checkTimeShiftRecord(game);
   if (!mode.lesson) say([summary.title, summary.metric, detail, resultNote].filter(Boolean).join(" "));
 
   const seconds = state.frame / 60;
