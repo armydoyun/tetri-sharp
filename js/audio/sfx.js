@@ -162,6 +162,10 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
     const start = t0 + p.at;
     const tail = p.decay === "slow" ? p.dur * 1.6 : p.dur;
     const env = ac.createGain();
+    // 게인 노드의 처음 값은 1이다. 엔벨로프는 시작 시각부터 0에서 오르지만, 실시간 재생 중에 새로 붙은 노드는
+    // 시작 시각이 든 오디오 블록(128샘플)의 남은 칸에 처음 값 1을 써서 원음이 최대 크기로 0.3ms쯤 새어 나갔다
+    // ("틱". 잡음처럼 첫 샘플부터 큰 소리일수록 컸다). 만들자마자 0으로 둔다.
+    env.gain.value = 0;
     envelope(env.gain, start, tail, p.attack ?? 0.005, Math.max(0.0002, p.gain * mix));
     /** @type {AudioNode} */
     let last = env;
@@ -193,6 +197,7 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
       else {
         // 배음은 더 빨리 사라진다(마림바·종의 울림)
         const g = ac.createGain();
+        g.gain.value = 0;
         envelope(g.gain, start, tail * (p.decay === "fast" ? 0.35 : 0.6), 0.003, level);
         src.connect(g);
         g.connect(env);
