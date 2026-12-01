@@ -1,6 +1,6 @@
 // 시간차 단계 분석기: 모든 기록·현재 배치를 하드 드롭으로 시험해 가장 빠른 해법 턴과 해법 수를 센다.
 // 단계를 만들거나 고칠 때 "첫 턴만으로 풀리지 않는가", "해법이 너무 많거나 없지 않은가"를 확인한다.
-//   node tools/time-shift-analyze.mjs        공식 단계 전체를 둘째 턴까지 분석한다(6수 단계는 "없음"이 정상)
+//   node tools/time-shift-analyze.mjs        공식 단계 전체를 둘째 턴까지 분석한다(3수 이상 단계는 "없음"이 정상)
 import { HEIGHT, VISIBLE_ROWS, WIDTH, createBoard, collides, set } from "../js/core/board.js";
 import { GARBAGE, PIECES } from "../js/core/pieces.js";
 import { TIME_SHIFT_STAGES, simulateTimeShiftTurn, timeShiftTurns } from "../js/modes/time-shift.js";
@@ -74,7 +74,9 @@ export const analyzeTimeShiftStage = (stage, maxDepth = 3) => {
             continue;
           }
           if (turn === depth) tried++;
-          else walk(turn + 1, result.board, result.presentRows, step);
+          // 이 깊이 안에는 끝날 수 없는 판(회색 줄 걷어내기 단계): 해법을 세지 않으므로 잘라도 된다
+          else if (!stage.hopeless?.(result.board, 2 * (depth - turn)))
+            walk(turn + 1, result.board, result.presentRows, step);
         }
       }
     };
@@ -83,6 +85,36 @@ export const analyzeTimeShiftStage = (stage, maxDepth = 3) => {
     if (solutions) return { firstTurn: depth, solutions, tried, example, pastChoices };
   }
   return { firstTurn: null, solutions: 0, tried: 0, example: null, pastChoices: [] };
+};
+
+/**
+ * 기록·현재 배치를 함께 골라 목표를 이룰 수 있는 가장 이른 턴(depth 턴까지만, 없으면 null).
+ * analyzeTimeShiftStage와 달리 해법을 세지 않고, 같은 판에 다시 오면 건너뛰어 4·5수 단계에서도 끝난다.
+ * "마지막 턴 전에는 끝날 수 없다"를 확인할 때 쓴다: earliestFinish(stage, turns - 1) === null
+ * @param {import("../js/modes/time-shift.js").TIME_SHIFT_STAGES[number]} stage @param {number} depth
+ * @returns {number | null}
+ */
+export const earliestFinish = (stage, depth) => {
+  const record = stage.recording.map(placements);
+  const play = stage.playing.map(placements);
+  const seen = new Set();
+  const walk = (board, presentRows, turn) => {
+    for (const past of record[turn - 1]) {
+      for (const current of play[turn - 1]) {
+        const result = simulateTimeShiftTurn(stage, board, { ...current, y: SPAWN_Y }, past, turn, presentRows);
+        if (!result || result.lockOut || !result.echo) continue;
+        if (result.echo.cleared) return turn;
+        if (turn === depth || stage.hopeless?.(result.board, 2 * (depth - turn))) continue;
+        const key = `${turn}:${result.board.cells.join("")}:${result.presentRows.join("")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const found = walk(result.board, result.presentRows, turn + 1);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return walk(startBoard(stage), new Uint8Array(HEIGHT), 1);
 };
 
 /**
@@ -105,6 +137,7 @@ export const recordSolvableRate = (stage, samples = 600) => {
         if (!result || result.lockOut || !result.echo) return false;
         if (result.echo.cleared) return true;
         if (turn === turns) return false;
+        if (stage.hopeless?.(result.board, 2 * (turns - turn))) return false;
         const key = `${turn}:${result.board.cells.join("")}:${result.presentRows.join("")}`;
         if (seen.has(key)) return false;
         seen.add(key);
@@ -131,7 +164,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
     console.log(
       `${stage.id} v${stage.version}: ${timeShiftTurns(stage)}턴 · 첫 해법 ${firstTurn ? `${firstTurn}턴` : "2턴까지 없음"} · ` +
-        `${solutions} / ${tried}${timeShiftTurns(stage) <= 3 ? ` · 풀 수 있는 기록 ${(recordSolvableRate(stage) * 100).toFixed(1)}%` : ""} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
+        `${solutions} / ${tried}${timeShiftTurns(stage) <= 3 || stage.hopeless ? ` · 풀 수 있는 기록 ${(recordSolvableRate(stage) * 100).toFixed(1)}%` : ""} · 기록 자세 ${pastChoices.map(([n, all]) => `${n}/${all}`).join(", ")}${steps ? ` · 예: ${steps.join(" → ")}` : ""}`
     );
   }
 }

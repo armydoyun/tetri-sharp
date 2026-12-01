@@ -1674,7 +1674,7 @@ const finish = () => {
     : pack
       ? t("{n} / {total}단계 완료", { n: pack.cleared.length, total: pack.pack.puzzles.length })
       : "";
-  // 공식 다섯 단계를 모두 풀고 마지막 단계를 마쳤으면 완주를 알린다
+  // 공식 단계를 모두 풀고 마지막 단계를 마쳤으면 완주를 알린다
   const timeShiftComplete =
     mode.timeShiftSource === "official" &&
     state.over === "clear" &&

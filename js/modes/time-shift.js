@@ -63,6 +63,7 @@ const beforeCurrentClear = (board, lock) => {
  *   id: string, version: number, title: () => string, recordHint: () => string, goal: () => string,
  *   success: () => string, miss: () => string, board: string[], recording: PieceType[], playing: PieceType[],
  *   clears: (turn: Turn) => boolean, searchRows?: number,
+ *   hopeless?: (board: Board, piecesLeft: number) => boolean,
  * }} Stage
  */
 
@@ -181,6 +182,21 @@ const firstDuetV3 = revise(SIX_MOVE_STAGES[0], {
   playing: ["Z", "O"],
 });
 
+/**
+ * 회색 줄 걷어내기 단계에서 더 찾아볼 필요가 없는 판인가: 회색이 남은 줄의 빈칸이 남은 블록 칸(4칸씩)보다 많다.
+ * 회색 줄은 빈칸을 블록으로 채워야만 지워지므로 이 판에서는 끝낼 수 없다. 위가 막힌 빈칸도 세는데, 막은 줄이
+ * 지워지면 다시 열리기 때문이다. 풀이 탐색(timeShiftSolvable·tools/time-shift-analyze.mjs)이 4·5수 단계에서도 금방 끝나게 한다.
+ * @param {Board} board @param {number} piecesLeft
+ */
+export const garbageHopeless = (board, piecesLeft) => {
+  let holes = 0;
+  for (let y = 0; y < HEIGHT; y++) {
+    const row = board.cells.subarray(y * WIDTH, (y + 1) * WIDTH);
+    if (row.includes(GARBAGE)) holes += row.filter(cell => !cell).length;
+  }
+  return holes > 4 * piecesLeft;
+};
+
 /** @type {ReadonlyArray<Stage>} */
 export const TIME_SHIFT_STAGES = [
   // 입문: 가운데 여섯 칸을 두 플레이가 나눠 채운다. 첫 턴만으로는 못 채우지만 기록의 절반 가까이가 풀 길을 남긴다.
@@ -225,6 +241,43 @@ export const TIME_SHIFT_STAGES = [
     recording: ["S", "I", "S"],
     playing: ["I", "T", "J"],
     clears: ({ board }) => !board.cells.includes(GARBAGE),
+    hopeless: garbageHopeless,
+  },
+  // 다리 단계와 6수 판 비우기 사이를 4수·5수 걷어내기로 잇는다. 판은 회색 지형을 두 플레이의 블록으로 평평하게
+  // 메우는 모양이고, 둘 다 마지막 턴 전에는 끝나는 해법이 없다(tools/time-shift-analyze.mjs의 earliestFinish).
+  // 아무렇게나 기록하면 4수 약 2.8%, 5수 약 0.2%만 풀 길이 남는다(다리 단계 약 3%, 6수 단계는 거의 0).
+  // 4수는 다리 단계와 비율이 비슷하지만 계획할 수가 하나 더 길다.
+  {
+    id: "time-shift-7",
+    version: 1,
+    title: () => t("골짜기 메우기"),
+    recordHint: () =>
+      t("골짜기를 두 플레이의 블록 여덟 개로 메워요. 과거 블록이 다시 떨어질 열을 비워 두며 기록하세요."),
+    goal: () => t("네 번째 턴까지 회색 블록을 모두 지우세요."),
+    success: () => t("골짜기를 메워 회색 블록을 모두 지웠어요!"),
+    miss: () => t("마지막 과거 블록이 떨어진 뒤 회색 블록이 남았어요."),
+    board: ["#........#", "#.......##", "##....####", "##....####"],
+    recording: ["O", "O", "J", "I"],
+    playing: ["Z", "O", "I", "S"],
+    clears: ({ board }) => !board.cells.includes(GARBAGE),
+    hopeless: garbageHopeless,
+  },
+  {
+    id: "time-shift-8",
+    version: 1,
+    title: () => t("비탈 메우기"),
+    recordHint: () =>
+      t(
+        "높은 비탈 오른쪽을 두 플레이의 블록 열 개로 평평하게 메워요. 과거 블록이 떨어질 열을 끝까지 비워 두며 기록하세요."
+      ),
+    goal: () => t("다섯 번째 턴까지 회색 블록을 모두 지우세요."),
+    success: () => t("비탈을 메워 회색 블록을 모두 지웠어요!"),
+    miss: () => t("마지막 과거 블록이 떨어진 뒤 회색 블록이 남았어요."),
+    board: ["#.........", "#.........", "#####.....", "#####.....", "######...."],
+    recording: ["T", "O", "O", "Z", "Z"],
+    playing: ["Z", "S", "T", "J", "Z"],
+    clears: ({ board }) => !board.cells.includes(GARBAGE),
+    hopeless: garbageHopeless,
   },
   SIX_MOVE_STAGES[4],
 ];
@@ -367,6 +420,7 @@ export const timeShiftSolvable = (stage, past, limit = 200000) => {
         if (!result || result.lockOut || !result.echo) continue;
         if (result.echo.cleared) return true;
         if (turn === turns) continue;
+        if (stage.hopeless?.(result.board, 2 * (turns - turn))) continue;
         if (stage.searchRows && result.board.cells.subarray(0, (HEIGHT - stage.searchRows) * WIDTH).some(Boolean)) {
           // 잘라 낸 갈래가 있으면 "못 찾음"은 "풀 수 없음"이 아니다
           unknown = true;
