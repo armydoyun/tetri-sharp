@@ -6,6 +6,27 @@ import { SOUND_SETS } from "./sound-sets.js";
 
 const VOLUME_FADE = 0.016;
 const SILENCE = 0.0001;
+// 소리를 지금보다 이만큼 뒤에 예약한다. 게임 화면을 그리느라 메인 스레드가 늦으면 오디오 시계가 이미 시작 시각을
+// 지나 있을 수 있고, 그러면 예약한 상승 곡선의 중간값에서 바로 시작해 "틱" 소리가 난다(5ms로는 휴대폰에서 자주 늦었다).
+export const SCHEDULE_AHEAD = 0.02;
+// 상승 곡선의 점 개수: 0에서 시작해 기울기 0으로 끝나는 코사인 반 주기
+const ATTACK_POINTS = 32;
+// 리미터: 크기 LIMIT_KNEE까지는 그대로(선형이라 소리가 바뀌지 않는다), 그 위는 3차 곡선으로 기울기를 줄여
+// 입력 1에서 출력 1에 기울기 0으로 닿는다. 1을 넘는 입력도 1(WaveShaper는 -1~1 밖을 끝값으로 둔다) → 모서리가 없다.
+const LIMIT_KNEE = 0.7;
+/** 리미터 곡선(입력 -1~1) */
+export const limiterCurve = (points = 4097) => {
+  const curve = new Float32Array(points);
+  for (let i = 0; i < points; i++) {
+    const x = (i / (points - 1)) * 2 - 1;
+    const size = Math.abs(x);
+    // 에르미트 3차: (KNEE, KNEE, 기울기 1) → (1, 1, 기울기 0). 기울기 (1 - t)(3t + 1) ≥ 0이라 늘 오른다
+    const t = (size - LIMIT_KNEE) / (1 - LIMIT_KNEE);
+    const out = size <= LIMIT_KNEE ? size : LIMIT_KNEE + (1 - LIMIT_KNEE) * (t + t * t - t * t * t);
+    curve[i] = Math.sign(x) * out;
+  }
+  return curve;
+};
 
 export { SOUND_NAMES, SOUND_SETS } from "./sound-sets.js";
 /** @typedef {import("./sound-kit.js").Part} Part */
@@ -64,6 +85,8 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
   let master = null;
   /** @type {AudioBuffer | null} */
   let noise = null;
+  /** @type {AudioNode | null} */
+  let limiter = null;
   let volumeRamp = { from: 0, to: 0, start: 0, end: 0 };
 
   const linearVolume = () => (getVolume() / 100) ** 2;
@@ -92,26 +115,36 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
       // 소리 고르기와 상관없는 잡음이라 Math.random을 써도 결정론에 영향이 없다.
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
+    // 여러 프레임의 소리가 겹쳐 1을 넘으면 출력이 잘려 "틱" 소리가 난다 → 끝에 부드러운 리미터를 둔다.
+    // 브라우저 압축기(DynamicsCompressor)는 작은 소리에도 보정 게인을 걸어 모든 소리를 바꾸므로 쓰지 않는다.
+    if (!limiter && ctx.createWaveShaper) {
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = limiterCurve();
+      shaper.connect(ctx.destination);
+      limiter = shaper;
+    }
     if (!master) {
       master = ctx.createGain();
       const level = linearVolume();
       master.gain.value = level;
       volumeRamp = { from: level, to: level, start: ctx.currentTime, end: ctx.currentTime };
-      master.connect(ctx.destination);
+      master.connect(limiter ?? ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     return ctx;
   };
 
-  // 지수 램프는 0으로 갈 수 없으므로 양끝만 짧은 선형 램프로 무음에 연결한다.
+  // 오르기: 0에서 코사인 반 주기로 올라 기울기 0으로 정점에 닿는다(모서리가 없어 "틱"이 나지 않는다).
+  // 지수 램프로 아주 작은 값에서 올리면 상승이 끝 0.3ms에 몰려 계단처럼 튀었다.
+  // 내리기: 지수 램프는 0으로 갈 수 없으므로 끝만 짧은 선형 램프로 무음에 연결한다.
   /** @param {AudioParam} gain */
   const envelope = (gain, start, tail, attack, peak) => {
     const rise = Math.min(attack, tail / 2);
     const release = Math.min(0.004, tail / 4);
     const floor = Math.min(SILENCE, peak / 10);
-    gain.setValueAtTime(0, start);
-    gain.linearRampToValueAtTime(floor, start + rise / 4);
-    gain.exponentialRampToValueAtTime(peak, start + rise);
+    const curve = new Float32Array(ATTACK_POINTS);
+    for (let i = 0; i < ATTACK_POINTS; i++) curve[i] = (peak * (1 - Math.cos((Math.PI * i) / (ATTACK_POINTS - 1)))) / 2;
+    gain.setValueCurveAtTime(curve, start, rise);
     gain.exponentialRampToValueAtTime(floor, start + tail - release);
     gain.linearRampToValueAtTime(0, start + tail);
   };
@@ -176,7 +209,7 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
     const ac = ensure();
     if (!ac || !master) return false;
     rampVolume(linearVolume());
-    const t0 = ac.currentTime + 0.005 + (options.delay ?? 0);
+    const t0 = ac.currentTime + SCHEDULE_AHEAD + (options.delay ?? 0);
     for (const p of parts) voice(ac, master, p, t0, mix);
     return true;
   };

@@ -7,7 +7,7 @@ import { launchOptions } from "../helpers/browser.mjs";
 test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음까지 이어서 렌더링한다", async t => {
   const { outputFiles } = await build({
     stdin: {
-      contents: 'export { createSfx, SOUND_SETS } from "./js/audio/sfx.js";',
+      contents: 'export { createSfx, SOUND_SETS, SCHEDULE_AHEAD } from "./js/audio/sfx.js";',
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -23,6 +23,8 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
   const result = await page.evaluate(async () => {
     const rate = 48000;
     const duration = 0.14;
+    // 소리는 지금보다 SCHEDULE_AHEAD 뒤에 시작한다
+    const at = window.audioTest.SCHEDULE_AHEAD;
     const sample = seconds => Math.ceil(seconds * rate);
     const createContext = () => new OfflineAudioContext(1, sample(1), rate);
     const render = async change => {
@@ -33,7 +35,8 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
       };
       const sfx = window.audioTest.createSfx({
         getVolume: () => volume,
-        sets: { modern: { probe: [{ at: 0, f: 0, wave: "noise", gain: 0.8, dur: duration }] } },
+        // 리미터가 누르기 시작하는 크기(0.7) 아래로 흘려 게인 곡선만 본다
+        sets: { modern: { probe: [{ at: 0, f: 0, wave: "noise", gain: 0.5, dur: duration }] } },
       });
       // 일정한 입력을 흘려 잡음 파형의 영향을 빼고 게인 곡선만 관찰한다.
       const random = Math.random;
@@ -46,7 +49,7 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
       let changedAt = null;
       let retargetedAt = null;
       if (change) {
-        void ctx.suspend(0.016).then(() => {
+        void ctx.suspend(at + 0.011).then(() => {
           changedAt = ctx.currentTime;
           if (change === "stop") sfx.stop();
           else {
@@ -57,7 +60,7 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
         });
       }
       if (change === "retarget") {
-        void ctx.suspend(0.024).then(() => {
+        void ctx.suspend(at + 0.019).then(() => {
           retargetedAt = ctx.currentTime;
           volume = 60;
           sfx.setVolume();
@@ -80,7 +83,7 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
         before: samples[i - 1],
         after: samples[i],
         faded: samples[sample(changedAt + 0.008)] / steady.samples[sample(changedAt + 0.008)],
-        rest: Math.max(...samples.subarray(sample(changedAt + 0.018), sample(0.1)).map(Math.abs)),
+        rest: Math.max(...samples.subarray(sample(changedAt + 0.018), sample(at + 0.095)).map(Math.abs)),
       };
     };
     const peaks = {};
@@ -100,10 +103,10 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
       peaks[name] = data.reduce((peak, x) => Math.max(peak, Math.abs(x)), 0);
     }
     return {
-      onset: steady.samples[sample(0.005)],
+      onset: steady.samples[sample(at)],
       retargetJump: Math.abs(retargeted.samples[pivot] - retargeted.samples[pivot - 1]),
       retargetGain: retargeted.samples[settled] / steady.samples[settled],
-      tail: Math.max(...steady.samples.subarray(sample(0.005 + duration + 0.001), sample(0.17)).map(Math.abs)),
+      tail: Math.max(...steady.samples.subarray(sample(at + duration + 0.001), sample(at + 0.165)).map(Math.abs)),
       mute: measure(mute),
       stopped: measure(stopped),
       peaks,
@@ -112,7 +115,7 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
 
   assert.ok(Math.abs(result.onset) < 0.000001);
   assert.ok(result.retargetJump < 0.01);
-  assert.ok(Math.abs(result.retargetGain - 0.36) < 0.001);
+  assert.ok(Math.abs(result.retargetGain - 0.36) < 0.001, `retargetGain ${result.retargetGain}`);
   assert.equal(result.tail, 0, "소리 조각이 끝나면 게인은 정확히 0");
   for (const [action, signal] of Object.entries({ mute: result.mute, stop: result.stopped })) {
     assert.ok(signal.input > 0.1, `${action}: ${JSON.stringify(signal)}`);
@@ -123,4 +126,79 @@ test("Web Audio 효과음: 소리 조각의 끝, 음량 변경, 정지를 무음
   for (const [theme, peak] of Object.entries(result.peaks)) {
     assert.ok(peak > 0.01 && peak < 1, `${theme}: peak ${peak}`);
   }
+});
+
+test("Web Audio 효과음: 소리는 0에서 매끄럽게 오르고, 겹친 소리도 리미터로 1을 넘지 않는다", async t => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: 'export { createSfx, SOUND_SETS } from "./js/audio/sfx.js";',
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    format: "iife",
+    globalName: "audioTest",
+    write: false,
+  });
+  const browser = await chromium.launch(launchOptions(chromium));
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    const rate = 48000;
+    // 오르기: 일정한 입력(크기 0.5)을 흘려 시작 10ms의 게인 곡선을 본다. 예전 지수 램프는 끝에서 계단처럼 튀었다
+    // (한 샘플 점프 0.023, 꺾임 0.024)
+    const ctx = new OfflineAudioContext(1, rate / 4, rate);
+    window.AudioContext = function () {
+      return ctx;
+    };
+    const probe = window.audioTest.createSfx({
+      getVolume: () => 100,
+      sets: { modern: { probe: [{ at: 0, f: 0, wave: "noise", gain: 0.5, dur: 0.1 }] } },
+    });
+    const random = Math.random;
+    Math.random = () => 1;
+    try {
+      probe.play("probe");
+    } finally {
+      Math.random = random;
+    }
+    const d = (await ctx.startRendering()).getChannelData(0);
+    const start = d.findIndex(x => x !== 0);
+    let jump = 0;
+    let bend = 0;
+    for (let i = Math.max(1, start - 2); i < start + Math.round(0.01 * rate); i++) {
+      jump = Math.max(jump, Math.abs(d[i] - d[i - 1]));
+      bend = Math.max(bend, Math.abs(d[i + 1] - 2 * d[i] + d[i - 1]));
+    }
+    // 겹침: 빠른 플레이(4줄·B2B·콤보 뒤 50ms마다 조작과 줄 삭제)에서 묶음마다 가장 큰 크기
+    const peaks = {};
+    for (const set of Object.keys(window.audioTest.SOUND_SETS)) {
+      const busy = new OfflineAudioContext(1, rate, rate);
+      window.AudioContext = function () {
+        return busy;
+      };
+      const sfx = window.audioTest.createSfx({ getVolume: () => 100, getSet: () => set });
+      const frames = [
+        [{ type: "hardDrop" }, { type: "lock", lines: 4, tspin: "none", b2b: true, combo: 5 }],
+        [{ type: "move" }],
+        [{ type: "rotate" }],
+        [{ type: "move" }],
+        [{ type: "hardDrop" }, { type: "lock", lines: 3, tspin: "none", combo: 6 }],
+        [{ type: "levelUp" }, { type: "move" }],
+        [{ type: "hardDrop" }, { type: "lock", lines: 2, tspin: "none", combo: 7 }],
+      ];
+      frames.forEach((events, i) => {
+        void busy.suspend(i * 0.05 + 0.01).then(() => {
+          sfx.events(events);
+          void busy.resume();
+        });
+      });
+      const data = (await busy.startRendering()).getChannelData(0);
+      peaks[set] = data.reduce((peak, x) => Math.max(peak, Math.abs(x)), 0);
+    }
+    return { jump, bend, peaks };
+  });
+  assert.ok(result.jump < 0.006, `한 샘플 점프 ${result.jump}`);
+  assert.ok(result.bend < 0.004, `꺾임 ${result.bend}`);
+  for (const [set, peak] of Object.entries(result.peaks)) assert.ok(peak > 0.01 && peak < 1, `${set}: ${peak}`);
 });
