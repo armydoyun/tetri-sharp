@@ -1,8 +1,9 @@
-import { HEIGHT, WIDTH, VISIBLE_ROWS, clearLines, collides, isEmpty, place, set } from "../core/board.js";
+import { HEIGHT, WIDTH, VISIBLE_ROWS, clearLines, collides, createBoard, isEmpty, place, set } from "../core/board.js";
 import { CELL_ID, GARBAGE } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
 import { MODERN } from "../rules/presets.js";
 import srs from "../rules/rotation/srs.js";
+import { reachable, spawnOf } from "./puzzle-solver.js";
 
 export const TIME_SHIFT_ID = "time-shift-1";
 const ENTRY_Y = HEIGHT - VISIBLE_ROWS - 2;
@@ -61,7 +62,7 @@ const beforeCurrentClear = (board, lock) => {
  * @typedef {{
  *   id: string, version: number, title: () => string, recordHint: () => string, goal: () => string,
  *   success: () => string, miss: () => string, board: string[], recording: PieceType[], playing: PieceType[],
- *   clears: (turn: Turn) => boolean,
+ *   clears: (turn: Turn) => boolean, searchRows?: number,
  * }} Stage
  */
 
@@ -150,6 +151,8 @@ const SIX_MOVE_STAGES = [
     success: () => t("여섯 번째 과거 블록까지 놓아 판을 비웠어요!"),
     miss: () => t("마지막 과거 블록이 떨어진 뒤 판에 블록이 남았어요."),
     board: ["........##"],
+    // 판을 비우는 풀이는 블록 50칸(시작 2칸 + 12개)이 아래 다섯 줄 안에 머문다 → 풀 수 있는지 찾을 때 그 밖은 자른다
+    searchRows: 5,
     recording: ["I", "J", "L", "O", "J", "L"],
     playing: ["I", "J", "L", "O", "J", "L"],
     clears: ({ board, turn }) => turn === 6 && isEmpty(board),
@@ -171,12 +174,21 @@ const platformV2 = revise(SIX_MOVE_STAGES[2], {
   playing: ["Z", "O"],
 });
 
+// 첫 합주 2수 첫 버전: 아무렇게나 기록하면 열에 아홉은 이미 풀 수 없어 입문 단계로는 어려웠다.
+const firstDuetV3 = revise(SIX_MOVE_STAGES[0], {
+  recordHint: () => t("두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요."),
+  recording: ["Z", "O"],
+  playing: ["Z", "O"],
+});
+
 /** @type {ReadonlyArray<Stage>} */
 export const TIME_SHIFT_STAGES = [
-  revise(SIX_MOVE_STAGES[0], {
-    recordHint: () => t("두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요."),
-    recording: ["Z", "O"],
-    playing: ["Z", "O"],
+  // 입문: 가운데 여섯 칸을 두 플레이가 나눠 채운다. 첫 턴만으로는 못 채우지만 기록의 절반 가까이가 풀 길을 남긴다.
+  revise(firstDuetV3, {
+    recordHint: () => t("가운데 빈칸을 두 플레이가 함께 채워요. 과거 O가 다시 떨어질 자리를 생각하며 기록하세요."),
+    board: ["##......##"],
+    recording: ["O", "O"],
+    playing: ["J", "L"],
   }),
   revise(SIX_MOVE_STAGES[1], {
     recordHint: () => t("현재 블록이 줄을 지운 뒤에야 과거 블록이 더 깊이 내려갈 수 있게 기록하세요."),
@@ -204,7 +216,7 @@ export const TIME_SHIFT_STAGES = [
 /** @param {string} id @param {number} [version] */
 export const findTimeShiftStage = (id, version) => {
   if (version === undefined) return TIME_SHIFT_STAGES.find(stage => stage.id === id);
-  return [firstStageV1, ...SIX_MOVE_STAGES, platformV2, ...TIME_SHIFT_STAGES].find(
+  return [firstStageV1, ...SIX_MOVE_STAGES, firstDuetV3, platformV2, ...TIME_SHIFT_STAGES].find(
     stage => stage.id === id && stage.version === version
   );
 };
@@ -284,6 +296,81 @@ export const simulateTimeShiftTurn = (stage, board, active, move, turn, presentR
   return { board: next, presentRows: nextRows, current, lockOut, echo };
 };
 
+/** 단계의 시작 판을 보드에 깐다 @param {Board} board @param {Stage} stage */
+const fillStageBoard = (board, stage) => {
+  for (const [row, pattern] of stage.board.entries()) {
+    for (let x = 0; x < WIDTH; x++) {
+      if (pattern[x] === "#") set(board, x, HEIGHT - stage.board.length + row, GARBAGE);
+    }
+  }
+  return board;
+};
+
+/** 위에서 회전·좌우 이동만 하고 곧장 떨어뜨려 닿는 자리(스폰 높이에서 출발) */
+const dropPlacements = (board, type) => {
+  const start = spawnOf(board, srs, type);
+  const out = [];
+  for (const rot of [0, 1, 2, 3]) {
+    const shape = srs.cells(type, rot);
+    for (let x = -3; x < WIDTH; x++) {
+      if (collides(board, shape, x, start.y)) continue;
+      let y = start.y;
+      while (!collides(board, shape, x, y + 1)) y++;
+      out.push({ x, y, rot });
+    }
+  }
+  return out;
+};
+
+/**
+ * 기록한 과거 수로 두 번째 플레이의 목표를 이룰 수 있는가. 현재 블록은 실제 조작으로 닿는 자리만 놓아 본다:
+ * 먼저 곧장 떨어뜨리는 자리만으로 빠르게 찾고, 못 찾으면 이동·회전·소프트 드롭(엔진과 같은 벽 차기)까지 넓힌다.
+ * 살펴볼 양이 limit을 넘거나 탐색을 잘라 냈으면 모른다(null).
+ * @param {Stage} stage @param {Move[]} past @returns {boolean | null}
+ */
+export const timeShiftSolvable = (stage, past, limit = 200000) => {
+  const turns = timeShiftTurns(stage);
+  const search = full => {
+    const budget = { left: limit };
+    const seen = new Set();
+    let unknown = false;
+    /** @param {Board} board @param {Uint8Array} presentRows @param {number} turn */
+    const solve = (board, presentRows, turn) => {
+      const type = stage.playing[turn - 1];
+      const placements = full
+        ? reachable(board, srs, type, [spawnOf(board, srs, type)], { half: true, budget }).placements
+        : dropPlacements(board, type);
+      if (!full) budget.left -= placements.length;
+      if (budget.left <= 0) return (unknown = true), false;
+      const tried = new Set();
+      for (const { x, y, rot } of placements) {
+        const at = `${x},${y},${rot}`;
+        if (tried.has(at)) continue;
+        tried.add(at);
+        const result = simulateTimeShiftTurn(stage, board, { type, x, y, rot }, past[turn - 1], turn, presentRows);
+        if (!result || result.lockOut || !result.echo) continue;
+        if (result.echo.cleared) return true;
+        if (turn === turns) continue;
+        if (stage.searchRows && result.board.cells.subarray(0, (HEIGHT - stage.searchRows) * WIDTH).some(Boolean)) {
+          // 잘라 낸 갈래가 있으면 "못 찾음"은 "풀 수 없음"이 아니다
+          unknown = true;
+          continue;
+        }
+        // 같은 판·같은 줄 표시에 다른 순서로 와도 다시 찾지 않는다
+        const key = `${turn}:${result.board.cells.join("")}:${result.presentRows.join("")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (solve(result.board, result.presentRows, turn + 1)) return true;
+        if (budget.left <= 0) return (unknown = true), false;
+      }
+      return false;
+    };
+    const found = solve(fillStageBoard(createBoard(), stage), new Uint8Array(HEIGHT), 1);
+    return found ? true : unknown ? null : false;
+  };
+  return search(false) || search(true);
+};
+
 /** @param {Move[] | null} past @param {"official" | "friend" | "demo"} source */
 export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source = "official") => {
   const echo = past !== null;
@@ -314,11 +401,7 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
     isRecordable: () => false,
     formatRecord: () => "",
     setup(state) {
-      for (const [row, pattern] of stage.board.entries()) {
-        for (let x = 0; x < WIDTH; x++) {
-          if (pattern[x] === "#") set(state.board, x, HEIGHT - stage.board.length + row, GARBAGE);
-        }
-      }
+      fillStageBoard(state.board, stage);
       state.timeShift = {
         past,
         turns,

@@ -1,7 +1,7 @@
 // [스폰에서 옮길 칸 수, 회전(1 시계 · 2 180도 · 3 반시계)]. 회전을 먼저 하고 옮긴다.
 // 1~4단계는 tools/time-shift-analyze.mjs가 찾은 두 턴 해법이다(첫 턴만으로는 풀리지 않는다).
 export const timeShiftSolutions = [
-  { record: [[1], [-4]], play: [[1], [-2]] },
+  { record: [[-1], [1]], play: [[-3], [4]] },
   { record: [[1], [-4]], play: [[-3], [3]] },
   { record: [[1], [-3]], play: [[1], [-4]] },
   { record: [[-3], [3]], play: [[-3], [3]] },

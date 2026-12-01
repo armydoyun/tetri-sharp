@@ -82,7 +82,14 @@ import { sceneToPuzzle } from "./modes/puzzle-edit.js";
 import { createPuzzleEditor } from "./ui/puzzle-editor.js";
 import { createCustomPuzzles } from "./storage/custom-puzzles.js";
 import { createPuzzleUI } from "./ui/puzzles.js";
-import { TIME_SHIFT_ID, TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode } from "./modes/time-shift.js";
+import {
+  TIME_SHIFT_ID,
+  TIME_SHIFT_STAGES,
+  timeShiftDemo,
+  timeShiftMode,
+  timeShiftSolvable,
+  timeShiftTurns,
+} from "./modes/time-shift.js";
 import { decodeTimeShiftChallenge, encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
 import { createTimeShiftProgress } from "./storage/time-shift-progress.js";
 import { createTimeShiftUI } from "./ui/time-shift.js";
@@ -406,6 +413,8 @@ const showPanel = name => {
 
 /** @type {ReturnType<typeof createGamepad> | null} 아래에서 만든 뒤 채운다 */
 let padRef = null;
+/** 판을 시작할 때 눌려 있던 패드 버튼(뗄 때까지 조작으로 받지 않는다) */
+let padIgnored = 0;
 const keyHelp = createKeyHelp({
   target: $("key-help"),
   getSettings: () => settings,
@@ -913,6 +922,8 @@ const start = (
   if (!runs.restoring && !m.practice && !m.timeShift && m.expedition == null && m.id !== "custom-puzzle")
     store.set("lastMode", m.id);
   rules = selectedRules;
+  // 결과·메뉴에서 이 판을 연 패드 버튼(A 등)이 아직 눌려 있으면 새 판의 조작으로 새지 않게 뗄 때까지 무시한다
+  padIgnored = padRef?.held ?? 0;
   runPlayerName = restored?.name ?? records.playerName;
   const seed = target?.replay.seed ?? retrySeed ?? m.fixedSeed ?? (Math.random() * 2 ** 32) >>> 0;
   $("race-label").textContent = target?.friend ? t("{name}의 기록", { name: target.friend }) : t("내 최고 기록");
@@ -1568,7 +1579,13 @@ const finish = () => {
   retry.querySelector(".btn-label").textContent =
     mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 하기");
   // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼
-  retry.classList.toggle("btn-primary", nextPuzzle.hidden);
+  // 시간차 되감기 전: 이 기록으로 풀 수 있는지 미리 알려 준다. 풀 수 없으면 다시 기록이 주 버튼.
+  // 2수 단계는 금방 끝난다. 6수 단계는 짧게만 찾고, 찾으면 알리고 못 찾으면 말하지 않는다(null).
+  const recordCheck = rewind
+    ? timeShiftSolvable(mode.timeShift, state.timeShift.moves, timeShiftTurns(mode.timeShift) > 2 ? 20000 : 200000)
+    : null;
+  retry.classList.toggle("btn-primary", nextPuzzle.hidden || recordCheck === false);
+  nextPuzzle.classList.toggle("btn-primary", recordCheck !== false);
   lastReplay = recorder ? recorder.finish(state) : null;
   const survivalRetry = $("survival-retry-seed");
   survivalRetry.hidden = !survival || !lastReplay;
@@ -1637,7 +1654,22 @@ const finish = () => {
     : pack
       ? t("{n} / {total}단계 완료", { n: pack.cleared.length, total: pack.pack.puzzles.length })
       : "";
-  const timeShiftNote = timeShiftSaved ? "" : t("시간차 완료 진행도를 저장하지 못했어요.");
+  // 공식 다섯 단계를 모두 풀고 마지막 단계를 마쳤으면 완주를 알린다
+  const timeShiftComplete =
+    mode.timeShiftSource === "official" &&
+    state.over === "clear" &&
+    !nextStage() &&
+    TIME_SHIFT_STAGES.every(stage => timeShiftProgress.read().includes(stage.id));
+  if (timeShiftComplete) $("results-title").textContent = t("시간차 완주!");
+  const timeShiftNote = !timeShiftSaved
+    ? t("시간차 완료 진행도를 저장하지 못했어요.")
+    : timeShiftComplete
+      ? t("공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.")
+      : recordCheck === true
+        ? t("이 기록으로 목표를 이룰 수 있어요.")
+        : recordCheck === false
+          ? t("이 기록으로는 목표를 이룰 수 없어요. 다시 기록해 보세요.")
+          : "";
   $("race-result").textContent = [resultNote, packNote, shortNote, timeShiftNote].filter(Boolean).join(" · ");
   if (!mode.lesson) say([summary.title, summary.metric, detail, resultNote].filter(Boolean).join(" "));
 
@@ -2759,7 +2791,8 @@ const tick = () => {
   if (goTimer > 0 && --goTimer === 0) countdownEl.hidden = true;
   const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : mode.lesson ? ~BTN.SOFT : -1;
   const allowed = rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
-  const buttonHeld = keyboard.held | pad.held | touch.held;
+  padIgnored &= pad.held;
+  const buttonHeld = keyboard.held | (pad.held & ~padIgnored) | touch.held;
   const buttonPressed = keyboard.takePressed() | touch.takePressed();
   const training = gestureTrainingOn();
   const held = (gestures.held | (training ? 0 : buttonHeld)) & allowed;

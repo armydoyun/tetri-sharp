@@ -11,10 +11,11 @@ import {
   findTimeShiftStage,
   timeShiftDemo,
   timeShiftMode,
+  timeShiftSolvable,
   timeShiftTurns,
   validTimeShiftMoves,
 } from "../../js/modes/time-shift.js";
-import { analyzeTimeShiftStage } from "../../tools/time-shift-analyze.mjs";
+import { analyzeTimeShiftStage, recordSolvableRate } from "../../tools/time-shift-analyze.mjs";
 
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
 
@@ -279,19 +280,28 @@ test("첫 합주는 앞선 턴의 현재 블록과 과거 블록이 함께 채�
 });
 
 test("공식 1~4단계는 첫 턴만으로 풀리지 않고 두 턴 안에 풀린다", () => {
-  for (const stage of TIME_SHIFT_STAGES.slice(0, 4)) {
+  const rates = [];
+  for (const [index, stage] of TIME_SHIFT_STAGES.slice(0, 4).entries()) {
     assert.equal(timeShiftTurns(stage), 2, stage.id);
     assert.equal(analyzeTimeShiftStage(stage, 1).firstTurn, null, stage.id);
     const { firstTurn, solutions, tried, pastChoices } = analyzeTimeShiftStage(stage, 2);
     assert.equal(firstTurn, 2, stage.id);
-    // 기록 중 적어도 하나는 해법에 쓰이는 자세가 절반 남짓뿐이다 → 아무렇게나 기록하면 풀리지 않는다
-    assert.ok(
-      pastChoices.some(([n, all]) => n / all <= 0.6),
-      `${stage.id}: ${JSON.stringify(pastChoices)}`
-    );
     // 너무 쉬우면 아무렇게나 놓아도 풀리고, 너무 드물면 찾기 어렵다
     assert.ok(solutions / tried > 0.001 && solutions / tried < 0.05, `${stage.id}: ${solutions} / ${tried}`);
+    rates.push(recordSolvableRate(stage));
+    // 입문(1단계)은 너그럽게, 그 뒤는 기록 하나가 해법에 쓰이는 자세가 절반 남짓뿐이다(아무렇게나 기록하면 막힌다)
+    if (index > 0)
+      assert.ok(
+        pastChoices.some(([n, all]) => n / all <= 0.6),
+        `${stage.id}: ${JSON.stringify(pastChoices)}`
+      );
   }
+  // 아무렇게나 기록해도 풀 길이 남는 비율: 입문은 30% 이상, 뒤 단계는 모두 입문보다 낮다
+  assert.ok(rates[0] >= 0.3, `입문 ${rates[0]}`);
+  assert.ok(
+    rates.slice(1).every(rate => rate < rates[0]),
+    JSON.stringify(rates)
+  );
 });
 
 test("6수 단계의 받은 코드와 저장된 판은 기록 당시의 단계로 이어진다", () => {
@@ -335,4 +345,22 @@ test("받침대는 과거 블록이 받침이어도 과거 블록이 아래에�
   assert.deepEqual(outcome(stage), { over: "clear", predicted: true });
   // 이전 규칙(같은 턴의 현재 블록이 받침이어야 함)은 받은 코드에서 그대로 실패한다
   assert.deepEqual(outcome(earlier), { over: "fail", predicted: false });
+});
+
+test("되감기 전에 기록한 수로 풀 수 있는지 실제 조작으로 닿는 자리만으로 판정한다", () => {
+  for (const [index, stage] of TIME_SHIFT_STAGES.entries()) {
+    const record = moves => {
+      const first = play(null, stage);
+      for (const move of moves) {
+        placeAt(first, move);
+        first.step();
+      }
+      assert.equal(first.state.over, "rewind");
+      return first.state.timeShift.moves;
+    };
+    assert.equal(timeShiftSolvable(stage, record(timeShiftSolutions[index].record)), true, stage.id);
+    // 제자리에서 떨어뜨리기만 한 기록: 2수 단계는 풀 수 없다고 확정하고, 6수 단계는 모른다고 한다
+    const drops = record(timeShiftSolutions[index].record.map(() => []));
+    assert.equal(timeShiftSolvable(stage, drops), index < 4 ? false : null, stage.id);
+  }
 });

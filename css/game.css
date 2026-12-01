@@ -2433,8 +2433,25 @@ body.is-time-shift:not([data-screen="menu"]) .time-shift-track {
   gap: 2px;
 }
 
-/* 좁은 세로 화면: 이름을 같은 줄 왼쪽에 두어 보드 높이를 덜 뺏는다 */
+.time-shift-phase {
+  display: none;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* 좁은 세로 화면: 이름을 같은 줄 왼쪽에 두어 보드 높이를 덜 뺏는다.
+   진행 수 칸(.hud)은 순서표 위 한 줄(.time-shift-phase)로 대신해 보드를 키운다 */
 @media (max-width: 720px) and (orientation: portrait) {
+  body.is-time-shift .time-shift-phase {
+    display: block;
+  }
+
+  body.is-time-shift .stage-side .hud {
+    display: none;
+  }
+
   .time-shift-row {
     grid-template-columns: 4.5em repeat(6, 24px);
     align-items: center;
@@ -2515,7 +2532,7 @@ body[data-screen="results"] #action { display: none; }
   .home-tools-link { display: inline-flex; grid-column: 1 / -1; }
 
   /* 좁은 세로 화면: 오늘의 퍼즐·퍼즐 두 칸 아래 시간차 한 줄(세 칸이면 이름과 진행 수가 잘린다) */
-  .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   #open-time-shift { grid-column: 1 / -1; }
 
   @media (orientation: landscape) {

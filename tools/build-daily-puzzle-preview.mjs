@@ -2,15 +2,17 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { build, buildInlinePage } from "./build.mjs";
-import { dayKey, generateSample, SAMPLE_START } from "../js/modes/daily-puzzle-generation.js";
+import { dayKey, SAMPLE_START } from "../js/modes/daily-puzzle-generation.js";
+import { generateSampleParallel } from "./daily-sample.mjs";
 import { WIDTH } from "../js/core/board.js";
 import { auditPuzzleVariety } from "./audit-daily-puzzles.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ENTRY = "js/daily-puzzle-preview/main.js";
 
-const previewData = start => {
-  const sample = generateSample(start);
+const previewData = async start => {
+  // 90일을 스레드 여러 개로 나눠 만든다(결과는 generateSample과 같다)
+  const sample = await generateSampleParallel(start, 90);
   const matches = auditPuzzleVariety(sample);
   const duplicates = matches.filter(match => match.repeat).length;
   const similar = matches.filter(match => !match.repeat && match.nearby).length;
@@ -44,7 +46,7 @@ export const buildDailyPuzzlePreview = async (
 ) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(Date.parse(start)) || dayKey(Date.parse(start)) !== start)
     throw new Error("시작 날짜는 YYYY-MM-DD 형식으로 입력하세요.");
-  const data = previewData(start);
+  const data = await previewData(start);
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "tetri-daily-sample-"));
   try {
     const game = await build({ outFile: path.join(temp, "index.html") });

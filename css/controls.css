@@ -215,6 +215,14 @@
   display: none;
 }
 
+/* 휴대폰 크기의 터치 화면: 키보드 단축키(Esc·R·N)는 누를 수 없으므로 보이지 않는다(가운데 맞춤은 그대로).
+   태블릿은 키보드를 붙여 쓰기도 하므로 그대로 둔다 */
+@media (max-width: 720px), (max-height: 520px) {
+  body.touch-on .btn kbd {
+    display: none;
+  }
+}
+
 /* ---- 세그먼트(js/ui/components.js segmented): 움푹 들어간 홈 안에 블록 칸. 고른 칸이 솟아 있다 ----
    .segmented = 한 줄 고정(탭·짧은 선택), .choice = 이름이 길면 두 줄로 꺾는 설정 선택지.
    칸 크기·여백도 --seg-* 변수로만 바꾼다. 고르지 않은 칸도 턱 자리(--seg-face-pad)를 비워 둔다
