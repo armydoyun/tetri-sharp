@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOUND_NAMES, SOUND_SETS, createSfx, soundsFor } from "../../js/audio/sfx.js";
+import { MOVE_SOFT_MIX, SOUND_NAMES, SOUND_SETS, createSfx, soundsFor } from "../../js/audio/sfx.js";
 import { THEMES } from "../../js/render/themes.js";
 import { createGame } from "../../js/core/engine.js";
 import { MODERN } from "../../js/rules/presets.js";
@@ -61,6 +61,8 @@ test("효과음 크기 설정: 기본은 음소거(0), 0~100으로 맞춘다", (
 test("같은 프레임의 클리어는 조작과 하드 드롭보다 앞에 들리도록 섞는다", () => {
   const previous = globalThis.AudioContext;
   const peaks = [];
+  // 두 프레임은 떨어진 순간이다(같은 순간의 연속 이동은 소리를 건너뛴다)
+  const clock = { now: 0 };
   const parameter = {
     setValueAtTime() {},
     setValueCurveAtTime() {},
@@ -69,7 +71,9 @@ test("같은 프레임의 클리어는 조작과 하드 드롭보다 앞에 들�
   };
   const source = { connect() {}, start() {}, stop() {}, frequency: parameter };
   globalThis.AudioContext = class {
-    currentTime = 0;
+    get currentTime() {
+      return clock.now;
+    }
     sampleRate = 10;
     createBuffer() {
       return { getChannelData: () => new Float32Array(2) };
@@ -100,6 +104,7 @@ test("같은 프레임의 클리어는 조작과 하드 드롭보다 앞에 들�
     const sfx = createSfx({ getVolume: () => 100 });
     sfx.events([{ type: "move" }, { type: "rotate" }, { type: "hardDrop" }]);
     const actionPeaks = peaks.splice(0);
+    clock.now = 1;
     sfx.events([{ type: "move" }, { type: "rotate" }, { type: "hardDrop" }, { type: "lock", lines: 1, tspin: "none" }]);
     assert.ok(actionPeaks.every((peak, i) => peaks[i] < peak));
     assert.ok(peaks.at(-1) > Math.max(...peaks.slice(0, -1)));
@@ -141,4 +146,64 @@ test("효과음 설정: 예전 묶음 이름은 그 소리를 쓰던 테마로 �
   assert.equal(sanitizeSettings({ sound: "quiet" }).sound, "graphite");
   assert.equal(sanitizeSettings({ sound: "retro" }).sound, "retro");
   assert.equal(sanitizeSettings({ sound: "없음" }).sound, "theme");
+});
+
+test("좌우로 빠르게 이어지는 이동은 소리를 건너뛰거나 작게 내고, 한 칸 이동은 그대로 낸다", () => {
+  const previous = globalThis.AudioContext;
+  const clock = { now: 0 };
+  /** @type {number[]} 소리마다 오르기 곡선의 정점 */
+  const peaks = [];
+  const parameter = {
+    setValueAtTime() {},
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+    cancelScheduledValues() {},
+    setValueCurveAtTime(curve) {
+      // 오르기 곡선(정점에서 끝난다)만 센다
+      if (curve[curve.length - 1] > 0) peaks.push(curve[curve.length - 1]);
+    },
+  };
+  const source = { connect() {}, start() {}, stop() {}, frequency: parameter };
+  globalThis.AudioContext = class {
+    get currentTime() {
+      return clock.now;
+    }
+    sampleRate = 10;
+    createBuffer() {
+      return { getChannelData: () => new Float32Array(2) };
+    }
+    createGain() {
+      return { connect() {}, gain: { ...parameter } };
+    }
+    createOscillator() {
+      return { ...source };
+    }
+    createBufferSource() {
+      return { ...source };
+    }
+    createBiquadFilter() {
+      return { connect() {}, frequency: parameter, Q: { value: 0 }, type: "" };
+    }
+  };
+  try {
+    const sfx = createSfx({ getVolume: () => 100 });
+    const full = SOUND_SETS.modern.move[0].gain;
+    // 매 프레임(16.7ms) 이동 10번: 45ms 안의 이동은 건너뛰고, 이어지는 이동은 작게
+    for (let i = 0; i < 10; i++) {
+      clock.now = i / 60;
+      sfx.events([{ type: "move" }]);
+    }
+    assert.equal(peaks.length, 4, JSON.stringify(peaks));
+    // 오디오 값은 32비트 실수라 근삿값으로 비교한다
+    assert.ok(Math.abs(peaks[0] - full) < 1e-6, "첫 이동은 그대로");
+    for (const peak of peaks.slice(1)) assert.ok(Math.abs(peak - full * MOVE_SOFT_MIX) < 1e-6, `${peak}`);
+    // 잠시 쉬었다가 한 칸: 그대로
+    peaks.length = 0;
+    clock.now += 0.3;
+    sfx.events([{ type: "move" }]);
+    assert.equal(peaks.length, 1);
+    assert.ok(Math.abs(peaks[0] - full) < 1e-6, `${peaks[0]}`);
+  } finally {
+    globalThis.AudioContext = previous;
+  }
 });

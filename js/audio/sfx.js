@@ -9,6 +9,11 @@ const SILENCE = 0.0001;
 // 소리를 지금보다 이만큼 뒤에 예약한다. 게임 화면을 그리느라 메인 스레드가 늦으면 오디오 시계가 이미 시작 시각을
 // 지나 있을 수 있고, 그러면 예약한 상승 곡선의 중간값에서 바로 시작해 "틱" 소리가 난다(5ms로는 휴대폰에서 자주 늦었다).
 export const SCHEDULE_AHEAD = 0.02;
+// 좌우 연속 이동: 짧은 "딸깍"이 1초에 30~60번 이어지면 "틱틱틱" 잡음처럼 들린다.
+// 마지막으로 낸 이동 소리에서 MOVE_SKIP 안이면 건너뛰고, 직전 이동에서 MOVE_SOFT 안이면 작게(MOVE_SOFT_MIX) 낸다.
+export const MOVE_SKIP = 0.045;
+export const MOVE_SOFT = 0.09;
+export const MOVE_SOFT_MIX = 0.4;
 // 상승 곡선의 점 개수: 0에서 시작해 기울기 0으로 끝나는 코사인 반 주기
 const ATTACK_POINTS = 32;
 // 리미터: 크기 LIMIT_KNEE까지는 그대로(선형이라 소리가 바뀌지 않는다), 그 위는 3차 곡선으로 기울기를 줄여
@@ -87,6 +92,9 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
   let noise = null;
   /** @type {AudioNode | null} */
   let limiter = null;
+  // 오디오 시계로 잰 마지막 이동(소리를 냈든 안 냈든)과 마지막으로 낸 이동 소리
+  let lastMove = -Infinity;
+  let lastMoveSound = -Infinity;
   let volumeRamp = { from: 0, to: 0, start: 0, end: 0 };
 
   const linearVolume = () => (getVolume() / 100) ** 2;
@@ -249,7 +257,16 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
       for (const name of soundsFor(events)) {
         // 줄 삭제 멜로디가 같은 프레임의 조작·착지 소리에 묻히지 않게 한다.
         const movement = name === "move" || name === "rotate" || name === "kick" || name === "hardDrop";
-        play(name, clearing && movement ? 0.42 : 1);
+        let mix = clearing && movement ? 0.42 : 1;
+        if (name === "move") {
+          const now = ensure()?.currentTime ?? 0;
+          const repeated = now - lastMove < MOVE_SOFT;
+          lastMove = now;
+          if (now - lastMoveSound < MOVE_SKIP) continue;
+          if (repeated) mix *= MOVE_SOFT_MIX;
+          lastMoveSound = now;
+        }
+        play(name, mix);
       }
     },
   };
