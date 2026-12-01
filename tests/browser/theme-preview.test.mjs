@@ -48,7 +48,8 @@ test("독립 테마 견본에서 보드를 비교하고 효과음을 재생·정
         const destination = this.destination;
         let output = false;
         gain.connect = (node, ...args) => {
-          if (node === destination) {
+          // 출력: 스피커 또는 그 앞의 리미터(WaveShaper)
+          if (node === destination || node instanceof WaveShaperNode) {
             output = true;
             counter.connections++;
           }
