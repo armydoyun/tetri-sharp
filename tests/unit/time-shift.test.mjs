@@ -125,8 +125,9 @@ for (const [index, stage] of TIME_SHIFT_STAGES.entries()) {
     const moves = first.state.timeShift.moves;
     assert.ok(validTimeShiftMoves(moves, stage));
     const second = play(moves, stage);
+    const sixMoves = stage.id === "time-shift-5";
 
-    if (index === 4) {
+    if (sixMoves) {
       assert.equal(turns, 6);
       const cells = second.state.board.cells.filter(Boolean).length;
       assert.equal((cells + 12 * 4) % WIDTH, 0);
@@ -151,9 +152,9 @@ for (const [index, stage] of TIME_SHIFT_STAGES.entries()) {
     }
     placeAt(other, []);
     assert.notEqual(other.state.over, "clear");
-    if (index === 4) assert.equal(other.state.over, "fail");
+    if (sixMoves) assert.equal(other.state.over, "fail");
 
-    if (index === 4) {
+    if (sixMoves) {
       const differentPast = moves.map((move, i) => (i === 0 ? { ...move, x: 2 } : move));
       const retry = play(differentPast, stage);
       for (const move of solution.play) {
@@ -359,8 +360,19 @@ test("되감기 전에 기록한 수로 풀 수 있는지 실제 조작으로 �
       return first.state.timeShift.moves;
     };
     assert.equal(timeShiftSolvable(stage, record(timeShiftSolutions[index].record)), true, stage.id);
-    // 제자리에서 떨어뜨리기만 한 기록: 2수 단계는 풀 수 없다고 확정하고, 6수 단계는 모른다고 한다
-    const drops = record(timeShiftSolutions[index].record.map(() => []));
-    assert.equal(timeShiftSolvable(stage, drops), index < 4 ? false : null, stage.id);
+    // 풀 수 없는 기록: 2수 단계는 제자리 낙하, 3수 단계는 모두 오른쪽 끝. 2·3수는 확정하고, 6수 단계는 모른다고 한다
+    const turns = timeShiftTurns(stage);
+    const unsolvable = record(timeShiftSolutions[index].record.map(() => (turns === 3 ? [4] : [])));
+    assert.equal(timeShiftSolvable(stage, unsolvable, 1000000), turns <= 3 ? false : null, stage.id);
   }
+});
+
+test("다리 단계(회색 줄 걷어내기)는 4단계와 6수 단계 사이에 있고 세 턴을 다 써야 풀린다", () => {
+  const index = TIME_SHIFT_STAGES.findIndex(stage => stage.id === "time-shift-6");
+  assert.equal(index, 4);
+  const bridge = TIME_SHIFT_STAGES[index];
+  assert.equal(timeShiftTurns(bridge), 3);
+  assert.equal(TIME_SHIFT_STAGES[index + 1].id, "time-shift-5");
+  // 두 턴까지는 해법이 없다(풀 수 있는 기록 비율은 표본 추정이라 무거워 분석기로 본다: node tools/time-shift-analyze.mjs)
+  assert.equal(analyzeTimeShiftStage(bridge, 2).firstTurn, null);
 });

@@ -6300,7 +6300,12 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
     await press("Space");
     await advance();
     assert.equal(await text(page, "results-title"), "2수를 기록했어요");
-    assert.equal(await text(page, "race-result"), "이 기록으로 목표를 이룰 수 있어요.");
+    // 판정은 풀이 Worker에서 끝나면 채워진다
+    await page.waitForFunction(
+      () => document.getElementById("race-result")?.textContent === "이 기록으로 목표를 이룰 수 있어요.",
+      null,
+      { polling: 25 }
+    );
     assert.match(await next.getAttribute("class"), /btn-primary/);
     assert.match(await next.textContent(), /되감기/);
     await next.click();
@@ -6499,7 +6504,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
       assert.equal(await text(page, "hud-lines"), `0 / ${turns}`);
       for (const [turn, move] of solution.play.entries()) {
         await placeAt(move);
-        if (index === 4 && turn === 2) {
+        if (index === timeShiftSolutions.length - 1 && turn === 2) {
           await page.click("#pause-game");
           const before = await saved();
           await restore("play");
@@ -6521,17 +6526,20 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     assert.match(await text(page, "results-main"), /sixth past piece/);
     await page.click('#results [data-action="menu"]');
     await page.locator("#time-shift-stages[open]").waitFor();
-    assert.equal(await page.locator("#time-shift-stages [data-time-shift-stage]:not(:disabled)").count(), 5);
+    assert.equal(
+      await page.locator("#time-shift-stages [data-time-shift-stage]:not(:disabled)").count(),
+      timeShiftSolutions.length
+    );
     assert.deepEqual(await page.evaluate(auditInPage), []);
     await page.keyboard.press("Escape");
-    assert.equal(await text(page, "time-shift-progress"), "5 / 5");
+    assert.equal(await text(page, "time-shift-progress"), "6 / 6");
 
     await page.click("#open-settings");
     await page.click('#settings .dialog-tabs [data-value="data"]');
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export-backup")]);
     const file = path.join(dir, "time-shift-backup.json");
     await download.saveAs(file);
-    assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).data["time-shift:progress"].length, 5);
+    assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).data["time-shift:progress"].length, 6);
 
     await page.evaluate(() => localStorage.clear());
     await page.reload();
@@ -6543,7 +6551,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
       null,
       { polling: 25 }
     );
-    assert.equal(await text(page, "time-shift-progress"), "5 / 5");
+    assert.equal(await text(page, "time-shift-progress"), "6 / 6");
     assert.deepEqual(errors, []);
     assert.deepEqual(blocked, []);
   } finally {
@@ -6644,10 +6652,11 @@ test("시간차 실패 결과: 상태가 크게 보이고 재도전 버튼과 �
       await page.click('[data-mode="time-shift-1"]');
       await page.click('[data-time-shift-stage="time-shift-1"]');
       await drops();
-      // 제자리에 떨어뜨리기만 한 기록은 되감기 전에 풀 수 없다고 알리고 다시 기록을 주 버튼으로 올린다
-      assert.match(
-        await text(page, "race-result"),
-        locale === "ko-KR" ? /이 기록으로는 목표를 이룰 수 없어요/ : /can't solve the stage/
+      // 제자리에 떨어뜨리기만 한 기록은 되감기 전에 풀 수 없다고 알리고 다시 기록을 주 버튼으로 올린다(풀이 Worker)
+      await page.waitForFunction(
+        pattern => new RegExp(pattern).test(document.getElementById("race-result")?.textContent ?? ""),
+        locale === "ko-KR" ? "이 기록으로는 목표를 이룰 수 없어요" : "can't solve the stage",
+        { polling: 25 }
       );
       assert.match(await page.locator('#results [data-action="retry"]').getAttribute("class"), /btn-primary/);
       assert.doesNotMatch(

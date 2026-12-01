@@ -96,6 +96,13 @@ export const EN = {
   "한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요.":
     "You need two lines in one turn. Leave one for the present piece and one for the past piece.",
   "두 플레이 순서": "Order of both passes",
+  "이 기록으로 풀 수 있는지 확인하는 중…": "Checking whether these moves can solve the stage…",
+  "회색 줄 걷어내기": "Clear the gray",
+  "회색 줄 세 개를 두 플레이의 블록 여섯 개로 지워요. 과거 블록이 맡을 빈칸을 남기며 기록하세요.":
+    "Clear three gray rows with six pieces from both passes. Leave gaps for your past pieces as you record.",
+  "세 번째 턴까지 회색 블록을 모두 지우세요.": "Clear every gray block by the third turn.",
+  "회색 블록을 모두 지웠어요!": "Every gray block is gone!",
+  "마지막 과거 블록이 떨어진 뒤 회색 블록이 남았어요.": "Gray blocks remained after the last past piece landed.",
   "시간차 완주!": "Time Shift complete!",
   "공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.":
     "You solved every official stage. Use Share to send your moves to a friend as a challenge.",
