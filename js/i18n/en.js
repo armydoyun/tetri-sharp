@@ -103,6 +103,16 @@ export const EN = {
   "세 번째 턴까지 회색 블록을 모두 지우세요.": "Clear every gray block by the third turn.",
   "회색 블록을 모두 지웠어요!": "Every gray block is gone!",
   "마지막 과거 블록이 떨어진 뒤 회색 블록이 남았어요.": "Gray blocks remained after the last past piece landed.",
+  "골짜기 메우기": "Fill the valley",
+  "골짜기를 두 플레이의 블록 여덟 개로 메워요. 과거 블록이 다시 떨어질 열을 비워 두며 기록하세요.":
+    "Fill the valley with eight pieces from both passes. Keep the columns your past pieces will fall into open as you record.",
+  "네 번째 턴까지 회색 블록을 모두 지우세요.": "Clear every gray block by the fourth turn.",
+  "골짜기를 메워 회색 블록을 모두 지웠어요!": "You filled the valley and cleared every gray block!",
+  "비탈 메우기": "Fill the slope",
+  "높은 비탈 오른쪽을 두 플레이의 블록 열 개로 평평하게 메워요. 과거 블록이 떨어질 열을 끝까지 비워 두며 기록하세요.":
+    "Level the ground beside the tall slope with ten pieces from both passes. Keep the columns your past pieces will fall into open until the end as you record.",
+  "다섯 번째 턴까지 회색 블록을 모두 지우세요.": "Clear every gray block by the fifth turn.",
+  "비탈을 메워 회색 블록을 모두 지웠어요!": "You leveled the slope and cleared every gray block!",
   "시간차 완주!": "Time Shift complete!",
   "공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.":
     "You solved every official stage. Use Share to send your moves to a friend as a challenge.",

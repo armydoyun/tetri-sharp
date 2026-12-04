@@ -6512,7 +6512,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
           assert.equal((await saved()).fingerprint, before.fingerprint);
         }
       }
-      // 공식 다섯 단계를 모두 풀면 마지막 결과는 완주로 알린다
+      // 공식 단계를 모두 풀면 마지막 결과는 완주로 알린다
       assert.equal(
         await text(page, "results-title"),
         index < timeShiftSolutions.length - 1 ? "Solved!" : "Time Shift complete!"
@@ -6532,14 +6532,20 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
     );
     assert.deepEqual(await page.evaluate(auditInPage), []);
     await page.keyboard.press("Escape");
-    assert.equal(await text(page, "time-shift-progress"), "6 / 6");
+    assert.equal(
+      await text(page, "time-shift-progress"),
+      `${timeShiftSolutions.length} / ${timeShiftSolutions.length}`
+    );
 
     await page.click("#open-settings");
     await page.click('#settings .dialog-tabs [data-value="data"]');
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export-backup")]);
     const file = path.join(dir, "time-shift-backup.json");
     await download.saveAs(file);
-    assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).data["time-shift:progress"].length, 6);
+    assert.equal(
+      JSON.parse(fs.readFileSync(file, "utf8")).data["time-shift:progress"].length,
+      timeShiftSolutions.length
+    );
 
     await page.evaluate(() => localStorage.clear());
     await page.reload();
@@ -6551,7 +6557,10 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
       null,
       { polling: 25 }
     );
-    assert.equal(await text(page, "time-shift-progress"), "6 / 6");
+    assert.equal(
+      await text(page, "time-shift-progress"),
+      `${timeShiftSolutions.length} / ${timeShiftSolutions.length}`
+    );
     assert.deepEqual(errors, []);
     assert.deepEqual(blocked, []);
   } finally {

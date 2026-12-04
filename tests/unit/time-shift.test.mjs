@@ -15,7 +15,7 @@ import {
   timeShiftTurns,
   validTimeShiftMoves,
 } from "../../js/modes/time-shift.js";
-import { analyzeTimeShiftStage, recordSolvableRate } from "../../tools/time-shift-analyze.mjs";
+import { analyzeTimeShiftStage, earliestFinish, recordSolvableRate } from "../../tools/time-shift-analyze.mjs";
 
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
 
@@ -360,10 +360,11 @@ test("되감기 전에 기록한 수로 풀 수 있는지 실제 조작으로 �
       return first.state.timeShift.moves;
     };
     assert.equal(timeShiftSolvable(stage, record(timeShiftSolutions[index].record)), true, stage.id);
-    // 풀 수 없는 기록: 2수 단계는 제자리 낙하, 3수 단계는 모두 오른쪽 끝. 2·3수는 확정하고, 6수 단계는 모른다고 한다
+    // 풀 수 없는 기록: 3수 단계는 모두 오른쪽 끝, 나머지는 제자리 낙하. 2·3수와 회색 줄 걷어내기(남은 블록으로 빈칸을
+    // 다 채울 수 없으면 더 찾지 않는다)는 확정하고, 6수 판 비우기는 모른다고 한다
     const turns = timeShiftTurns(stage);
     const unsolvable = record(timeShiftSolutions[index].record.map(() => (turns === 3 ? [4] : [])));
-    assert.equal(timeShiftSolvable(stage, unsolvable, 1000000), turns <= 3 ? false : null, stage.id);
+    assert.equal(timeShiftSolvable(stage, unsolvable, 1000000), turns <= 3 || stage.hopeless ? false : null, stage.id);
   }
 });
 
@@ -372,7 +373,24 @@ test("다리 단계(회색 줄 걷어내기)는 4단계와 6수 단계 사이에
   assert.equal(index, 4);
   const bridge = TIME_SHIFT_STAGES[index];
   assert.equal(timeShiftTurns(bridge), 3);
-  assert.equal(TIME_SHIFT_STAGES[index + 1].id, "time-shift-5");
+  assert.equal(TIME_SHIFT_STAGES[index + 1].id, "time-shift-7");
   // 두 턴까지는 해법이 없다(풀 수 있는 기록 비율은 표본 추정이라 무거워 분석기로 본다: node tools/time-shift-analyze.mjs)
   assert.equal(analyzeTimeShiftStage(bridge, 2).firstTurn, null);
+});
+
+test("공식 단계는 수가 점점 늘고, 4·5수 걷어내기 단계는 마지막 턴 전에는 끝날 수 없다", () => {
+  const turns = TIME_SHIFT_STAGES.map(timeShiftTurns);
+  assert.deepEqual(turns, [2, 2, 2, 2, 3, 4, 5, 6]);
+  for (const stage of TIME_SHIFT_STAGES.filter(stage => [4, 5].includes(timeShiftTurns(stage)))) {
+    const n = timeShiftTurns(stage);
+    assert.ok(stage.hopeless, stage.id);
+    assert.ok(
+      stage.board.every(row => row.includes("#")),
+      stage.id
+    );
+    // 회색 줄은 빈칸을 모두 채워야 지워진다. 빈칸이 앞 턴들의 블록 칸(턴마다 2개 × 4칸)보다 많으면 셈만으로 충분하고,
+    // 아니면 모든 기록·현재 배치를 찾아본다(5수 단계는 수십 초 걸린다)
+    const holes = stage.board.join("").split(".").length - 1;
+    if (holes <= 8 * (n - 1)) assert.equal(earliestFinish(stage, n - 1), null, stage.id);
+  }
 });
