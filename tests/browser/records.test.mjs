@@ -182,6 +182,7 @@ test("통계: 결과 화면에서 열면 이번 판 통계가 보인다", async 
   await startMode(page, "endless");
   for (let i = 0; i < 40; i++) await page.keyboard.press("Space");
   await page.waitForFunction(() => !document.getElementById("results")?.hidden);
+  await page.click("#results-more summary");
   await page.click('[data-action="stats"]');
   assert.equal(await page.locator("#stats").isVisible(), true);
   const body = await page.locator("#stats").textContent();
@@ -204,7 +205,7 @@ test("전체 흐름: Survival 한 판 → 결과·새 기록 → 기록표 리�
   await page.waitForFunction(() => !document.getElementById("results")?.hidden, null, { timeout: 5000 });
   assert.equal(await text(page, "results-title"), "게임 오버");
   assert.equal(await page.locator("#results-badge").evaluate(e => e.classList.contains("is-invisible")), false);
-  assert.match(await page.locator("#results-stats").textContent(), /순위1위/);
+  assert.match(await page.locator("#results-extra").textContent(), /순위1위/);
   await page.keyboard.press("Escape");
 
   // 기록표: 1위 기록과 그 리플레이

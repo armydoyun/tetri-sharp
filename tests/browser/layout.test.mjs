@@ -96,7 +96,7 @@ test("레이아웃 고정: 설정 알림이 생겨도 버튼이 움직이지 않
   await page.waitForFunction(() => !document.getElementById("results")?.hidden);
   const badge = await rects(page, ["#results-badge"]);
   assert.ok(badge["#results-badge"][3] > 0, "새 기록이 아니어도 배지 자리는 있다");
-  assert.match(await page.locator("#results-stats").textContent(), /순위/);
+  assert.match(await page.locator("#results-extra").textContent(), /순위/);
   assert.deepEqual(errors, []);
   await context.close();
 });

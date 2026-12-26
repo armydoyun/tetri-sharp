@@ -1842,9 +1842,10 @@ $("stats").addEventListener("close", () => {
   if (screen !== "results") return;
   const stats = /** @type {HTMLDialogElement} */ ($("stats"));
   if (stats.returnValue === "splits") {
-    const details = /** @type {HTMLDetailsElement} */ ($("results-splits"));
+    const details = /** @type {HTMLDetailsElement} */ ($("results-more"));
     details.open = true;
-    details.querySelector("summary")?.focus();
+    details.querySelector("summary")?.focus({ preventScroll: true });
+    $("results-splits").scrollIntoView({ block: "nearest" });
   } else {
     /** @type {HTMLElement | null} */ (document.querySelector('[data-action="stats"]'))?.focus();
   }
@@ -2025,20 +2026,27 @@ const handlePadMenu = action => {
   if (anyDialogOpen() && !timeShiftDialog.open) return;
   const panel = timeShiftDialog.open ? timeShiftDialog : Object.values(panels).find(p => !p.hidden);
   if (!panel || screen === "play" || screen === "countdown" || screen === "replay") return;
-  const buttons = /** @type {HTMLElement[]} */ ([...panel.querySelectorAll("button, #more-modes-toggle")]).filter(
+  // 결과의 "자세히"도 누를 수 있는 곳이다. 접힌 <details> 안은 상자가 있어도 보이지 않으니 뺀다
+  const buttons = /** @type {HTMLElement[]} */ ([
+    ...panel.querySelectorAll("button, #more-modes-toggle, #results-more > summary"),
+  ]).filter(
     b =>
-      !b.matches(":disabled") && !b.closest("#more-modes:not([open]) #more-mode-list") && b.getClientRects().length > 0
+      !b.matches(":disabled") &&
+      !b.closest("#more-modes:not([open]) #more-mode-list, details:not([open]) > :not(summary)") &&
+      b.getClientRects().length > 0
   );
   if (!buttons.length) return;
   const at = buttons.indexOf(/** @type {any} */ (document.activeElement));
+  // 아직 아무것도 고르지 않았으면 처음 것부터. 결과 화면은 "자세히"를 건너뛰고 주 버튼부터
+  const first = Math.max(
+    0,
+    buttons.findIndex(b => b.closest("#results .actions"))
+  );
   if (action === "select") {
     if (at >= 0) buttons[at].click();
-    else {
-      const next = mode.timeShift && screen === "results" && buttons.find(b => b.dataset.action === "next-puzzle");
-      (next || buttons[0]).focus();
-    }
+    else buttons[first].focus();
   } else {
-    const next = at < 0 ? 0 : (at + (action === "down" ? 1 : -1) + buttons.length) % buttons.length;
+    const next = at < 0 ? first : (at + (action === "down" ? 1 : -1) + buttons.length) % buttons.length;
     buttons[next].focus();
   }
 };

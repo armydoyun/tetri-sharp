@@ -33,10 +33,6 @@ body[data-scene-practice] .race-panel {
   overflow-wrap: anywhere;
 }
 
-#results-practice-scene {
-  margin-bottom: var(--space-2);
-}
-
 @media (max-width: 720px) {
   body[data-scene-practice] {
     --chrome-h: 208px;

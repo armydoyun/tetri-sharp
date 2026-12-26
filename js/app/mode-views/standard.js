@@ -1,11 +1,53 @@
 // 기본 모드(달리기·기록 모드, 연습·원정 포함)의 결과 줄.
 import { RANK_STEPS, rankOf } from "../../modes/ranks.js";
 import { splitDelta } from "../../modes/splits.js";
+import { dailyBase } from "../../modes/daily.js";
 import { formatScore, formatTime } from "../../modes/format.js";
 import { t } from "../../i18n/index.js";
 import { formatSplitComparison, piecesPerSecond } from "./common.js";
 
+/** 먼저 보이는 세 칸을 고르는 묶음. 없는 모드(연습·원정·레슨)는 줄·피스·시간 */
+const FAMILY = {
+  sprint40: "time",
+  dig: "time",
+  ultra: "ultra",
+  marathon: "level",
+  endless: "level",
+  zen: "level",
+  master: "level",
+  survival: "level",
+};
+/** 큰 수치가 기록 기준을 그대로 보이는 칸(무한은 줄, 마스터는 레벨, 생존은 시간) */
+const HEADLINE = { lines: "lines", level: "level", frames: "time" };
+
+/** 최고 기록과의 차이(초): 구간 기록이 있으면 마지막 구간까지, 없으면(Dig 등) 이전 최고 시간과. 비교할 것이 없으면 null */
+const bestDelta = ({ state, splits, resultPbSplits, outcome }) =>
+  splitDelta(splits, resultPbSplits) ??
+  (outcome?.previousBest ? (state.frame - outcome.previousBest.frames) / 60 : null);
+
 export const standardResult = {
+  /** 세 칸: 늘 셋이고 값이 없으면 — */
+  cells(run) {
+    const { mode, state, tooShort, best } = run;
+    const family = FAMILY[mode.daily ? dailyBase(mode.daily).id : mode.id];
+    let keys = ["lines", "pieces", "time"];
+    if (family === "time") keys = [state.over === "clear" ? "delta" : "time", "pieces", "pps"];
+    else if (family === "ultra") keys = ["lines", "pps", "best"];
+    else if (family === "level") {
+      const headline = HEADLINE[mode.record.metric];
+      keys = ["lines", "level", "time"].map(key => (key === headline ? "pieces" : key));
+    }
+    const cell = {
+      time: () => [t("시간"), formatTime(state.frame)],
+      lines: () => [t("줄"), String(state.stats.lines)],
+      pieces: () => [t("피스"), String(state.stats.pieces)],
+      pps: () => [t("초당 피스"), piecesPerSecond(state, tooShort)],
+      level: () => [t("레벨"), String(state.level)],
+      best: () => [t("최고 기록"), best ? mode.formatRecord(best) : "—"],
+      delta: () => [t("최고 기록 대비"), formatSplitComparison(bestDelta(run))],
+    };
+    return keys.map(key => cell[key]());
+  },
   rows({ mode, rules, state, tooShort, best, outcome, splits, resultPbSplits }) {
     const rows = [
       [t("시간"), formatTime(state.frame)],

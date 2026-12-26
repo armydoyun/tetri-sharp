@@ -81,7 +81,7 @@ test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자�
     assert.match(await text(page, "results-metric"), /^40줄 중 \d+줄$/);
     const retry = page.locator('#results [data-action="retry"]');
     const practice = page.locator("#results-free-practice");
-    assert.equal(await retry.evaluate(el => getComputedStyle(el).gridColumn), "1 / -1");
+    assert.ok(await retry.evaluate(el => el.offsetWidth >= el.parentElement.clientWidth), "다시 하기는 한 줄 전체");
     await practice.tap();
     assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
     assert.match(await text(page, "session-title"), /자유 쌓기/);

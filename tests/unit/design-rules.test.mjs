@@ -129,7 +129,7 @@ const HIDDEN_ASSIGNMENTS = {
   "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },
   "js/ui/puzzles.js": { link: 1 },
   "js/ui/results.js": {
-    details: 1,
+    splitsBlock: 1,
     practice: 2,
     '$("results-splits").querySelector("table")': 1,
     nextPuzzle: 1,

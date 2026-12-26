@@ -482,7 +482,7 @@ test("피스 몇 개 만에 막힌 판: PPS는 —, 공유는 끄고 이유를 �
   await page.waitForFunction(() => !document.getElementById("results")?.hidden);
   // 블록 순서는 무작위라 막히기까지 피스 수는 판마다 조금 다르다. 짧은 판 기준(20초 안, 줄 0개)에 드는지만 본다
   assert.equal(await text(page, "hud-lines"), "0", "세워서 떨어뜨리기만 하면 줄을 못 지우고 금방 막힌다");
-  assert.match(await text(page, "results-stats"), /초당 피스—/);
+  assert.match(await text(page, "results-extra"), /초당 피스—/);
   assert.equal(await page.locator('#results [data-action="export"]').isDisabled(), true);
   assert.match(await text(page, "race-result"), /너무 일찍 끝난 판/);
   assert.equal(await page.locator('#results [data-action="retry"]').isDisabled(), false, "다시 하기는 그대로");
