@@ -1,6 +1,7 @@
 // 판 통계 대화상자: 결과 화면의 "통계"에서 연다. 엔진이 센 값(state.tally)을 보여 주기만 한다.
 import { formatScore, formatTime } from "../modes/format.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button } from "./components.js";
 import { t } from "../i18n/index.js";
 import { clearName } from "../rules/scoring/guideline.js";

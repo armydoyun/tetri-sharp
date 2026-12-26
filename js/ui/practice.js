@@ -6,7 +6,8 @@ import { GESTURE_LESSONS } from "../modes/gesture-lessons.js";
 import { INTRO_LESSONS } from "../modes/intro-lessons.js";
 import { DOWNSTACK_LESSONS } from "../modes/downstack.js";
 import { DRILLS } from "../modes/practice.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button, menuRow } from "./components.js";
 import { t } from "../i18n/index.js";
 

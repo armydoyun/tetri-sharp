@@ -22,7 +22,8 @@ import {
   defaultVisual,
   handlingPresetOf,
 } from "../storage/settings.js";
-import { el, fieldRow, fillDialog, focusKey, restoreFocus } from "./dom.js";
+import { el, fieldRow, focusKey, restoreFocus } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button, confirmButton, rangeRow, segmented, slider, tabBar, toggle } from "./components.js";
 import { dropdown } from "./select.js";
 import {

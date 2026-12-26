@@ -3,7 +3,8 @@ import { t } from "../i18n/index.js";
 import { createDailyPuzzleBoard } from "../render/daily-puzzle-board.js";
 import { findTheme, paletteFor } from "../render/themes.js";
 import { button } from "./components.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 
 export const showPuzzleReview = ({ dialog, review, reason, visual, onReplay, onPractice }) => {
   const rows = Math.min(

@@ -1,0 +1,40 @@
+@media (min-width: 1000px) {
+  :is(#mode-list, #more-mode-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mode-list [data-mode="sprint40"] { grid-column: 1 / -1; }
+}
+
+@media (max-width: 680px) {
+  .home { display: flex; flex-direction: column; }
+  .home-main, .home-side { display: contents; }
+  .home-modes, .home .home-block, .home .welcome, .home .help-card { width: 100%; }
+
+  .home-tools-link { display: inline-flex; grid-column: 1 / -1; }
+
+  /* 좁은 세로 화면: 오늘의 퍼즐·퍼즐 두 칸 아래 시간차 한 줄(세 칸이면 이름과 진행 수가 잘린다) */
+  .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  #open-time-shift { grid-column: 1 / -1; }
+
+  @media (orientation: landscape) {
+    .home-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+    #open-time-shift, .home-tools-link { grid-column: auto; }
+  }
+}
+
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .race-panel .race-board { display: none; }
+
+  body:not([data-screen="replay"]) .stage-side:has(#race-panel:not([hidden])) {
+    display: contents;
+  }
+
+  .stage-side:has(#race-panel:not([hidden])) > .hud {
+    grid-area: hud;
+  }
+
+  #race-panel {
+    grid-area: rside;
+    align-self: start;
+  }
+}
+

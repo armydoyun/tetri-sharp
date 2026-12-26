@@ -2,7 +2,8 @@ import { t } from "../i18n/index.js";
 import { TIME_SHIFT_STAGES } from "../modes/time-shift.js";
 import { decodeTimeShiftChallenge } from "../modes/time-shift-share.js";
 import { button, menuRow, textInput } from "./components.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { copyText } from "./clipboard.js";
 
 /** @param {{

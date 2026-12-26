@@ -8,7 +8,7 @@ import { createTouch, touchVisible } from "./input/touch.js";
 import { compilePadmap, createGamepad } from "./input/gamepad.js";
 import { ACTIONS, compileKeymap, keyLabel } from "./input/keymap.js";
 import { RANK_STEPS, isRankedRules, rankLabel, rankOf } from "./modes/ranks.js";
-import { MAX_RULE_SLOTS, createRuleSlots } from "./storage/rule-slots.js";
+import { createRuleSlots } from "./storage/rule-slots.js";
 import { ACHIEVEMENTS, createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
 import { ENDLESS, MODES, RECORD_MODES, SURVIVAL_MILESTONES, findMode as findBaseMode } from "./modes/index.js";
@@ -53,7 +53,6 @@ import { recordKey } from "./storage/records.js";
 import { MODERN, PRESETS, PRESET_LIST } from "./rules/presets.js";
 import { ruleLabel } from "./i18n/rule-label.js";
 import { makeCustomRules, sanitizeRuleBody } from "./rules/sanitize.js";
-import { decodeRules } from "./rules/share.js";
 import { createSfx } from "./audio/sfx.js";
 import { DOWNSTACK_LESSONS } from "./modes/downstack.js";
 import { BUILD_LESSONS } from "./modes/build-lessons.js";
@@ -83,12 +82,12 @@ import { createPuzzleEditor } from "./ui/puzzle-editor.js";
 import { createCustomPuzzles } from "./storage/custom-puzzles.js";
 import { createPuzzleUI } from "./ui/puzzles.js";
 import { TIME_SHIFT_ID, TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode, timeShiftTurns } from "./modes/time-shift.js";
-import { decodeTimeShiftChallenge, encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
+import { encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
 import { createTimeShiftProgress } from "./storage/time-shift-progress.js";
 import { createTimeShiftUI } from "./ui/time-shift.js";
 import { createTimeShiftTrack } from "./ui/time-shift-track.js";
-import { decodePack, packStageMode } from "./modes/puzzle-pack.js";
-import { createPuzzlePacks, MAX_PACKS } from "./storage/puzzle-packs.js";
+import { packStageMode } from "./modes/puzzle-pack.js";
+import { createPuzzlePacks } from "./storage/puzzle-packs.js";
 import { createPuzzlePacksUI } from "./ui/puzzle-packs.js";
 import { createShareUI } from "./ui/share.js";
 import { createVersusUI } from "./ui/versus.js";
@@ -102,7 +101,8 @@ import { createKeyHelp } from "./app/key-help.js";
 import { createSprintGuide } from "./app/sprint-guide.js";
 import { setupBackup } from "./app/backup.js";
 import { downloadJson } from "./app/download.js";
-import { takeLinkHash } from "./app/links.js";
+import { importStartupLink, reloadOnLinkHash } from "./app/link-import.js";
+import { setupBackGuard } from "./app/back-guard.js";
 
 const FRAME_MS = 1000 / 60;
 const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
@@ -760,7 +760,9 @@ const updateHud = () => {
   setText(hud.streak, practice ? `${practice.streak} / ${practice.bestStreak}` : "0 / 0");
   const fin = game?.state.finesse;
   setText(hud.finesse, fin ? `${fin.faults} / ${fin.judged}` : "0 / 0");
-  setText(hud.pps, frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00");
+  // 너무 일찍 끝난 판: 결과 카드처럼 정보 칸도 —(피스 몇 개의 초당 속도는 뜻이 없다)
+  const pps = frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00";
+  setText(hud.pps, screen === "results" && game && isShortGame(game.state) ? "—" : pps);
   const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
   setText(hud.split, formatSplitComparison(delta));
   const ahead = delta === null ? undefined : String(delta < 0);
@@ -807,7 +809,7 @@ const setScreen = next => {
   );
   document.body.classList.toggle("has-lesson-hints", hasHintControls(mode) && next !== "menu");
   document.body.classList.toggle("is-finesse-lesson", Boolean(mode.lesson) && next !== "menu");
-  // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/game.css, 5차 검수 G4)
+  // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
   document.body.classList.toggle("is-ranked", next !== "menu" && playCounts());
   const title = mode.versus ? versusTitle(mode.versus) : mode.name;
   const modeTitle = reviewPractice ? t("마지막 수 연습 · {name}", { name: title }) : title;
@@ -1614,7 +1616,7 @@ const finish = () => {
   if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
   const watchButton = /** @type {HTMLButtonElement} */ ($("results-watch"));
   watchButton.disabled = !lastReplay && !failedPuzzleMove;
-  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/game.css)
+  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/results-modes.css)
   watchButton.hidden = Boolean(mode.timeShift);
   watchButton.querySelector(".btn-label").textContent = failedPuzzleMove ? t("복기") : t("다시 보기");
   watchButton.title = failedPuzzleMove ? t("마지막 수 다시 보기") : "";
@@ -2878,102 +2880,34 @@ const raceReplay = replay => {
   start(m, replay.rules, { replay, best, splits: targetSplits, friend: replay.name || t("이 리플레이") });
 };
 
-/** 리플레이 링크(#replay=…)로 열었으면 검증하고 바로 재생한다. 주소의 해시는 지운다. */
-const importReplayFromLink = async () => {
-  const hash = takeLinkHash("replay");
-  if (!hash) return;
-  const raw = await decodeReplayCode(hash);
-  const replay = raw && sanitizeReplay(raw, findMode);
-  if (!replay) {
-    showLinkError(t("링크의 리플레이를 읽을 수 없었어요."));
-    return;
-  }
-  const check = verifyReplay(replay, findMode);
-  const from = replay.name ? t("{name}의 리플레이", { name: replay.name }) : t("받은 리플레이");
-  replayView.start(
-    replay,
-    "menu",
-    check.ok ? from : t("저장된 결과와 재생 결과가 달라요. 다른 버전의 파일일 수 있어요.")
-  );
-};
-
-/**
- * 결과 링크(#daily=…)로 열었으면 오늘의 도전 창을 그 코드로 연다. 주소의 해시는 지운다.
- * 읽을 수 없는 코드면 다른 링크처럼 바로 알린다 — 예전에는 "받은 결과가 있어요"라고 한 뒤 겨루기를 눌러야 실패를 알았다(5차 검수 F40)
- */
-const importDailyFromLink = async () => {
-  const pasted = takeLinkHash("daily");
-  if (!pasted) return;
-  const raw = await decodeReplayCode(pasted);
-  if (!(raw && sanitizeReplay(raw, findMode))) {
-    showLinkError(t("링크의 결과 코드를 읽을 수 없었어요."));
-    return;
-  }
-  dailyUI.open({
-    pasted,
-    message: t("받은 결과가 있어요. 겨루기를 누르면 같은 블록 순서로 함께 달려요"),
-  });
-};
-
-/** 공유 링크의 규칙을 먼저 보여 주고 확인한 뒤 내 규칙에 저장한다. */
-const importRulesFromLink = async hash => {
-  const body = decodeRules(hash);
-  if (!body) {
-    showLinkError(t("링크의 규칙 코드를 읽을 수 없었어요."));
-    return;
-  }
-  if (!(await previewRuleImport(body))) return;
-  // 지금 규칙을 덮어쓰지 않고 내 규칙에 새 칸으로
-  if (!ruleSlots.add(t("받은 규칙"), body)) {
-    showLinkError(t("내 규칙이 가득 찼어요({n}개). 하나를 지우고 링크를 다시 열어 주세요", { n: MAX_RULE_SLOTS }));
-    return;
-  }
-  customBody = ruleSlots.active().body;
-  ruleChoice = "custom";
-  store.set("lastRules", "custom");
-  showMenuNotice(t("링크로 받은 규칙을 내 규칙에 새로 넣었어요"));
-  renderMenu();
-  renderKeyHelp();
-  $("rule-slot").focus();
-};
-
 document.documentElement.lang = lang;
 translateDom(document.documentElement);
 hydrateIcons();
 applyTouch();
 renderKeyHelp();
 toMenu(true);
-const rulesHash = takeLinkHash("rules");
-if (rulesHash) importRulesFromLink(rulesHash);
-const timeShiftHash = takeLinkHash("time-shift");
-const packHash = takeLinkHash("pack");
-const puzzleHash = takeLinkHash("puzzle");
-if (timeShiftHash) {
-  const challenge = decodeTimeShiftChallenge(timeShiftHash);
-  if (challenge) timeShiftUI.receive(challenge);
-  else showLinkError(t("링크의 시간차 도전을 읽을 수 없었어요."));
-} else if (packHash) {
-  const code = new URLSearchParams(packHash.slice(1)).get("pack");
-  if (!decodePack(code)) showLinkError(t("링크의 퍼즐 팩을 읽을 수 없었어요."));
-  else {
-    const entry = puzzlePacks.add(code);
-    if (entry) puzzlePacksUI.details(entry.code);
-    else
-      showLinkError(
-        puzzlePacks.read().length >= MAX_PACKS
-          ? t("퍼즐 팩은 {n}개까지 저장할 수 있어요.", { n: MAX_PACKS })
-          : t("퍼즐 팩을 저장하지 못했어요.")
-      );
-  }
-} else if (puzzleHash) {
-  // 링크로 받은 퍼즐은 받은 퍼즐 목록에 남긴다(내가 만든 퍼즐이면 남기지 않는다)
-  const code = new URLSearchParams(puzzleHash.slice(1)).get("puzzle");
-  if (code && decodePuzzle(code)) customs.receive(code);
-  playCustomPuzzle(code);
-} else {
-  importDailyFromLink();
-  importReplayFromLink();
-}
+importStartupLink({
+  findMode,
+  showLinkError,
+  previewRuleImport,
+  ruleSlots,
+  onRulesAdded: () => {
+    customBody = ruleSlots.active().body;
+    ruleChoice = "custom";
+    store.set("lastRules", "custom");
+    showMenuNotice(t("링크로 받은 규칙을 내 규칙에 새로 넣었어요"));
+    renderMenu();
+    renderKeyHelp();
+    $("rule-slot").focus();
+  },
+  replayView,
+  dailyUI,
+  timeShiftUI,
+  puzzlePacks,
+  puzzlePacksUI,
+  customs,
+  playCustomPuzzle,
+});
 requestAnimationFrame(loop);
 
 // 설치형 앱(GitHub Pages 배포본): 매니페스트가 걸려 있을 때만 서비스 워커를 등록한다.
@@ -2988,77 +2922,20 @@ if (
   });
 }
 
-// 이미 열려 있는 앱에서 공유 링크(#pack= · #puzzle= · #replay= · #daily= · #rules= · #time-shift=)를 열면 주소의 해시만 바뀌고 페이지는 그대로다.
-// 처음 열 때와 같은 흐름(진행 중인 판 저장·묻기, 받은 퍼즐 남기기 등)을 타도록 다시 불러온다.
-// 진행 중인 판은 이어서 하기로 저장돼 있고, 만들던 퍼즐은 내 퍼즐에 저장돼 있다.
-window.addEventListener("hashchange", () => {
-  if (/[#&](pack|puzzle|replay|daily|rules|time-shift)=/.test(location.hash)) location.reload();
-});
+reloadOnLinkHash();
 
 // ---- 브라우저·휴대폰 뒤로가기 ----
-// 게임 중이거나 대화상자가 열려 있으면 기록에 칸 하나(BACK_KEY)를 넣어 둔다. 뒤로가기는 그 칸을 빼면서
-// 페이지를 떠나는 대신 앱 안에서 한 단계 물러난다: 대화상자 닫기 → 일시정지 → 목록으로 갈지 묻기.
-// 첫 화면에 대화상자 없이 있을 때만 원래대로 페이지를 떠난다.
-const BACK_KEY = "tetriSharpBack";
-/** 앱이 칸을 치우려고 부른 history.back()의 popstate 수(사용자의 뒤로가기와 구분) */
-let ignoredPops = 0;
-/** 열린 순서(마지막이 맨 위) */
-const openDialogs = /** @type {HTMLDialogElement[]} */ ([]);
-const backGuarded = () => history.state?.[BACK_KEY] === true;
-const needsBackGuard = () => screen !== "menu" || document.querySelector("dialog[open]") !== null;
-const syncBackGuard = () => {
-  if (ignoredPops) return;
-  try {
-    if (needsBackGuard() && !backGuarded()) history.pushState({ ...(history.state ?? {}), [BACK_KEY]: true }, "");
-    else if (!needsBackGuard() && backGuarded()) {
-      ignoredPops++;
-      history.back();
-    }
-  } catch {
-    /* 기록을 바꿀 수 없는 환경이면 뒤로가기는 원래대로 페이지를 떠난다 */
-  }
-};
-
-/** 뒤로가기 한 번: Esc와 같은 방향으로 한 단계. 일시정지에서는 판을 잃지 않게 목록으로 갈지 묻는다 */
-const goBackInApp = () => {
-  const top = openDialogs.findLast(dialog => dialog.open) ?? document.querySelector("dialog[open]");
-  if (top) {
-    // requestClose는 Esc처럼 cancel을 거쳐 닫는다(대화상자가 닫기를 막을 수 있다)
-    const dialog = /** @type {any} */ (top);
-    if (typeof dialog.requestClose === "function") dialog.requestClose();
-    else top.close();
-    return;
-  }
-  if (runs.restoring) return;
-  if (sceneView.current) return sceneView.exit();
-  if (screen === "replay") return replayView.stop();
-  if (confirming) return cancelConfirm();
-  if (screen === "play" || screen === "countdown") return pause();
-  if (screen === "paused") return askConfirm("menu");
-  if (screen === "results") return leaveToMenu();
-};
-
-// 화면(body[data-screen])이 바뀌거나 대화상자가 열리고 닫힐 때마다 칸을 맞춘다
-new MutationObserver(records => {
-  for (const { target } of records) {
-    if (!(target instanceof HTMLDialogElement)) continue;
-    const at = openDialogs.indexOf(target);
-    if (at >= 0) openDialogs.splice(at, 1);
-    if (target.open) openDialogs.push(target);
-  }
-  syncBackGuard();
-}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open", "data-screen"] });
-
-window.addEventListener("popstate", () => {
-  if (ignoredPops) {
-    ignoredPops--;
-    syncBackGuard();
-    return;
-  }
-  goBackInApp();
-  syncBackGuard();
+setupBackGuard({
+  screen: () => screen,
+  isRestoring: () => runs.restoring,
+  isConfirming: () => Boolean(confirming),
+  sceneView,
+  replayView,
+  cancelConfirm,
+  pause,
+  askLeave: () => askConfirm("menu"),
+  leaveToMenu,
 });
-syncBackGuard();
 
 // 브라우저 테스트가 "앱이 끝까지 떴는지" 확인하는 표시.
 document.documentElement.dataset.ready = "1";

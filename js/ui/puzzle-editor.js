@@ -51,7 +51,8 @@ import {
   template,
   usedHeight,
 } from "../modes/puzzle-edit.js";
-import { el, fieldRow, fillDialog, focusKey, restoreFocus } from "./dom.js";
+import { el, fieldRow, focusKey, restoreFocus } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { openPuzzleComparison } from "./puzzle-comparison.js";
 import { copyText, revealForCopy } from "./clipboard.js";
 import { splitOption } from "./select.js";

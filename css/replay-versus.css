@@ -1,0 +1,211 @@
+/* CPU 대전 다시보기: 창에 맞춰 두 보드를 나란히 보거나 하나를 골라 본다. */
+#replay-cpu-board,
+.replay-board-captions,
+body[data-battle-replay] .stage-side {
+  display: none;
+}
+
+body[data-battle-replay] {
+  --under-h: min(320px, 40dvh);
+}
+
+body[data-battle-replay] .stage {
+  width: min(1120px, 100%);
+  height: calc(100dvh - var(--chrome-h));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "board" "under";
+  justify-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+body[data-battle-replay] .board {
+  --board-height: calc(100dvh - var(--chrome-h) - var(--under-h) - 54px);
+  margin-inline: auto;
+}
+
+body[data-battle-replay][data-replay-board="cpu"] #board {
+  display: none;
+}
+
+body[data-battle-replay][data-replay-board="cpu"] #replay-cpu-board {
+  display: block;
+}
+
+body[data-battle-replay] .replay-bar {
+  grid-area: under;
+  width: min(100%, 640px);
+  min-height: 0;
+  max-height: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-self: stretch;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body[data-battle-replay] .replay-info {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+
+.replay-battle-view {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-top: var(--border-w) solid var(--border);
+}
+
+.replay-battle-view .btn {
+  --btn-px: var(--space-1);
+  min-width: 0;
+}
+
+.replay-battle-view [aria-pressed="true"] {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.replay-battle-tally {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding-block: var(--space-1);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.replay-battle-tally > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.replay-battle-tally dt,
+.replay-battle-event {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  word-break: keep-all;
+}
+
+.replay-battle-tally dd,
+.replay-battle-event {
+  margin: 0;
+}
+
+.replay-battle-event {
+  padding-top: var(--space-1);
+  color: var(--text);
+}
+
+.replay-annotations {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  body[data-battle-replay] {
+    --chrome-h: 112px;
+  }
+}
+
+@media (min-width: 721px), (min-width: 480px) and (max-height: 520px) {
+  body[data-battle-replay] {
+    --under-h: 0px;
+    --replay-side: clamp(208px, 38cqi, 400px);
+    --board-inline-reserve: calc(var(--replay-side) + var(--space-3) + 2px);
+  }
+
+  body[data-battle-replay] .stage {
+    grid-template-columns: max-content var(--replay-side);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "board under";
+    justify-content: center;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body[data-battle-replay] {
+    --chrome-h: 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  body[data-battle-replay] .board-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: var(--space-1);
+  }
+
+  body[data-battle-replay] .board {
+    --board-width: min(640px, calc((min(1120px, 100cqi) - var(--board-inline-reserve) - var(--space-1)) / 2), max(80px, calc(var(--board-height) * var(--board-ratio))));
+  }
+
+  body[data-battle-replay]:is([data-replay-board="own"], [data-replay-board="cpu"]) :is(#board, #replay-cpu-board) {
+    display: block;
+  }
+
+  body[data-battle-replay] .replay-board-captions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+    font-size: var(--text-s);
+    padding-bottom: var(--space-1);
+  }
+
+  body[data-battle-replay] .replay-battle-view {
+    display: none;
+  }
+}
+
+/* ---- 휴대폰 세로 리플레이: 보드가 썸네일로 쪼그라들지 않게 ----
+   리플레이 조작 높이를 넉넉한 고정값(356px)으로 빼면 작은 휴대폰에서 보드가 폭 100px 안팎으로 줄어 블록을 못 알아본다.
+   조작 줄의 실제 높이(--replay-bar-h, js/main.js가 잰다)만큼만 빼고, 그래도 보드는 화면 높이의 28% 아래로 줄지 않는다.
+   화면이 아주 작으면(iPhone SE 등) 조작 줄 끝이 조금 아래로 밀려 스크롤로 닿는다. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .countdown > span {
+    font-size: var(--text-3xl);
+    padding-inline: var(--space-3);
+  }
+
+  /* 퍼즐 목표나 힌트가 여러 줄이어도 실제 정보 칸 높이만큼 보드에서 뺀다. */
+  body.has-lesson-hints.touch-on:not(.gestures-mode):not([data-screen="replay"]) {
+    --chrome-h: calc(52px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 110px));
+    --under-h: calc(2 * var(--touch-btn) + var(--space-2));
+  }
+
+  body.has-lesson-hints.touch-on:not(.gestures-mode):not([data-screen="replay"]) :is(.stage, .stage-side) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body[data-screen="replay"]:not([data-battle-replay]) {
+    /* 머리(위 여백 포함 68) + 정보 줄(약 40) + 간격들. 실제 보드 위·아래 몫에 맞춘 값 */
+    --chrome-h: 162px;
+    --under-h: var(--replay-bar-h, var(--replay-controls-h));
+  }
+
+  body[data-screen="replay"]:not([data-battle-replay]) .board {
+    --board-height: max(calc(100dvh - var(--chrome-h) - var(--under-h)), 28dvh);
+  }
+
+  body[data-screen="replay"]:not([data-battle-replay]) .replay-bar {
+    gap: var(--space-1);
+  }
+}
+
+.time-shift-overview {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* 스크롤 영역 위쪽에서 코드 입력의 포커스 윤곽선이 잘리지 않게 한다. */
+#time-shift-code-form {
+  padding-block-start: var(--space-1);
+}

@@ -2,6 +2,40 @@
 
 [설계서](REDESIGN_BLUEPRINT.md) §4의 세션마다 적는다.
 
+## R1 정리 (2026-12-26)
+
+기준 커밋: `f3302c2` (#127 병합 + 설계서 커밋). 브랜치 `claude/eager-curie-3indns`.
+
+### 한 일
+
+- 순환 해소: `fillDialog`를 `js/ui/dialog-frame.js`로 옮겼다. `dom.js`는 더는 `components.js`를 import하지 않는다.
+- `tests/unit/module-contracts.test.mjs`: 순환 0, 층을 거스르는 import 9개를 목록으로 고정. 임시 위반(순환·거스르는 동적 import)으로 실패하는 것을 확인했다.
+  설계서의 층에 없는 폴더의 층은 시험 안 주석에 적었다(input·audio·render는 app/ui 층, ai는 modes 층).
+- `js/app/back-guard.js`(`setupBackGuard`), `js/app/link-import.js`(`importStartupLink`, `reloadOnLinkHash`). 판·규칙 상태는 `main.js`에 남고 함수로 넘긴다.
+- CSS: `game.css` → 20개, `components.css` → 17개의 연속 구간 파일. 설계서의 이름 외에 떨어진 구간은 파일을 더 뒀다. `index.html`·견본 HTML 두 개의 링크 순서가 곧 원래 순서다.
+- U08: 너무 일찍 끝난 판의 결과 화면에서 정보 칸의 초당 피스도 `—`. 브라우저 시험 1개 추가(고치기 전 실패 확인).
+
+### 측정
+
+| 항목 | 전 | 후 |
+| --- | --- | --- |
+| `js/main.js` 줄 | 3,064 | 2,941 |
+| 앱 `<style>`(바이트 비교) | 99,127바이트 | 바이트까지 같음 |
+| 견본 `<style>`(테마·퍼즐 목표) | — | 둘 다 바이트까지 같음 |
+| 단위 시험 | 366 | 369 |
+| 브라우저 시험 | 164 | 165/165 (로컬 4코어 183초, 1회) |
+
+CSS 비교는 U08 커밋 전후와 무관하다(U08은 CSS를 바꾸지 않는다).
+
+### 남긴 일
+
+- `main.js`의 다른 부분은 정리하지 않았다(R2 이후).
+- `docs/PLAN.md`와 과거 검수 문서의 `game.css`·`components.css` 언급은 당시 기록이라 그대로 뒀다.
+
+### 미검증
+
+CI, 실기기, Safari·Firefox. `daily-puzzle-preview.html`은 나눈 CSS를 링크하지 않아 바꾸지 않았다.
+
 ## R0 안전망 (2026-12-26)
 
 기준 커밋: `dc66d9d` (제품 코드는 `main` `0bbf995`와 같다). `js/` `css/` `index.html`은 바꾸지 않았다.
@@ -26,7 +60,7 @@
 
 위 측정은 `TZ=Etc/GMT+12`(날짜 12-25)로 돌린 값이다. 날짜를 고정한 뒤에는 TZ를 바꾸지 않고 12-26에 다섯 검사를 통과했다.
 
-CI 시간: PR을 열기 전이라 미측정.
+CI 시간(브라우저 작업, 각 1회): main 5분 50초 → PR #127 4분 14초.
 
 ### 남긴 일 (고치지 않았다)
 

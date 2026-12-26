@@ -1,0 +1,33 @@
+/* 모드별 결과 동작은 기본 버튼 위 한 줄 전체를 쓴다. */
+.results-card :is([data-action="next-puzzle"], [data-action="survival-retry-seed"], #results-practice-scene, #survival-rescue) {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+.results-card:has(#results-free-practice) [data-action="retry"] {
+  grid-column: 1 / -1;
+}
+
+/* 시간차 결과: 주 버튼(다음 단계·되감기, 없으면 재도전)이 한 줄 전체. 남은 버튼이 홀수면 목록으로가 한 줄 전체 →
+   빈 반쪽 칸이 남지 않는다 */
+body.is-time-shift .results-card:has([data-action="next-puzzle"][hidden]) [data-action="retry"],
+body.is-time-shift .results-card:not(:has([data-action="next-puzzle"][hidden])):has(#time-shift-reset) [data-action="menu"],
+body.is-time-shift .results-card:has([data-action="next-puzzle"][hidden]):not(:has(#time-shift-reset)) [data-action="menu"] {
+  grid-column: 1 / -1;
+}
+
+/* 시간차에는 리플레이가 없다 → 늘 꺼진 다시 보기를 빼고(main.js) 통계·공유 두 칸 */
+body.is-time-shift .results-card .actions-row-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 시간차 결과는 보드 위쪽에 붙이고 덜 가린다 → 아래쪽에 쌓은 배치(기록한 수, 남은 칸)를 보면서 고른다 */
+body.is-time-shift #results {
+  justify-content: flex-start;
+  background: var(--scrim-soft);
+}
+
+body.is-time-shift .results-card #time-shift-reset {
+  --btn-px: var(--space-2);
+}
+

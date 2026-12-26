@@ -6,7 +6,8 @@ import { placementKey } from "../modes/puzzle-solver.js";
 import { createDailyPuzzleBoard } from "../render/daily-puzzle-board.js";
 import { findTheme, paletteFor } from "../render/themes.js";
 import { iconButton } from "./components.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 
 /** @typedef {import("../modes/puzzle-solver.js").SolutionMove} Move */
 

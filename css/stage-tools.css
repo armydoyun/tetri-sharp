@@ -1,0 +1,86 @@
+/* ---- 편의 기능 ---- */
+
+/* 화면 읽기 프로그램에만 들리는 글(보이지 않음) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 연습 모드 되돌리기: 연습할 때만 정보 칸 아래에 */
+.downstack-controls {
+  display: none;
+}
+
+body.has-lesson-hints[data-screen="play"] .downstack-controls {
+  display: grid;
+  gap: var(--space-1);
+  container: downstack / inline-size;
+}
+
+/* 정보 칸은 좁아서 두 버튼을 나란히 두면 "첫 수 보기"가 꺾인다. 한 줄에 하나씩, 글자가 바뀌어도 자리는 그대로 */
+.downstack-controls .actions-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+/* 정보 칸이 넓으면(휴대폰 세로) 나란히 둔다. 칸 너비로 정하므로 글자가 바뀌어도 그대로 */
+@container downstack (min-width: 300px) {
+  .downstack-controls .actions-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container downstack (min-width: 264px) {
+  #puzzle-goal-hud:not([hidden]) ~ .downstack-controls .actions-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.downstack-controls .btn {
+  --btn-size: auto;
+  --btn-min: var(--btn-base);
+  min-width: 0;
+}
+
+#downstack-status {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+#downstack-status:empty {
+  display: none;
+}
+
+.undo-piece {
+  display: none;
+  width: 100%;
+}
+
+body:is(.is-practice, .is-trial):not([data-screen="results"]) .undo-piece,
+body.is-trial-failed .undo-piece {
+  display: inline-flex;
+}
+
+/* 제스처 조작: 보드 아래 버튼을 감추고, 보드에서 스크롤·확대가 일어나지 않게 */
+body.gestures-mode .touchpad {
+  display: none;
+}
+
+body.gestures-mode {
+  --under-h: 0px;
+}
+
+.board-wrap.gestures-on {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+

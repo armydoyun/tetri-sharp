@@ -1,5 +1,6 @@
 // 리플레이 공유 창: 링크 복사 · 파일 저장. 받은 사람은 링크를 열면 바로 재생하고 그 기록과 달릴 수 있다.
-import { el, fieldRow, fillDialog } from "./dom.js";
+import { el, fieldRow } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button, textInput } from "./components.js";
 import { t } from "../i18n/index.js";
 import { copyText } from "./clipboard.js";

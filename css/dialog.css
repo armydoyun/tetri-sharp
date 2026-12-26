@@ -1,0 +1,170 @@
+/* ---- 대화상자 ---- */
+.dialog {
+  width: min(600px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: var(--border-w) solid var(--border-strong);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.dialog-wide {
+  width: min(720px, calc(100vw - 24px));
+}
+
+/* 탭이 있는 대화상자는 높이를 고정 → 탭을 바꿔도 창 크기가 그대로(원칙 2) */
+.dialog-tabbed[open] {
+  height: min(640px, calc(100dvh - 32px));
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dialog-tabs {
+  padding: 0 var(--space-5) var(--space-3);
+  /* 고정된 탭과 스크롤되는 몸통의 경계: 내용이 탭 밑으로 들어가는 자리를 선으로 보인다 */
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.dialog-tabbed > .dialog-body {
+  padding-top: var(--space-2);
+}
+
+.dialog-tabs .segmented {
+  display: grid;
+  width: 100%;
+}
+
+/* 탭 이름이 길면(영어 "Display & sound" 등) 두 줄로 꺾는다 — 옆 탭과 겹치지 않게 */
+/* 탭 폭은 글자 길이에 맞춰 나눈 뒤 남는 폭을 고루 더한다(긴 이름이 좁아지지 않게).
+   그래도 모자라면 두 줄로 꺾되, 한국어는 단어 중간에서 꺾지 않는다. */
+.dialog-tabs .segmented {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.dialog-tabs .segmented > button {
+  --seg-size: auto;
+  --seg-min: var(--seg-base);
+  --seg-px: var(--space-2);
+  --seg-py: 2px;
+  flex: 1 1 auto;
+  min-width: min-content;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+@media (max-width: 420px) {
+  .dialog-tabs .segmented > button,
+  .choice > button {
+    --seg-px: var(--space-1);
+    --seg-font: var(--text-s);
+  }
+}
+
+/* 좁은 화면: 탭 다섯 개가 4 + 1로 꺾여 하나만 덩그러니 남지 않게 한 줄에 셋씩(3 + 2).
+   선택지 네 개(조작감 등)는 한 줄에 넣으면 칸이 60px 안팎이라 "느긋하/게"처럼 꺾이므로 2 × 2로 */
+@media (max-width: 420px) {
+  .dialog-tabs .segmented > button {
+    flex-basis: 30%;
+  }
+
+  .choice:has(> button:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
+
+.dialog-body {
+  flex: 1;
+  overflow: auto;
+  /* 아래 여백: 끝까지 내려도 마지막 줄·버튼이 발(구분선)에 붙지 않게 */
+  padding: 0 var(--space-5) var(--space-4);
+  /* 스크롤바가 생기고 없어질 때 내용 폭이 바뀌지 않게 */
+  scrollbar-gutter: stable;
+}
+
+.dialog-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: var(--border-w) solid var(--border);
+  background: var(--surface);
+}
+
+/* 퍼즐 편집기는 버튼이 셋(시험 플레이 · 링크 복사 · 닫기).
+   넓은 창: 한 줄에 [알림 | 시험 | 링크 | 닫기] — 닫기가 둘째 줄 왼쪽으로 떨어지지 않게(5차 검수 U54).
+   그보다 좁으면 알림을 맨 위 한 줄에 두고 [시험 | 링크] 아래 닫기 한 줄 — 알림이 좁은 칸에서 잘리지 않게. */
+@media (min-width: 761px) {
+  .dialog-foot:has(#puzzle-trial) {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .dialog-foot:has(#puzzle-trial) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dialog-foot:has(#puzzle-trial) > .notice-slot,
+  .dialog-foot:has(#puzzle-trial) > #puzzle-editor-close {
+    grid-column: 1 / -1;
+  }
+
+  .dialog-foot:has(#puzzle-trial) > :not(.notice-slot):first-of-type {
+    grid-column: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .dialog-foot:has(#puzzle-trial) {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .dialog-foot:has(#puzzle-trial) > :is(.notice-slot, #puzzle-editor-close) {
+    grid-column: auto;
+  }
+}
+
+/* 좁은 화면: 알림은 버튼 위 한 줄 전체(좁은 칸에서 두 줄을 넘겨 잘리지 않게), 버튼은 그 아래 오른쪽 */
+@media (max-width: 560px) {
+  .dialog-foot {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-inline: var(--space-4);
+  }
+
+  .dialog-foot > .notice-slot {
+    grid-column: 1 / -1;
+  }
+
+  .dialog-foot > :not(.notice-slot):first-of-type {
+    grid-column: 2;
+  }
+}
+

@@ -1,0 +1,21 @@
+/* 터치로 위아래를 쓸 때는 편집판에서 시작해도 본문을 스크롤한다. */
+.puzzle-touch-paint {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .puzzle-touch-paint {
+    display: flex;
+  }
+
+  .puzzle-editor-board:not(.is-touch-painting) {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+@container color-picker (width < 332px) {
+  .color-pieces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+

@@ -1,0 +1,30 @@
+@media (max-height: 500px) {
+  .dialog { max-height: calc(100dvh - 16px); }
+  .dialog-head { padding-block: 4px; }
+  .dialog-tabs { padding-bottom: 4px; }
+  .dialog-foot { padding-block: 4px; }
+  .dialog-head .btn, .dialog-foot .btn { --btn-size: 30px; }
+  .dialog-tabs .segmented > button { --seg-min: 26px; }
+  .dialog-foot > .notice-slot:empty { min-height: 0; }
+}
+
+@media (max-width: 560px) {
+  .dialog-foot > .notice-slot:empty { display: none; }
+}
+
+.key-head { color: var(--text-dim); font-size: var(--text-s); }
+.key-head > :not(:first-child) { text-align: center; }
+#records[open] { height: min(810px, calc(100dvh - 16px)); }
+.puzzle-tile small { text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
+
+@media (max-width: 560px) {
+  .puzzle-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* 세 칸이면 "T-spin Double"이 한 줄로는 타일 가장자리에 닿는다 → 띄어쓰기에서 두 줄 */
+  .puzzle-tile small {
+    white-space: normal;
+  }
+}
+

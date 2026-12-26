@@ -1,7 +1,8 @@
 // 도움말(처음 오신 분 안내): 조작법 · 추천 순서 · 편하게 하는 설정. 머리글 "도움말"과 첫 화면 안내 줄에서 연다.
 // 키 이름은 지금 키 배치에서, 터치 기기면 터치 조작(버튼·제스처) 설명을 보여 준다.
 import { ACTIONS } from "../input/keymap.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button } from "./components.js";
 import { keycap } from "./keycap.js";
 import { t } from "../i18n/index.js";

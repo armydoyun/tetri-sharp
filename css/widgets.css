@@ -1,0 +1,78 @@
+/* 화면 조각 — docs/DESIGN_SYSTEM.md
+   대화상자 틀·설정 줄·기록 표·퍼즐 격자처럼 화면에 붙은 모양. 누르고 고르고 적는 컨트롤의 바탕은 controls.css에 있고,
+   여기서는 컨트롤의 여백·높이·정렬을 덮어쓰지 않는다(--btn-* 같은 변수로만 바꾼다). */
+
+/* ---- 키캡 ---- */
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-1) 2px;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  box-shadow: inset 0 -2px 0 var(--ledge-color);
+  color: var(--text);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.keycap .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.25;
+}
+
+/* ---- 배지 ---- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-s);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* ---- 알림 줄: 항상 자리를 차지하고(최대 2줄) 글이 생겨도 주변이 움직이지 않는다 ---- */
+.notice-slot {
+  margin: 0;
+  min-height: calc(2 * 1.45em);
+  max-height: calc(2 * 1.45em);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-s);
+  color: var(--text-dim);
+}
+
+/* ---- 제목: 작은 블록 표식 + 굵은 글자 ---- */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.section-title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--accent);
+}
+

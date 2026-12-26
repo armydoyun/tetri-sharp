@@ -1,0 +1,229 @@
+/* 장면 연습은 기존 보드와 터치 조작을 쓰고 정보 칸에 두 동작만 둔다. */
+body[data-scene-practice] .race-panel {
+  display: none;
+}
+
+.scene-practice-controls {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 640px);
+  min-width: 0;
+}
+
+.scene-practice-controls p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-practice-actions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.scene-practice-actions .btn,
+#results-practice-scene {
+  --btn-size: auto;
+  --btn-min: var(--control-h-s);
+  --btn-py: var(--space-1);
+  --btn-px: var(--space-2);
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#results-practice-scene {
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  body[data-scene-practice] {
+    --chrome-h: 208px;
+  }
+
+  .scene-practice-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body[data-scene-practice] {
+    --chrome-h: 64px;
+  }
+
+  .scene-practice-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .replay-actions {
+    flex: 1 1 100%;
+  }
+
+  .replay-actions .btn {
+    --btn-px: var(--space-1);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 340px) and (pointer: coarse) {
+  .replay-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .replay-actions [data-replay="race"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* 훈련 구간에서는 줄 진행과 시간을 한 줄에서 읽고, 조작 버튼은 아래에 둔다. */
+.scene-split-progress {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+}
+
+.scene-split-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-s);
+}
+
+.scene-split-progress progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.scene-result-card {
+  width: min(360px, 100%);
+  max-height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.scene-result-content {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  gap: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.scene-result-content p {
+  margin: 0;
+}
+
+.scene-result-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--border);
+  padding-block: var(--space-2);
+}
+
+.scene-result-times > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.scene-result-times dt,
+.scene-result-best {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.scene-result-times dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+#scene-result-delta[data-comparison="faster"] {
+  color: var(--accent);
+}
+
+.scene-result-best:empty {
+  display: none;
+}
+
+.scene-result-actions .btn {
+  --btn-size: auto;
+  --btn-min: 38px;
+  --btn-py: var(--space-1);
+  --btn-px: var(--space-2);
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"]) {
+    --chrome-h: 248px;
+  }
+}
+
+/* 좁은 휴대폰: 게임 중 머리글 제목이 "Sprint / 40L"처럼 단어 중간 폭에서 꺾여 머리글이 커지지 않게 작게.
+   긴 제목(연습 이름 등)은 단어 단위로만 두 줄이 된다. */
+@media (max-width: 390px) {
+  /* 게임 중에는 T 표식만 남겨 제목 자리를 만든다(버튼의 title·aria는 그대로) */
+  body:not([data-screen="menu"]) .logo-btn {
+    gap: 0;
+    font-size: 0;
+  }
+
+  body:not([data-screen="menu"]) .session-title {
+    min-width: 0;
+    font-size: var(--text-s);
+    line-height: 1.2;
+    letter-spacing: normal;
+    word-break: keep-all;
+  }
+}
+
+@media (max-width: 390px) {
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"], .is-versus) .app-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-1);
+  }
+
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"], .is-versus) .session-title {
+    font-size: var(--text-s);
+    line-height: 1.2;
+    letter-spacing: normal;
+    word-break: keep-all;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .board-wrap > .scene-result {
+    position: fixed;
+    z-index: 2;
+    padding: var(--space-2);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"]) {
+    --chrome-h: 64px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 360px) and (pointer: coarse) {
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"]) .scene-practice-actions {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  body:is([data-scene-practice="split"], [data-scene-practice="finesse"], [data-scene-practice="rescue"]) .scene-practice-actions .btn {
+    --btn-min: 44px;
+    --btn-px: var(--space-1);
+    word-break: keep-all;
+  }
+}
+

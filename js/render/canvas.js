@@ -39,7 +39,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
   const labels = compact ? null : document.createElement("canvas");
   const labelCtx = labels?.getContext("2d");
 
-  // 좁은 화면(휴대폰 세로)이면 홀드·넥스트 칸을 줄인다. 휴대폰 가로는 넓은 배치(css/game.css와 같은 조건)
+  // 좁은 화면(휴대폰 세로)이면 홀드·넥스트 칸을 줄인다. 휴대폰 가로는 넓은 배치(css/stage-landscape.css와 같은 조건)
   const narrow = window.matchMedia(
     "(max-width: 720px) and (not ((orientation: landscape) and (max-height: 520px) and (pointer: coarse)))"
   );

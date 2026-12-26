@@ -1,6 +1,7 @@
 // 업적 대화상자: 묶음(플레이 · 모드 · CPU 대전 · 퍼즐)마다 이룬 것은 날짜와 체크, 아직은 흐리게.
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS } from "../storage/achievements.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { icon } from "./icons.js";
 import { t } from "../i18n/index.js";
 

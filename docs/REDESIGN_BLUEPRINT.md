@@ -1,6 +1,6 @@
 # Tetri# 구조·UI 개선 설계서
 
-- 상태: **R0 착수** (2026-12-26). 홈 세 탭(§3.2) 확정. 구현은 하위 세션이 하고, 조율 세션은 설계·지시·검토를 맡는다
+- 상태: **R1 착수** (2026-12-26). R0는 #127로 병합. 홈 세 탭(§3.2) 확정. 구현은 하위 세션이 하고, 조율 세션은 설계·지시·검토를 맡는다
 - 기준: `main` `0bbf995` (PR #126 병합 뒤)
 - 참고: armydoyun/sudoku의 구조 개선(AICO)·화면 개편(UI-01~06) 방식 — 기준선 측정 → 설계 → 작은 PR → 인수인계
 - 기존 규범: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [AGENTS.md](../AGENTS.md). 이 문서는 둘을 대신하지 않는다
@@ -83,7 +83,8 @@ js/ui/
   지금 있는 예외(`storage/settings.js → render/themes.js` 등)는 목록으로 고정해 늘지 않게 한다.
 - **순환:** 대화상자 틀처럼 버튼을 쓰는 조각을 `dom.js`에서 떼어, `dom.js`는 `el`만 갖는다.
 - **CSS:** `game.css` → `shell.css`·`home.css`·`stage.css`·`results.css`·`replay.css`·`versus.css`, `components.css` → `dialog.css`·`settings.css`·`records.css`·`themes.css`.
-  캐스케이드 순서를 지키고, 분리 전후 computed style이 같은지 비교한 뒤에 다음 일을 한다.
+  **순서를 바꾸지 않고 연속 구간으로만 자른다**(기능 구간이 섞여 있으면 `results-compact.css`처럼 파일을 더 둔다).
+  배포본의 압축 CSS가 분리 전과 바이트까지 같아야 한다. `components.css`를 직접 링크하는 견본 HTML도 함께 고친다.
 - **큰 UI 파일:** 설정은 탭별, 편집기는 판·피스 순서·확인·공유별로 나눈다. UI를 바꿀 때 같이 한다.
 - **탐색 지도:** `docs/architecture/FEATURE_MAP.md`(기능 → 시작 파일 → 시험). `AGENTS.md`에는 링크만 둔다.
 
@@ -197,7 +198,7 @@ Tetri#                                        도움말  설정
 | 순서 | 세션 | 내용 | 끝난 기준 | 위험 |
 | --- | --- | --- | --- | --- |
 | 0 | R0 안전망 | 브라우저 시험을 기능별 파일 + 공용 helper로 분리, `hidden` 검사를 `js/` 전체의 현재 대입 목록 고정으로(새 대입이 생기면 실패), `tools/ui-baseline.mjs`(§1.2 재현) | 시험 이름·개수 같음, CI 시간 전후 기록 | 낮음 |
-| 1 | R1 정리 | 순환 해소, 의존 방향 시험, `back-guard`·`link-import` 분리, CSS 분리, U08 수정 | computed style 같음 | 낮음 |
+| 1 | R1 정리 | 순환 해소, 의존 방향 시험, `back-guard`·`link-import` 분리, CSS 분리, U08 수정 | 압축 CSS 바이트 동일 | 낮음 |
 | 2 | R2 결과 구조 | `session.js`, `finish.js`, `result-model.js`, `ui/results.js`, `mode-views/` | 모드별 결과 문구 동일, 새 단위 시험 | **높음** |
 | 3 | U1 결과 화면 | §3.4 | 네 크기 가림·스크롤 0 | 중간 |
 | 4 | R3 홈 구조 | `ui/home.js`, `ui/hud.js` | 화면 동일 | 낮음 |
