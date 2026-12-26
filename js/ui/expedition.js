@@ -1,7 +1,8 @@
 import { EXPEDITION_CHAPTERS, EXPEDITION_STAGES } from "../modes/expedition.js";
 import { t } from "../i18n/index.js";
 import { menuRow } from "./components.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 
 /** @param {{ dialog: HTMLDialogElement, progress: ReturnType<typeof import("../storage/expedition-progress.js").createExpeditionProgress>, onStage: (mode: any) => void }} options */
 export const createExpeditionUI = ({ dialog, progress, onStage }) => ({

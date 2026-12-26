@@ -1,5 +1,6 @@
 // 오늘의 도전 대화상자: 도전하기 · 내 결과 공유(코드·링크) · 받은 코드로 겨루기
-import { el, fieldRow, fillDialog } from "./dom.js";
+import { el, fieldRow } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { button, textInput } from "./components.js";
 import { t } from "../i18n/index.js";
 import { dropdown } from "./select.js";

@@ -1,6 +1,7 @@
 // CPU 대전 난이도 고르기 대화상자. 줄마다 [번호 | 난이도·속도 | 전적 | >]
 import { LEVELS, STYLES, versusStatKey } from "../modes/versus.js";
-import { el, fieldRow, fillDialog } from "./dom.js";
+import { el, fieldRow } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { menuRow, segmented } from "./components.js";
 import { t } from "../i18n/index.js";
 

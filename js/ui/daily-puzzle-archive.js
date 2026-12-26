@@ -3,7 +3,8 @@ import { recentDailyKeys } from "../modes/daily-calendar.js";
 import { dailyPuzzleLevel, dailyPuzzleTitle } from "../modes/daily-puzzle.js";
 import { goalLabel } from "../modes/custom-puzzle-mode.js";
 import { button, dropdown, menuRow } from "./components.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 
 const PAGE_SIZE = 14;
 const ARCHIVE_DAYS = 90;

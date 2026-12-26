@@ -9,7 +9,8 @@ import { findTheme, paletteFor } from "../render/themes.js";
 import { button } from "./components.js";
 import { dropdown } from "./select.js";
 import { createDailyPuzzleArchive } from "./daily-puzzle-archive.js";
-import { el, fillDialog } from "./dom.js";
+import { el } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 
 /**
  * @param {{

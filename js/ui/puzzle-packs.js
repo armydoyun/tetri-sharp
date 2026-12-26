@@ -4,7 +4,8 @@ import { encodePack, MAX_PACK_STAGES, MAX_PACK_TITLE, MIN_PACK_STAGES, packLink 
 import { MAX_PACKS } from "../storage/puzzle-packs.js";
 import { copyText, revealForCopy } from "./clipboard.js";
 import { button, confirmButton, iconButton, menuRow, textInput } from "./components.js";
-import { el, fieldRow, fillDialog } from "./dom.js";
+import { el, fieldRow } from "./dom.js";
+import { fillDialog } from "./dialog-frame.js";
 import { dropdown } from "./select.js";
 import { t } from "../i18n/index.js";
 
