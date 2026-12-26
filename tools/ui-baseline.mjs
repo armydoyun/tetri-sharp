@@ -2,6 +2,7 @@
 //
 //   npm run ui:baseline        빌드하고 잰 표를 markdown으로 출력한다
 //   node tools/ui-baseline.mjs 이미 있는 deploy/index.html을 잰다
+/* global document, window, getComputedStyle -- page.evaluate 안은 브라우저에서 실행된다 */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
