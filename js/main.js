@@ -7,19 +7,18 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createTouch, touchVisible } from "./input/touch.js";
 import { compilePadmap, createGamepad } from "./input/gamepad.js";
 import { compileKeymap } from "./input/keymap.js";
-import { isRankedRules, rankLabel, rankOf } from "./modes/ranks.js";
+import { isRankedRules } from "./modes/ranks.js";
 import { createRuleSlots } from "./storage/rule-slots.js";
-import { ACHIEVEMENTS, createAchievements } from "./storage/achievements.js";
+import { createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
-import { ENDLESS, MODES, RECORD_MODES, SURVIVAL_MILESTONES, findMode as findBaseMode } from "./modes/index.js";
+import { ENDLESS, MODES, RECORD_MODES, findMode as findBaseMode } from "./modes/index.js";
 import { dailyMode, findDaily } from "./modes/daily.js";
-import { dateKey, recentDailyKeys } from "./modes/daily-calendar.js";
+import { recentDailyKeys } from "./modes/daily-calendar.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "./replay/share.js";
 import { createDailyUI } from "./ui/daily.js";
 import { createDailyPuzzleUI } from "./ui/daily-puzzle.js";
 import { dailyPuzzleMode } from "./modes/daily-puzzle.js";
 import { createDailyPuzzleProgress } from "./storage/daily-puzzle.js";
-import { formatScore, formatTime, gravityLabel } from "./modes/format.js";
 import { createStore } from "./storage/store.js";
 import { runFingerprint } from "./storage/suspended-run.js";
 import { loadSettings, sanitizeSettings, saveSettings, toEngineHandling } from "./storage/settings.js";
@@ -27,9 +26,7 @@ import { createRecords } from "./storage/records.js";
 import { createSettingsUI } from "./ui/settings.js";
 import { createRulesUI, noRuleChanges, ruleChanges } from "./ui/rules.js";
 import { createAsk } from "./ui/ask.js";
-import { button, menuRow, segmentButtons } from "./ui/components.js";
-import { el } from "./ui/dom.js";
-import { dropdown } from "./ui/select.js";
+import { button } from "./ui/components.js";
 import { createRecordsUI } from "./ui/records.js";
 import { createStatsUI } from "./ui/stats.js";
 import { createPracticeUI } from "./ui/practice.js";
@@ -37,7 +34,7 @@ import { createExpeditionUI } from "./ui/expedition.js";
 import { EXPEDITION_STAGES } from "./modes/expedition.js";
 import { createExpeditionProgress } from "./storage/expedition-progress.js";
 import { practiceMode } from "./modes/practice.js";
-import { advanceSplits, splitDelta, tookSplitLead } from "./modes/splits.js";
+import { advanceSplits, tookSplitLead } from "./modes/splits.js";
 import { hydrateIcons, icon } from "./ui/icons.js";
 import { keycap } from "./ui/keycap.js";
 import {
@@ -49,7 +46,7 @@ import {
   verifyReplay,
 } from "./replay/replay.js";
 import { recordKey } from "./storage/records.js";
-import { MODERN, PRESETS, PRESET_LIST } from "./rules/presets.js";
+import { MODERN, PRESETS } from "./rules/presets.js";
 import { ruleLabel } from "./i18n/rule-label.js";
 import { makeCustomRules, sanitizeRuleBody } from "./rules/sanitize.js";
 import { createSfx } from "./audio/sfx.js";
@@ -74,8 +71,8 @@ import { createHelpUI } from "./ui/help.js";
 import { PUZZLES, createPuzzleProgress, findPuzzle, puzzleMode } from "./modes/puzzles.js";
 import { describeSteps } from "./modes/puzzle-hint.js";
 import { createSolver, SOLVER_UNAVAILABLE } from "./app/solver.js";
-import { CHECKED_AUTO, CHECKED_TRIED, decodePuzzle, searchOptions } from "./modes/custom-puzzle.js";
-import { customPuzzleMode, ruleSummary } from "./modes/custom-puzzle-mode.js";
+import { decodePuzzle, searchOptions } from "./modes/custom-puzzle.js";
+import { customPuzzleMode } from "./modes/custom-puzzle-mode.js";
 import { sceneToPuzzle } from "./modes/puzzle-edit.js";
 import { createPuzzleEditor } from "./ui/puzzle-editor.js";
 import { createCustomPuzzles } from "./storage/custom-puzzles.js";
@@ -84,7 +81,6 @@ import { TIME_SHIFT_ID, TIME_SHIFT_STAGES, timeShiftDemo, timeShiftMode, timeShi
 import { encodeTimeShiftChallenge } from "./modes/time-shift-share.js";
 import { createTimeShiftProgress } from "./storage/time-shift-progress.js";
 import { createTimeShiftUI } from "./ui/time-shift.js";
-import { createTimeShiftTrack } from "./ui/time-shift-track.js";
 import { packStageMode } from "./modes/puzzle-pack.js";
 import { createPuzzlePacks } from "./storage/puzzle-packs.js";
 import { createPuzzlePacksUI } from "./ui/puzzle-packs.js";
@@ -94,7 +90,6 @@ import { lang, t, translateDom } from "./i18n/index.js";
 import { createFeedback } from "./app/feedback.js";
 import { createPuzzleReview, reconstructPuzzleReview, reviewReason } from "./app/puzzle-review.js";
 import { showPuzzleReview } from "./ui/puzzle-review.js";
-import { createPuzzleGoalHud } from "./app/puzzle-goal-hud.js";
 import { createInputDisplay } from "./app/input-display.js";
 import { createKeyHelp } from "./app/key-help.js";
 import { createSprintGuide } from "./app/sprint-guide.js";
@@ -103,9 +98,10 @@ import { downloadJson } from "./app/download.js";
 import { importStartupLink, reloadOnLinkHash } from "./app/link-import.js";
 import { setupBackGuard } from "./app/back-guard.js";
 import { closeRun, saveResult } from "./app/finish.js";
-import { formatSurvivalGoal, isShortGame, resultModel } from "./app/result-model.js";
-import { formatSplitComparison } from "./app/mode-views/common.js";
+import { isShortGame, resultModel } from "./app/result-model.js";
 import { drawResults } from "./ui/results.js";
+import { RULE_CHOICES, createHome, createMenuNotice } from "./ui/home.js";
+import { createHud, modeObjective, setText, showModeHud } from "./ui/hud.js";
 
 const FRAME_MS = 1000 / 60;
 const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
@@ -125,22 +121,6 @@ const panels = {
   sceneResult: $("scene-result"),
 };
 const countdownEl = $("countdown");
-const hud = {
-  timeLabel: $("hud-time-label"),
-  time: $("hud-time"),
-  survivalGoal: $("hud-survival-goal"),
-  score: $("hud-score"),
-  level: $("hud-level"),
-  linesLabel: $("hud-lines-label"),
-  lines: $("hud-lines"),
-  pieces: $("hud-pieces"),
-  pps: $("hud-pps"),
-  split: $("hud-split"),
-  streak: $("hud-streak"),
-  finesse: $("hud-finesse"),
-  attack: $("hud-attack"),
-};
-
 const store = createStore();
 const records = createRecords(store);
 const practiceProgress = createPracticeProgress(store);
@@ -165,14 +145,10 @@ const applyScheme = () => {
 };
 
 const renderer = createRenderer(canvas, { getVisual: () => settings.visual });
-let splitPulse;
 /** 지금 쓸 효과음 묶음(테마 키): 고정했으면 그 테마의 소리, 아니면 게임 테마의 소리 */
 const soundSetFor = (themeId = settings.visual.theme) => (settings.sound === "theme" ? themeId : settings.sound);
 const sfx = createSfx({ getVolume: () => settings.volume, getSet: () => soundSetFor() });
 const racePanel = $("race-panel");
-const raceProgress = /** @type {HTMLProgressElement} */ ($("race-progress"));
-const raceLabel = $("race-progress-label");
-const raceOwnProgress = /** @type {HTMLProgressElement} */ ($("race-own-progress"));
 const raceBoard = /** @type {HTMLCanvasElement} */ ($("race-board"));
 const raceBoardVisible = window.matchMedia("(width > 720px)");
 const raceRenderer = createRenderer(raceBoard, {
@@ -225,7 +201,6 @@ let mode = findMode(store.get("lastMode", null));
 
 // ---- 규칙 선택 (Modern / Retro / Arcade / Custom) ----
 
-const RULE_CHOICES = [...PRESET_LIST.map(p => p.id), "custom"];
 let ruleChoice = RULE_CHOICES.includes(store.get("lastRules", null)) ? store.get("lastRules", null) : "modern";
 // 내 규칙(이름 붙인 Custom 규칙 여러 개). customBody는 지금 고른 규칙의 내용
 const ruleSlots = createRuleSlots(store);
@@ -340,7 +315,7 @@ const runs = createRunSaver({
     /** 되살린 뒤: 화면 시계를 새로 맞추고 카운트다운부터 */
     restored() {
       if (game.state.over === "rewind") return finish();
-      if (race) updateRaceProgress();
+      if (race) hudView.updateRaceProgress();
       if (sceneView.current?.split) sceneView.updateSplitProgress(game.state);
       renderer.clearEffects();
       acc = 0;
@@ -357,28 +332,7 @@ const runs = createRunSaver({
 
 // ---- 표시 도우미 ----
 
-const menuNotice = $("menu-notice");
-const menuNoticeAfter = menuNotice.nextElementSibling;
-const linkNoticeHost = document.querySelector(".home-main");
-const showMenuNotice = text => {
-  if (menuNotice.hasAttribute("data-link-error")) {
-    menuNotice.removeAttribute("data-link-error");
-    menuNoticeAfter?.before(menuNotice);
-  }
-  menuNotice.textContent = text;
-};
-const showLinkError = text => {
-  linkNoticeHost?.prepend(menuNotice);
-  menuNotice.setAttribute("data-link-error", "");
-  menuNotice.textContent = text;
-  // 이미 열려 있던 페이지에서는 새로고침이 이전 스크롤 위치를 복원할 수 있다.
-  const reveal = () =>
-    requestAnimationFrame(() => {
-      if (menuNotice.hasAttribute("data-link-error")) menuNotice.scrollIntoView({ block: "nearest" });
-    });
-  if (document.readyState === "complete") reveal();
-  else window.addEventListener("pageshow", reveal, { once: true });
-};
+const { showMenuNotice, showLinkError } = createMenuNotice();
 /** 데이터 작업(백업·리플레이 파일) 결과: 설정이 열려 있으면 설정의 알림 칸, 아니면 첫 화면 알림 줄 */
 const notifyData = text => {
   if (settingsUI.isOpen) settingsUI.notify(text);
@@ -430,13 +384,6 @@ const renderKeyHelp = () => {
   hold.disabled = active.hold?.enabled === false;
 };
 
-/** 프리셋 한 줄 설명(첫 화면 규칙 카드) */
-const RULE_DESCRIPTIONS = {
-  modern: t("요즘 표준: SRS 회전, 7-Bag, 홀드·하드 드롭·고스트, 넥스트 5개, T-spin 점수."),
-  retro: t("옛날 가정용 게임 느낌: 벽차기·홀드·하드 드롭·고스트 없음, 닿으면 바로 고정, 조작감 고정."),
-  arcade: t("아케이드 느낌: ARS 회전, 최근 4개를 피하는 생성기, 생성·줄 삭제 지연, 미리 회전(IRS)."),
-};
-
 const rulesTrial = {
   ...ENDLESS,
   id: "rules-trial",
@@ -444,83 +391,6 @@ const rulesTrial = {
   description: t("무한 모드에서 지금 규칙을 시험해요. 기록은 남지 않아요."),
   practice: true,
   noReplay: true,
-};
-
-/** 첫 화면 규칙 카드의 내 규칙 줄(Custom일 때만 보이고, 자리는 늘 차지한다) */
-const renderRuleSlotRow = () => {
-  const row = $("rule-slot-row");
-  const state = ruleSlots.read();
-  const picker = dropdown({
-    id: "rule-slot",
-    label: t("내 규칙"),
-    options: state.slots.map((slot, i) => ({ value: i, label: slot.name })),
-    value: state.active,
-    onChange: i => {
-      ruleSlots.select(i);
-      customBody = ruleSlots.active().body;
-      renderMenu();
-      renderKeyHelp();
-      /** @type {HTMLElement | null} */ ($("rule-slot"))?.focus();
-    },
-  });
-  const share = button({ label: t("공유"), icon: "link", size: "s", id: "rule-slot-share" });
-  share.addEventListener("click", () => rulesUI.open("share"));
-  // Custom이 아니면 같은 자리에 안내 한 줄(비워 두면 휴대폰에서 탭과 아래 블록 사이가 크게 빈다)
-  if (ruleChoice === "custom") row.replaceChildren(picker, share);
-  else
-    row.replaceChildren(
-      el("p", {
-        class: "rule-slot-hint",
-        text: t("맞춤을 고르면 규칙을 직접 바꾸고, 내 규칙을 10개까지 저장해 공유할 수 있어요."),
-      })
-    );
-};
-
-const renderRuleTabs = () => {
-  const tabs = $("rule-tabs");
-  tabs.replaceChildren(
-    ...segmentButtons(
-      RULE_CHOICES.map(id => [id, id === "custom" ? ruleLabel("Custom") : ruleLabel(PRESETS[id].name)]),
-      ruleChoice,
-      id => {
-        ruleChoice = id;
-        store.set("lastRules", id);
-        renderMenu();
-        renderKeyHelp();
-        /** @type {HTMLElement | null} */ (tabs.querySelector(`[data-rules="${id}"]`))?.focus();
-      }
-    ).map(b => {
-      b.dataset.rules = b.dataset.value;
-      return b;
-    })
-  );
-  renderRuleSlotRow();
-  // 편집 버튼은 늘 같은 자리에 있다. Custom이 아닐 때는 비활성(원칙 2) — 이유는 설명 줄에.
-  /** @type {HTMLButtonElement} */ ($("edit-rules")).disabled = ruleChoice !== "custom";
-  const desc = $("rule-desc");
-  desc.removeAttribute("title");
-  if (ruleChoice !== "custom") {
-    desc.textContent = RULE_DESCRIPTIONS[ruleChoice];
-    return;
-  }
-  const changes = ruleChanges(customBody);
-  if (!changes.length) {
-    desc.textContent = noRuleChanges();
-    return;
-  }
-  desc.title = changes.join(" · ");
-  desc.replaceChildren(
-    ...changes
-      .slice(0, 2)
-      .map((change, index) =>
-        el(
-          "span",
-          { class: "rule-desc-line" },
-          el("span", { text: change }),
-          ...(index === 1 && changes.length > 2 ? [el("span", { text: t("외 {n}개", { n: changes.length - 2 }) })] : [])
-        )
-      )
-  );
 };
 
 /** 이 모드·규칙의 최고 기록과 그 리플레이(둘이 같은 판이고, 끝까지 간 판일 때만) */
@@ -540,22 +410,6 @@ const raceTargetFor = (m, ruleSet) => {
   return { replay, best };
 };
 
-const setText = (element, text) => {
-  if (element.textContent !== text) element.textContent = text;
-};
-
-const updateRaceProgress = () => {
-  if (!race || !game) return;
-  const p = mode.race.progress(race.player.game.state);
-  if (raceProgress.max !== p.max) raceProgress.max = p.max;
-  if (raceProgress.value !== p.value) raceProgress.value = p.value;
-  setText(raceLabel, race.player.done ? mode.formatRecord(race.target.best) : p.text);
-  const own = mode.race.progress(game.state);
-  if (raceOwnProgress.max !== own.max) raceOwnProgress.max = own.max;
-  if (raceOwnProgress.value !== own.value) raceOwnProgress.value = own.value;
-  setText($("race-own-label"), own.text);
-};
-
 const startRace = (m, selected = currentRules()) => {
   const target = raceTargetFor(m, selected);
   if (!target) return;
@@ -572,67 +426,36 @@ const startRace = (m, selected = currentRules()) => {
   start(m, selected, { ...target, splits: targetSplits });
 };
 
-const renderMenu = () => {
-  renderRuleTabs();
-  renderPuzzleProgress();
-  renderAchievementProgress();
-  const ruleSet = currentRules();
-  const custom = ruleChoice === "custom";
-  const gravity = gravityLabel(ruleSet.gravity, t);
-  const gravitySetting = ruleSet.gravityMode === "fixed" ? gravity : t("모드별 중력");
-  const active = t("규칙 · {name}", { name: ruleLabel(ruleSet.name) });
-  $("active-rules").textContent = custom ? `${active} · ${gravitySetting}` : active;
-  const modeRow = m => {
-    const best = records.best(m, ruleSet);
-    const rank = rankOf(m, best, ruleSet);
-    const appliedGravity = custom
-      ? m.gravityFor && ruleSet.gravityMode !== "fixed"
-        ? t("모드별 중력")
-        : gravity
-      : null;
-    const row = menuRow({
-      "data-mode": m.id,
-      "aria-description": appliedGravity,
-      title: m.name,
-      desc: m.description,
-      meta: best
-        ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
-        : "",
-      onClick: () => start(m),
-    });
-    if (appliedGravity) row.title = appliedGravity;
-    return row;
-  };
-  const featured = ["sprint40", "endless"];
-  $("mode-list").replaceChildren(...featured.map(id => modeRow(findMode(id))), versusRow());
-  $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
-  $("more-mode-list").replaceChildren(
-    ...MODES.filter(mode => !featured.includes(mode.id)).map(modeRow),
-    menuRow({
-      "data-mode": "expedition",
-      title: t("규칙 원정"),
-      desc: t("홀드·회전·쓰레기 규칙을 익히는 3개 챕터"),
-      meta: t("{n} / {total}단계 완료", {
-        n: Object.keys(expeditionProgress.read()).length,
-        total: EXPEDITION_STAGES.length,
-      }),
-      onClick: () => expeditionUI.open(),
-    }),
-    dailyRow()
-  );
-};
+// ---- 첫 화면(js/ui/home.js) ----
 
-/** 첫 화면 모드 목록 끝의 CPU 대전 줄: 누르면 난이도를 고른다 */
-const versusRow = () => {
-  const wins = Object.values(versusStats()).reduce((sum, s) => sum + (s?.win | 0), 0);
-  return menuRow({
-    "data-mode": "versus",
-    title: t("CPU 대전"),
-    desc: t("CPU와 쓰레기 줄을 주고받기 · 먼저 막히면 패배"),
-    meta: wins ? t("{n}승", { n: wins }) : "",
-    onClick: () => versusUI.open(),
-  });
-};
+const home = createHome({
+  read: () => ({ ruleSet: currentRules(), ruleChoice, customBody }),
+  findMode,
+  records,
+  ruleSlots,
+  versusStats: () => versusStats(),
+  expeditionProgress,
+  timeShiftProgress,
+  puzzleProgress: () => puzzleProgress,
+  achievements: () => achievements,
+  onRuleChoice: id => {
+    ruleChoice = id;
+    store.set("lastRules", id);
+    home.render();
+    renderKeyHelp();
+  },
+  onRuleSlot: index => {
+    ruleSlots.select(index);
+    customBody = ruleSlots.active().body;
+    home.render();
+    renderKeyHelp();
+  },
+  onShareRules: () => rulesUI.open("share"),
+  onStart: m => start(m),
+  onVersus: () => versusUI.open(),
+  onDaily: () => dailyUI.open(),
+  onExpedition: () => expeditionUI.open(),
+});
 
 // ---- 오늘의 도전 ----
 
@@ -640,20 +463,6 @@ const dailyEntry = key => {
   const mode = dailyMode(key);
   const best = records.best(mode, MODERN);
   return { mode, best, replay: best ? replays.forEntry(recordKey(mode, MODERN), best) : null };
-};
-
-/** 첫 화면 모드 목록 끝의 오늘의 도전 줄 */
-const dailyRow = () => {
-  const key = dateKey();
-  const m = dailyMode(key);
-  const best = records.best(m, MODERN);
-  return menuRow({
-    "data-mode": "daily",
-    title: t("오늘의 도전"),
-    desc: `${key} · ${t("{mode} · 모두 같은 블록 순서", { mode: m.baseName })}`,
-    meta: best ? t("최고 기록 {record}", { record: m.formatRecord(best) }) : "",
-    onClick: () => dailyUI.open(),
-  });
 };
 
 /** 받은 코드로 겨루기. 문제가 있으면 알림 문구를 돌려준다 */
@@ -698,97 +507,30 @@ const returnFocus = target => {
 };
 
 $("daily").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(document.querySelector('[data-mode="daily"]'));
+  if (screen === "menu") returnFocus(home.row("daily"));
 });
 const puzzleReview = createPuzzleReview();
 let failedPuzzleMove = null;
 let reviewPractice = false;
-const puzzleGoalHud = createPuzzleGoalHud($("puzzle-goal-hud"));
-const timeShiftTrack = createTimeShiftTrack($("time-shift-track"));
-let lastHud;
-const updateHud = () => {
-  const frame = game?.state.frame ?? 0;
-  if (lastHud?.game === game && lastHud.frame === frame && lastHud.mode === mode && lastHud.screen === screen) return;
-  lastHud = { game, frame, mode, screen };
-  puzzleGoalHud.update(
+// ---- 정보 칸(js/ui/hud.js) ----
+
+const hudView = createHud({
+  read: () => ({
     game,
-    screen === "menu" || screen === "replay" ? null : mode.puzzle,
-    settings.visual.effects === "full"
-  );
-  if (sceneView.current?.split && game) sceneView.updateSplitProgress(game.state);
-  const stats = game?.state.stats ?? { pieces: 0, lines: 0 };
-  const lines = game ? mode.hudLines(game.state) : { label: t("줄"), value: "0" };
-  const time = game ? mode.hudTime(game.state) : { label: t("시간"), frames: 0 };
-  setText(hud.timeLabel, time.label);
-  setText(hud.time, formatTime(time.frames));
-  if (mode.id === "survival") {
-    const next = SURVIVAL_MILESTONES.find(goal => frame < goal);
-    const goal = next ? formatSurvivalGoal(next) : t("달성");
-    setText(hud.survivalGoal, goal);
-  }
-  setText(hud.score, formatScore(game?.state.score ?? 0));
-  setText(hud.level, game ? (mode.hudLevel?.(game.state) ?? String(game.state.level)) : "1");
-  setText(hud.linesLabel, lines.label);
-  setText(hud.lines, lines.value);
-  // 시간차: 순서표·예고가 바뀐 자리에서 바로 잰다. 다음 프레임의 ResizeObserver를 기다리면 그 사이 화면이 넘친다
-  let sideChanged = timeShiftTrack.update(screen === "menu" ? null : mode, game?.state);
-  if (mode.past && screen === "play") {
-    const { preview } = game.state.timeShift;
-    const blocked = game.state.active && !preview;
-    const status = $("time-shift-preview-status");
-    const tone = blocked ? "blocked" : preview?.cleared ? "goal" : "";
-    setText(
-      status,
-      blocked
-        ? t("지금 놓으면 과거 블록이 들어올 자리가 없어요.")
-        : preview?.cleared
-          ? t("지금 놓으면 목표를 달성해요.")
-          : ""
-    );
-    if (status.dataset.tone !== tone) {
-      status.dataset.tone = tone;
-      sideChanged = true;
-    }
-  }
-  if (sideChanged && mode.timeShift && screen !== "menu") measureSideHud();
-  setText(hud.pieces, String(stats.pieces));
-  setText(hud.attack, String(game?.state.garbage?.sent ?? 0));
-  if (versus) {
-    setText($("versus-cpu-sent"), String(versus.cpu.state.garbage.sent));
-    setText($("versus-cpu-incoming"), String(versus.cpu.state.garbage.pending));
-  }
-  const practice = game?.state.practice;
-  setText(hud.streak, practice ? `${practice.streak} / ${practice.bestStreak}` : "0 / 0");
-  const fin = game?.state.finesse;
-  setText(hud.finesse, fin ? `${fin.faults} / ${fin.judged}` : "0 / 0");
-  // 너무 일찍 끝난 판: 결과 카드처럼 정보 칸도 —(피스 몇 개의 초당 속도는 뜻이 없다)
-  const pps = frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00";
-  setText(hud.pps, screen === "results" && game && isShortGame(mode, game.state) ? "—" : pps);
-  const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
-  setText(hud.split, formatSplitComparison(delta));
-  const ahead = delta === null ? undefined : String(delta < 0);
-  if (hud.split.dataset.ahead !== ahead) {
-    if (ahead === undefined) delete hud.split.dataset.ahead;
-    else hud.split.dataset.ahead = ahead;
-  }
-};
+    mode,
+    screen,
+    versus,
+    race,
+    splits,
+    pbSplits,
+    effects: settings.visual.effects === "full",
+    sceneSplit: Boolean(sceneView.current?.split),
+  }),
+  onSceneProgress: state => sceneView.updateSplitProgress(state),
+  shouldMeasure: () => screen === "play" && Boolean(hasHintControls(mode) || mode.timeShift),
+});
 
 // ---- 화면 흐름 ----
-
-const lessonHud = document.querySelector(".stage-side");
-/** 정보 칸 높이를 재서 좁은 세로 화면의 보드 높이 계산(--lesson-hud-h)에 넘긴다 */
-const measureSideHud = () => {
-  if (!lessonHud) return;
-  const height = `${Math.ceil(lessonHud.getBoundingClientRect().height)}px`;
-  if (document.body.style.getPropertyValue("--lesson-hud-h") !== height)
-    document.body.style.setProperty("--lesson-hud-h", height);
-};
-if (lessonHud) {
-  new ResizeObserver(() => {
-    if (screen !== "play" || !(hasHintControls(mode) || mode.timeShift)) return;
-    measureSideHud();
-  }).observe(lessonHud);
-}
 
 const setScreen = next => {
   screen = next;
@@ -814,39 +556,8 @@ const setScreen = next => {
   $("session-title").classList.remove("is-secret");
   $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(mode);
   $("time-shift-preview-status").textContent = "";
-  if (mode.timeShift && next !== "menu") measureSideHud();
+  if (mode.timeShift && next !== "menu") hudView.measureSideHud();
 };
-
-const puzzleInstructions = {
-  pc: "주어진 피스로 판 비우기",
-  quad: "우물을 남기고 채운 뒤 마지막 I로 4줄 지우기",
-  tuck: "소프트 드롭으로 내린 뒤 처마 아래로 밀어 넣어 2줄 지우기",
-  combo: "피스마다 한 줄 이상 지워 콤보 끊지 않기",
-  spin: "틈 근처까지 내린 뒤 돌려 끼워 넣어 2줄 지우기",
-  mini: "T를 마지막에 돌려 넣어 T-spin Mini로 줄 지우기",
-};
-
-function modeObjective(m) {
-  if (m.timeShift) return m.description;
-  if (m.expedition != null) return `${m.description} ${t("추가 목표 · {goal}", { goal: m.bonus })}`;
-  if (m.dailyPuzzle || m.practice) return m.description;
-  if (m.puzzle?.custom) return customPuzzleDetails(m.puzzle.custom);
-  if (!m.puzzle) return "";
-  const instruction = puzzleInstructions[m.puzzle.kind];
-  return instruction ? t(instruction) : t("T 하나로 {kind} 만들기", { kind: m.description });
-}
-
-/** @param {import("./modes/custom-puzzle.js").FullPuzzle} p */
-function customPuzzleDetails(p) {
-  const summary = ruleSummary(p);
-  const checked =
-    p.checked & CHECKED_TRIED
-      ? t("만든 사람이 직접 풀어 봤어요")
-      : p.checked & CHECKED_AUTO
-        ? t("자동 확인으로 풀 수 있는 퍼즐")
-        : "";
-  return [summary, checked, p.desc].filter(Boolean).join(" · ");
-}
 
 /** @param {boolean} [initial] 처음 열 때 @param {boolean} [keepFocus] 포커스는 옮기지 않는다(대화상자를 닫고 다시 그릴 때) */
 const toMenu = (initial = false, keepFocus = false) => {
@@ -860,30 +571,11 @@ const toMenu = (initial = false, keepFocus = false) => {
   document.body.classList.remove("is-versus");
   setScreen("menu");
   countdownEl.hidden = true;
-  renderMenu();
+  home.render();
   runs.renderContinue();
   /** @type {HTMLButtonElement} */ ($("watch-last")).disabled = !replays.last();
   showPanel("menu");
-  // 이어 할 판이 있으면 Enter로 복원하고, 없으면 마지막 모드에 포커스를 둔다.
-  const menuMode = mode.timeShift ? TIME_SHIFT_ID : mode.id;
-  const modeButton = /** @type {HTMLElement | null} */ (panels.menu.querySelector(`[data-mode="${menuMode}"]`));
-  const defaultMode = modeButton?.closest("#more-modes:not([open])")
-    ? $("more-modes-toggle")
-    : (modeButton ?? $("mode-list").querySelector("button"));
-  // 처음 열 때는 포커스만 두고(Enter로 바로 시작) 테두리는 그리지 않는다 — "골라 둔 모드"처럼 보이지 않게.
-  // 게임에서 돌아올 때는 키보드로 오가는 중일 수 있으니 브라우저가 정한 대로 보인다.
-  if (!keepFocus)
-    (runs.button.hidden ? defaultMode : runs.button)?.focus(
-      /** @type {FocusOptions} */ ({ preventScroll: initial, ...(initial ? { focusVisible: false } : {}) })
-    );
-};
-
-const showModeHud = (m, replay = false) => {
-  const items = m.hud ?? ["time", "score", "level", "lines", "pieces", "pps"];
-  for (const cell of document.querySelectorAll(".hud [data-hud]")) {
-    const item = cell.getAttribute("data-hud");
-    cell.classList.toggle("is-off", !items.includes(item) || (replay && (item === "split" || item === "time")));
-  }
+  if (!keepFocus) home.focus(mode.timeShift ? TIME_SHIFT_ID : mode.id, { continueButton: runs.button, initial });
 };
 
 const start = (
@@ -933,7 +625,7 @@ const start = (
     mode: m,
     legacyArsSpin,
   });
-  updateRaceProgress();
+  hudView.updateRaceProgress();
   // 대전: CPU도 같은 시드(같은 블록 순서)로 시작한다. 상대와 함께라야 재현되므로 리플레이는 남기지 않는다.
   if (m.versus) {
     const cpu = createGame({ rules, seed, mode: m, legacyArsSpin });
@@ -978,7 +670,7 @@ const start = (
   showPanel(null);
   fb.clearAction();
   renderer.clearEffects();
-  splitPulse?.cancel();
+  hudView.cancelSplitPulse();
   renderKeyHelp();
   setScreen("countdown");
   window.scrollTo(0, 0);
@@ -1287,7 +979,7 @@ const logoTaps = () => {
   const fresh = achievements.unlock("secret-sharp");
   settings = sanitizeSettings({ ...settings, visual: { ...settings.visual, theme: "sharp" } });
   saveSettings(store, settings);
-  renderAchievementProgress();
+  home.renderAchievementProgress();
   const message = fresh ? t("무언가 열렸어요") : t("샤프");
   // 화면 읽기용 알림 줄(첫 화면 아래)과 함께, 휴대폰에서도 바로 보이게 머리글에서 반응한다:
   // 로고 T가 한 바퀴 돌고 '#'이 강조색으로, 머리글 가운데에 한 줄, 진동(켜 둔 경우)
@@ -1466,7 +1158,7 @@ const settingsUI = createSettingsUI({
   onChange: next => {
     // 저장소가 막혀 있어도 이번 실행 동안은 반영되도록 메모리 값을 먼저 바꾼다.
     settings = sanitizeSettings(next);
-    if (!accentEnabled(settings.visual, "record")) splitPulse?.cancel();
+    if (!accentEnabled(settings.visual, "record")) hudView.cancelSplitPulse();
     sfx.setVolume();
     saveSettings(store, settings);
     bindings = compileKeymap(settings.keymap);
@@ -1548,7 +1240,7 @@ const rulesUI = createRulesUI({
     },
   },
   onClose: () => {
-    renderMenu();
+    home.render();
     renderKeyHelp();
     /** @type {HTMLElement | null} */ ($("edit-rules"))?.focus();
   },
@@ -1720,7 +1412,7 @@ const expeditionUI = createExpeditionUI({
   onStage: stage => start(stage, stage.rules),
 });
 $("expedition").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(document.querySelector('[data-mode="expedition"]'));
+  if (screen === "menu") returnFocus(home.row("expedition"));
 });
 
 const timeShiftDialog = /** @type {HTMLDialogElement} */ ($("time-shift-stages"));
@@ -1736,7 +1428,7 @@ const timeShiftUI = createTimeShiftUI({
 });
 $("open-time-shift").addEventListener("click", () => timeShiftUI.open());
 timeShiftDialog.addEventListener("close", () => {
-  if (screen === "menu") returnFocus(document.querySelector(`[data-mode="${TIME_SHIFT_ID}"]`));
+  if (screen === "menu") returnFocus(home.row(TIME_SHIFT_ID));
   if (screen === "results") returnFocus(panels.results.querySelector('[data-action="export"]:not(:disabled)'));
 });
 
@@ -1813,15 +1505,6 @@ puzzleDialog.addEventListener("close", () => {
   if (!puzzleDialog.open && screen === "results" && mode.trialCode)
     /** @type {HTMLElement | null} */ (panels.results.querySelector('[data-action="export"]'))?.focus();
 });
-/** 첫 화면 "퍼즐" 줄의 진행도 */
-const renderAchievementProgress = () => {
-  const done = achievements.unlocked();
-  $("achievement-progress").textContent = `${ACHIEVEMENTS.filter(a => done[a.id]).length} / ${ACHIEVEMENTS.length}`;
-};
-
-const renderPuzzleProgress = () => {
-  $("puzzle-progress").textContent = `${puzzleProgress.cleared().size} / ${PUZZLES.length}`;
-};
 $("practice").addEventListener("close", () => {
   if (screen === "menu") returnFocus($("open-practice"));
 });
@@ -1834,7 +1517,7 @@ const versusUI = createVersusUI({
   setStyle: style => store.set("versus:style", style),
 });
 $("versus").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(document.querySelector('[data-mode="versus"]'));
+  if (screen === "menu") returnFocus(home.row("versus"));
 });
 
 const statsUI = createStatsUI({ dialog: /** @type {HTMLDialogElement} */ ($("stats")) });
@@ -2434,19 +2117,12 @@ const advanceRun = (held, pressed, restoredStep = null) => {
     const previous = splits;
     splits = advanceSplits(mode.splits, splits, game.state.stats.lines, game.state.frame);
     if (!reconstructing && accentEnabled(settings.visual, "record") && tookSplitLead(previous, splits, pbSplits)) {
-      splitPulse?.cancel();
-      splitPulse = hud.split.parentElement.animate(
-        [
-          { outline: "var(--border-w) solid var(--accent)", outlineOffset: "calc(-1 * var(--border-w))" },
-          { outline: "var(--border-w) solid transparent", outlineOffset: "calc(-1 * var(--border-w))" },
-        ],
-        { id: "split-lead", duration: 420, easing: "ease-out" }
-      );
+      hudView.pulseSplitLead();
     }
   }
   if (race) {
     if (!race.player.done) race.player.step();
-    if (!reconstructing) updateRaceProgress();
+    if (!reconstructing) hudView.updateRaceProgress();
   }
   if (reconstructing) return;
   inputDisplay.show(held, pressed);
@@ -2517,7 +2193,7 @@ const loop = now => {
   if (race && !sceneView.current && screen !== "replay" && raceBoardVisible.matches)
     raceRenderer.draw(race.player.game);
   if (versus && screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(versus.cpu);
-  updateHud();
+  hudView.update();
   inputDisplay.paint();
   requestAnimationFrame(loop);
 };
@@ -2563,7 +2239,7 @@ importStartupLink({
     ruleChoice = "custom";
     store.set("lastRules", "custom");
     showMenuNotice(t("링크로 받은 규칙을 내 규칙에 새로 넣었어요"));
-    renderMenu();
+    home.render();
     renderKeyHelp();
     $("rule-slot").focus();
   },
