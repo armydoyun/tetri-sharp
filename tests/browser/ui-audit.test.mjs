@@ -19,6 +19,9 @@ for (const [locale, width, height] of [
       viewport: { width, height },
       hasTouch: width < 800 || height < 520,
     });
+    // 날짜를 고정한다(타이머는 그대로 흐른다). 순회가 오늘의 퍼즐을 여는데 생성 시간이 날짜마다 달라,
+    // 2026-12-26처럼 대기 5초를 넘는 날에는 검수와 상관없이 실패한다.
+    await context.clock.setFixedTime(new Date("2026-12-25T12:00:00"));
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     const errors = [];
