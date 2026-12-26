@@ -5,6 +5,8 @@ import { formatTime } from "../../modes/format.js";
 import { t } from "../../i18n/index.js";
 
 export const puzzleResult = {
+  /** 세 칸: 쓴 피스 · 줄 · 깬 단계(오늘의 퍼즐은 날짜) */
+  cells: (_run, rows) => rows.slice(1),
   rows({ mode, state, puzzlesCleared }) {
     return [
       [t("시간"), formatTime(state.frame)],

@@ -1,6 +1,27 @@
-/* 결과 카드 */
+/* 결과 카드: 모드·제목·큰 수치 → 세 칸 → 접힌 "자세히" → 주 버튼 → 보조 한 줄.
+   접힌 상태는 안쪽 스크롤 없이 한 번에 보이고, 펼치면 본문만 스크롤해 버튼은 늘 보인다. */
 .results-card {
+  position: relative;
+  width: min(380px, 100%);
+  max-height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: var(--space-4);
   gap: var(--space-2);
+}
+
+/* 본문: 이 안만 스크롤한다. 안쪽 여백은 포커스 윤곽선 자리 */
+.results-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
 }
 
 .results-mode {
@@ -9,18 +30,6 @@
   font-size: var(--text-s);
   font-weight: 800;
   letter-spacing: 0.06em;
-}
-
-/* 결과: 이번 판에 처음 이룬 업적 한 줄(없으면 감춘다) */
-.results-achievements {
-  margin: 0;
-  color: var(--accent);
-  font-size: var(--text-s);
-  font-weight: 800;
-}
-
-.results-achievements:empty {
-  display: none;
 }
 
 .result-heading {
@@ -52,23 +61,49 @@
   display: none;
 }
 
-/* 결과 숫자: 이름 | 값, 줄마다 가는 선 */
+/* "새 기록" 배지는 카드 모서리에 띄워 줄을 차지하지 않는다 */
+.results-card #results-badge {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/* 결과: 이번 판에 처음 이룬 업적 한 줄(없으면 감춘다) */
+.results-achievements {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-s);
+  font-weight: 800;
+}
+
+.results-achievements:empty {
+  display: none;
+}
+
+/* 수치: 이름 | 값 줄(피네스 연습, "자세히") */
 .results-stats {
-  margin: var(--space-1) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
   width: 100%;
+  margin: 0;
   font-size: var(--text-m);
 }
 
+.results-stats:empty {
+  display: none;
+}
+
 .results-stats :is(dt, dd) {
-  padding: 5px 0;
+  padding: 4px 0;
   border-bottom: var(--border-w) solid var(--border);
+  overflow-wrap: anywhere;
 }
 
 .results-stats dt {
   color: var(--text-dim);
   text-align: left;
+  word-break: keep-all;
 }
 
 .results-stats dd {
@@ -78,30 +113,58 @@
   font-weight: 700;
 }
 
-.results-splits {
+/* 세 칸: 늘 가로 셋, 이름 위 · 값 아래. 긴 값은 칸 안에서 줄을 바꾼다 */
+.results-stats.results-cells {
+  grid-template-columns: none;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 0;
+  border-block: var(--border-w) solid var(--border);
+}
+
+.results-cells :is(dt, dd) {
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  text-align: center;
+}
+
+.results-cells dt {
+  align-self: end;
+  padding-top: var(--space-1);
+  font-size: var(--text-s);
+}
+
+.results-cells dd {
+  padding-bottom: var(--space-1);
+  font-size: var(--text-l);
+}
+
+.results-cells :is(dt, dd):nth-child(n + 3) {
+  border-left: var(--border-w) solid var(--border);
+}
+
+body.is-finesse-lesson #results-stats {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+/* 자세히: 나머지 줄, 구간 기록, 통계 */
+.results-more {
   width: 100%;
-  border-block: 1px solid var(--border);
   font-size: var(--text-m);
   text-align: left;
 }
 
-body.is-finesse-lesson .results-stats {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-}
-
-body.is-finesse-lesson .results-stats :is(dt, dd) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.results-splits summary {
-  padding-block: var(--space-2);
+.results-more summary {
+  padding-block: 6px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .results-splits table {
   width: 100%;
+  margin-top: var(--space-2);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -121,19 +184,180 @@ body.is-finesse-lesson .results-stats :is(dt, dd) {
   font-weight: 700;
 }
 
-.results-splits .actions-row .btn {
-  --btn-size: auto;
-  --btn-min: var(--control-h-s);
-  white-space: normal;
-  overflow-wrap: anywhere;
+.results-splits p {
+  margin-block: var(--space-2);
+  color: var(--text-dim);
 }
 
 .results-splits p:empty {
   display: none;
 }
 
-.results-splits p {
-  margin-block: var(--space-2);
-  color: var(--text-dim);
+.results-more .btn {
+  --btn-size: auto;
+  --btn-min: var(--control-h-s);
+  --btn-px: var(--space-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
+.results-stats-open {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/* 버튼: 한 줄에 하나, 보조 셋(시간차는 다시 보기가 없어 둘)만 나란히 */
+.results-card .actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results-card .actions .btn {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.results-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.results-nav .btn {
+  --btn-px: var(--space-1);
+  --btn-gap: 4px;
+}
+
+/* 키 표시가 보이는 넓은 화면: "목록으로 Esc"처럼 긴 칸은 글자만큼 넓힌다 */
+@media (min-width: 721px) {
+  .results-nav {
+    grid-auto-columns: minmax(max-content, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .results-more summary {
+    padding-block: 12px;
+  }
+}
+
+@media (max-height: 760px), (max-width: 720px) {
+  .results-card {
+    padding: var(--space-3);
+    gap: 6px;
+  }
+
+  .results-content {
+    gap: 6px;
+  }
+
+  .results-stats :is(dt, dd) {
+    padding-block: 2px;
+  }
+
+  .results-card .btn:not(.btn-small, .btn-wrap) {
+    --btn-size: auto;
+    --btn-min: 34px;
+  }
+}
+
+@media (max-width: 720px) {
+  .results-card .actions kbd {
+    display: none;
+  }
+
+  .results-nav .btn {
+    --btn-font: var(--text-s);
+  }
+}
+
+@media (max-height: 500px), (max-width: 440px) {
+  #results.panel {
+    padding: var(--space-2);
+  }
+
+  .results-card .actions .btn {
+    --btn-size: auto;
+    --btn-min: 34px;
+    --btn-py: 4px;
+    --btn-px: 4px;
+    --btn-gap: 4px;
+    --btn-font: var(--text-s);
+  }
+
+  /* 좁거나 낮은 화면에서는 배지가 제 줄에 놓인다(새 기록이 아니면 자리도 뺀다) */
+  .results-card #results-badge {
+    position: static;
+  }
+
+  .results-card #results-badge.is-invisible {
+    display: none;
+  }
+}
+
+/* 낮은 가로 화면: 왼쪽에 본문, 오른쪽에 버튼 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .results-card {
+    width: min(720px, 100%);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+
+  .results-card .actions {
+    align-self: end;
+  }
+}
+
+/* 터치 가로 화면에는 키 표시를 뺀다 */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .results-card kbd {
+    display: none;
+  }
+}
+
+/* 시간차 결과는 보드 위쪽에 붙이고 덜 가린다 → 아래쪽에 쌓은 배치(기록한 수, 남은 칸)를 보면서 고른다 */
+body.is-time-shift #results {
+  justify-content: flex-start;
+  background: var(--scrim-soft);
+}
+
+body.is-time-shift :is(.results-card, .results-content) {
+  gap: 6px;
+}
+
+body.is-time-shift .results-card {
+  padding: var(--space-3);
+}
+
+/* 달리기 진행 막대 */
+#race-own-progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+#race-progress::-webkit-progress-value {
+  background: var(--text-dim);
+}
+
+#race-progress::-moz-progress-bar {
+  background: var(--text-dim);
+}
+
+/* 게임 화면이 화면 색을 따를 때: 보드 위 문구도 표면 색에 맞춘다(밝은 표면에서 밝은 글자가 묻히지 않게) */
+body[data-game-surface="scheme"] :is(.action, .countdown) {
+  color: var(--text);
+}
+
+body[data-game-surface="scheme"] :is(.action .action-main, .race-result, .countdown[data-phase="go"] > span) {
+  color: var(--accent);
+}
+
+body[data-game-surface="scheme"] .countdown > span {
+  background: var(--surface);
+}
+
+body[data-game-surface="scheme"] .countdown[data-phase="go"] > span {
+  border-color: var(--accent);
+}

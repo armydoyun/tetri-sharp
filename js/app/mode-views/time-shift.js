@@ -3,6 +3,8 @@ import { TIME_SHIFT_STAGES } from "../../modes/time-shift.js";
 import { t } from "../../i18n/index.js";
 
 export const timeShiftResult = {
+  /** 세 칸: 진행 수 · 줄(현재+과거) · 완료 단계. 현재·과거 내역은 자세히 */
+  cells: ({ state }, rows) => [rows[0], [t("줄"), String(state.stats.lines)], rows[3]],
   rows({ mode, state, timeShiftCleared }) {
     const shift = state.timeShift;
     return [

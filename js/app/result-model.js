@@ -1,4 +1,4 @@
-// 끝난 판 → 결과 화면에 보일 것(제목·수치·문구·결과 줄·구간 기록·버튼). DOM·저장소를 만지지 않는 순수 함수다.
+// 끝난 판 → 결과 화면에 보일 것(제목·수치·문구·세 칸·나머지 줄·구간 기록·버튼). DOM·저장소를 만지지 않는 순수 함수다.
 // 저장은 app/finish.js, 그리기는 ui/results.js. 모드 종류별 결과 줄과 버튼 이름은 app/mode-views/.
 import { SURVIVAL_MILESTONES } from "../modes/index.js";
 import { PUZZLES } from "../modes/puzzles.js";
@@ -129,16 +129,14 @@ const splitsModel = ({ mode, splits, resultPbSplits, hasReplay, tooShort, canRac
           : t("완료한 비교 구간에서 잃은 시간이 없어요."),
     // 첫 구간(10줄)에 닿기 전에 끝났으면 머리줄뿐인 빈 표 대신 안내만 보인다
     tableHidden: rows.length === 0,
+    /** 접힌 "자세히"의 요약: 가장 밀린 구간이 있으면 함께 적는다 */
     summary: slowest
-      ? t("구간 기록 · {from}–{to}줄 {delta}초", {
+      ? t("자세히 · {from}–{to}줄 {delta}초", {
           from: slowest.from,
           to: slowest.to,
           delta: formatDelta(slowest.lost / 60),
         })
-      : rows.length === 0
-        ? // 첫 구간(10줄) 전에 끝났으면 펼쳐도 표가 없다 → 안에 있는 "같은 순서로 재시작"을 이름으로(U44)
-          t("같은 순서로 다시 하기")
-        : t("구간 기록"),
+      : t("자세히"),
     practice,
     raceBestDisabled: !canRaceBest,
   };
@@ -186,10 +184,8 @@ export const resultModel = run => {
       : race
         ? raceResultText(mode, state, race.best, race.friend)
         : "";
-  const shortNote =
-    tooShort && !mode.timeShift && !mode.trialCode && !mode.packStage && mode.expedition == null
-      ? t("너무 일찍 끝난 판이라 공유하지 않고 마지막 판으로 남기지 않아요")
-      : "";
+  // 원래 리플레이가 마지막 판으로 남았을 판에만 알린다(리플레이가 없는 연습 레슨·대전은 길게 해도 남지 않는다)
+  const shortNote = tooShort && hasReplay && !versus ? t("너무 일찍 끝난 판은 리플레이를 남기지 않아요") : "";
   const packNote = !run.packSaved
     ? t("퍼즐 팩을 저장하지 못했어요.")
     : run.pack
@@ -209,10 +205,11 @@ export const resultModel = run => {
         ? t("이 기록으로 풀 수 있는지 확인하는 중…")
         : "";
 
-  const stats = view.rows({
-    ...run,
-    cpuSent: versus?.cpu.state.garbage.sent,
-  });
+  const data = { ...run, cpuSent: versus?.cpu.state.garbage.sent };
+  const rows = view.rows(data);
+  const cells = view.cells?.(data, rows) ?? null;
+  const shown = new Set(cells?.map(([name]) => name));
+  const splits = splitsModel({ ...run, hasReplay });
 
   // 퍼즐: 깼으면 "다음 단계"를 보인다(마지막 단계면 다시 하기만)
   const hasNext = run.hasNextStage || (mode.puzzle?.number && mode.puzzle.number < PUZZLES.length);
@@ -241,11 +238,17 @@ export const resultModel = run => {
       : run.countsAchievements && !isRankedRules(rules)
         ? t("맞춤 규칙 판은 플레이 업적만 쌓여요")
         : "",
-    stats,
-    splits: splitsModel({ ...run, hasReplay }),
+    /** 세 칸인가. 아니면(피네스 연습) stats는 이름 | 값 줄이다 */
+    threeCells: Boolean(cells),
+    /** 접지 않고 보이는 수치 */
+    stats: cells ?? rows,
+    /** "자세히" 안에 보이는 나머지 줄 */
+    moreStats: cells ? rows.filter(([name]) => !shown.has(name)) : [],
+    moreSummary: splits?.summary ?? t("자세히"),
+    splits,
     /** 화면 읽기 알림 */
     announce: view.announce
-      ? view.announce(summary.title, stats)
+      ? view.announce(summary.title, rows)
       : [summary.title, summary.metric, detail, resultNote].filter(Boolean).join(" "),
     // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼(시간차 되감기 전 판정이 "풀 수 없음"이면 바뀐다)
     next: { ...next, primary: true },
@@ -256,7 +259,7 @@ export const resultModel = run => {
     survivalRetrySeed: { visible: survival && hasReplay },
     survivalRescue: { visible: survival && hasReplay && Boolean(state.stats.pieces) },
     watch: {
-      // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/results-modes.css)
+      // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 첫 화면·공유 두 칸(css/results.css)
       visible: !mode.timeShift,
       disabled: !hasReplay && !failedPuzzleMove,
       label: failedPuzzleMove ? t("복기") : t("다시 보기"),

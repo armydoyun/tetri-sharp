@@ -39,16 +39,13 @@
     <link rel="stylesheet" href="./css/stage-hud.css">
     <link rel="stylesheet" href="./css/versus.css">
     <link rel="stylesheet" href="./css/replay-timeline.css">
-    <link rel="stylesheet" href="./css/results-compact.css">
     <link rel="stylesheet" href="./css/versus-layout.css">
     <link rel="stylesheet" href="./css/stage-tools.css">
     <link rel="stylesheet" href="./css/welcome-header.css">
-    <link rel="stylesheet" href="./css/results-modes.css">
     <link rel="stylesheet" href="./css/stage-landscape.css">
     <link rel="stylesheet" href="./css/compact-overrides.css">
     <link rel="stylesheet" href="./css/time-shift.css">
     <link rel="stylesheet" href="./css/home-responsive.css">
-    <link rel="stylesheet" href="./css/results-scroll.css">
     <link rel="stylesheet" href="./css/scene-practice.css">
     <link rel="stylesheet" href="./css/replay-versus.css">
   </head>
@@ -305,33 +302,36 @@
                 <p id="race-result" class="race-result"></p>
                 <!-- 이번 판에 처음 이룬 업적(없으면 자리를 차지하지 않는다) -->
                 <p id="results-achievements" class="results-achievements" role="status"></p>
+                <!-- 먼저 보이는 수치: 늘 세 칸(피네스 연습만 두 줄) -->
                 <dl id="results-stats" class="results-stats"></dl>
-                <details id="results-splits" class="results-splits">
-                  <summary>구간 기록</summary>
-                  <table>
-                    <thead><tr><th scope="col">구간</th><th scope="col">구간 시간</th><th scope="col">최고 기록 대비</th></tr></thead>
-                    <tbody id="results-split-rows"></tbody>
-                  </table>
-                  <p id="results-split-note" role="status"></p>
-                  <div class="actions-row">
-                    <button type="button" class="btn btn-small" data-action="retry-seed"><span class="btn-label">같은 순서로 다시</span></button>
-                    <button type="button" class="btn btn-small" id="results-race-best" data-action="race-best" disabled><span class="btn-label">최고 기록과 달리기</span></button>
+                <details id="results-more" class="results-more">
+                  <summary>자세히</summary>
+                  <dl id="results-extra" class="results-stats"></dl>
+                  <div id="results-splits" class="results-splits">
+                    <table>
+                      <thead><tr><th scope="col">구간</th><th scope="col">구간 시간</th><th scope="col">최고 기록 대비</th></tr></thead>
+                      <tbody id="results-split-rows"></tbody>
+                    </table>
+                    <p id="results-split-note" role="status"></p>
+                    <div class="actions-row">
+                      <button type="button" class="btn btn-small" data-action="retry-seed"><span class="btn-label">같은 순서로 다시</span></button>
+                      <button type="button" class="btn btn-small" id="results-race-best" data-action="race-best" disabled><span class="btn-label">최고 기록과 달리기</span></button>
+                    </div>
                   </div>
+                  <button type="button" class="btn btn-small results-stats-open" data-action="stats"><span data-icon="chart"></span><span class="btn-label">통계</span></button>
                 </details>
               </div>
+              <!-- 주 버튼 한 줄(다음 단계, 없으면 다시 하기) → 모드별 재도전·연습 → 보조 한 줄 -->
               <div class="actions">
-                <div class="actions-row">
-                  <button type="button" class="btn btn-primary" data-action="retry"><span data-icon="restart"></span><span class="btn-label">다시 하기</span><kbd data-key="RESTART"></kbd></button>
-                  <button type="button" class="btn" id="survival-rescue" hidden><span class="btn-label">막히기 전 다시 해보기</span></button>
-                  <button type="button" class="btn" id="survival-retry-seed" data-action="survival-retry-seed" hidden><span data-icon="restart"></span><span class="btn-label">같은 조건으로 재도전</span></button>
-                  <button type="button" class="btn btn-small" id="results-practice-scene" hidden><span class="btn-label">밀린 구간 연습</span></button>
-                  <button type="button" class="btn btn-primary" data-action="next-puzzle" hidden><span data-icon="chevron-right"></span><span class="btn-label">다음 단계</span><kbd data-key="NEXT"></kbd></button>
+                <button type="button" class="btn btn-primary" data-action="next-puzzle" hidden><span data-icon="chevron-right"></span><span class="btn-label">다음 단계</span><kbd data-key="NEXT"></kbd></button>
+                <button type="button" class="btn btn-primary" data-action="retry"><span data-icon="restart"></span><span class="btn-label">다시 하기</span><kbd data-key="RESTART"></kbd></button>
+                <button type="button" class="btn btn-small" id="results-practice-scene" hidden><span class="btn-label">밀린 구간 연습</span></button>
+                <button type="button" class="btn" id="survival-rescue" hidden><span class="btn-label">막히기 전 다시 해보기</span></button>
+                <button type="button" class="btn" id="survival-retry-seed" data-action="survival-retry-seed" hidden><span data-icon="restart"></span><span class="btn-label">같은 조건으로 재도전</span></button>
+                <div class="results-nav">
                   <button type="button" class="btn" data-action="menu"><span data-icon="menu"></span><span class="btn-label">첫 화면</span><kbd><kbd class="keycap">Esc</kbd></kbd></button>
-                </div>
-                <div class="actions-row actions-row-3">
-                  <button type="button" class="btn btn-small" data-action="stats"><span data-icon="chart"></span><span class="btn-label">통계</span></button>
-                  <button type="button" class="btn btn-small" id="results-watch" data-action="watch"><span data-icon="play"></span><span class="btn-label">다시 보기</span></button>
-                  <button type="button" class="btn btn-small" data-action="export" aria-label="리플레이 공유" title="리플레이 공유(링크·파일)"><span data-icon="link"></span><span class="btn-label">공유</span></button>
+                  <button type="button" class="btn" id="results-watch" data-action="watch"><span data-icon="play"></span><span class="btn-label">다시 보기</span></button>
+                  <button type="button" class="btn" data-action="export" aria-label="리플레이 공유" title="리플레이 공유(링크·파일)"><span data-icon="link"></span><span class="btn-label">공유</span></button>
                 </div>
               </div>
             </div>

@@ -227,7 +227,7 @@ const scenarios = async (page, quick) => {
       .catch(() => {});
     await check(`게임 ${m} 결과`);
     if (m === "sprint40") {
-      await page.click("#results-splits summary");
+      await page.click("#results-more summary");
       await check(`게임 ${m} 결과 구간 펼침`);
       await page.click('[data-action="stats"]');
       await check("통계");

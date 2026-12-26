@@ -13,11 +13,12 @@ const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
  * }} ResultActions  onSegment이 없으면(리플레이 없음) 구간 이름은 글자로만 보인다
  */
 
-/** 구간 기록·추천 연습. splits가 null인 모드에서는 접어 두고 숨긴다. @param {ResultActions} actions */
+const statItems = stats => stats.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
+
+/** 구간 기록·추천 연습. splits가 null인 모드에서는 구간 기록 묶음을 숨긴다. @param {ResultActions} actions */
 const renderSplits = (splits, actions) => {
-  const details = /** @type {HTMLDetailsElement} */ ($("results-splits"));
-  details.hidden = !splits;
-  details.open = false;
+  const splitsBlock = $("results-splits");
+  splitsBlock.hidden = !splits;
   const practice = $("results-practice-scene");
   practice.hidden = true;
   practice.onclick = null;
@@ -46,7 +47,6 @@ const renderSplits = (splits, actions) => {
     practice.querySelector(".btn-label").textContent = splits.practice.label;
     practice.onclick = () => actions.onPractice(splits.practice);
   }
-  details.querySelector("summary").textContent = splits.summary;
 };
 
 /** 다음 단계·다시 하기와 모드에 따라 더하는 버튼 @param {ResultActions} actions */
@@ -58,7 +58,7 @@ const renderButtons = (panel, model, actions) => {
   if (model.timeShiftReset) {
     const { label, stage } = model.timeShiftReset;
     panel
-      .querySelector('[data-action="menu"]')
+      .querySelector(".results-nav")
       .before(
         button({ id: "time-shift-reset", label, icon: "restart", onClick: () => actions.onTimeShiftReset(stage) })
       );
@@ -104,8 +104,13 @@ export const drawResults = (model, actions) => {
   $("results-main").textContent = model.detail;
   $("results-badge").classList.toggle("is-invisible", !model.newBest);
   $("race-result").textContent = model.note;
-  $("results-stats").replaceChildren(
-    ...model.stats.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])
-  );
+  const stats = $("results-stats");
+  stats.classList.toggle("results-cells", model.threeCells);
+  stats.replaceChildren(...statItems(model.stats));
+  const more = /** @type {HTMLDetailsElement} */ ($("results-more"));
+  more.open = false;
+  more.querySelector("summary").textContent = model.moreSummary;
+  $("results-extra").replaceChildren(...statItems(model.moreStats));
   renderSplits(model.splits, actions);
+  panel.querySelector(".results-content").scrollTop = 0;
 };

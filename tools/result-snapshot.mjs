@@ -438,6 +438,9 @@ const click = async (page, selector) => {
   await page.waitForTimeout(30);
 };
 
+/** 구간 기록이 든 접힌 곳의 요약. 앞은 지금, 뒤는 결과 카드 개편(U1) 전 코드: 같은 도구를 전후에 쓴다 */
+const SPLITS_SUMMARY = "#results-more > summary, #results-splits > summary";
+
 const enabled = (page, selector) =>
   page.evaluate(sel => {
     const el = /** @type {any} */ (document.querySelector(sel));
@@ -460,8 +463,8 @@ const probe = async (page, snap) => {
     await page.keyboard.press("Escape");
     await advance(page, 2);
   }
-  if (await enabled(page, "#results-splits summary")) {
-    await click(page, "#results-splits summary");
+  if (await enabled(page, SPLITS_SUMMARY)) {
+    await click(page, SPLITS_SUMMARY);
     if (await enabled(page, "#results-split-rows button")) {
       await click(page, "#results-split-rows button >> nth=-1");
       await snap("구간 다시 보기");
@@ -700,7 +703,7 @@ const CASES = {
   "sprint40-clear-outside-top10": fromRun(() => sprintClear(), { storage: fasterList }),
   "sprint40-clear-race-buttons": fromRun(() => sprintClear(), {
     after: async (page, snap) => {
-      await click(page, "#results-splits summary");
+      await click(page, SPLITS_SUMMARY);
       await click(page, "#results-race-best");
       await screenIs(page, "play");
       await spamToEnd(page);
@@ -709,7 +712,7 @@ const CASES = {
   }),
   "sprint40-clear-retry-seed": fromRun(() => sprintClear(), {
     after: async (page, snap) => {
-      await click(page, "#results-splits summary");
+      await click(page, SPLITS_SUMMARY);
       await click(page, '#results-splits [data-action="retry-seed"]');
       await screenIs(page, "play");
       await spamToEnd(page);

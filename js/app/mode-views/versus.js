@@ -4,6 +4,8 @@ import { t } from "../../i18n/index.js";
 import { piecesPerSecond } from "./common.js";
 
 export const versusResult = {
+  /** 세 칸: 보낸 줄 · 막은 쓰레기 · 전적 */
+  cells: (_run, rows) => [rows[4], rows[5], rows[8]],
   rows({ state, tooShort, cpuSent, versusRecord: s }) {
     const g = state.garbage;
     return [
