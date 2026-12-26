@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
+    "ui:baseline": "npm run build && node tools/ui-baseline.mjs",
     "build:pages": "node tools/build.mjs --pages",
     "build:theme-preview": "node tools/build-theme-preview.mjs",
     "build:puzzle-goal-preview": "node tools/build-theme-preview.mjs --puzzle-goals",
