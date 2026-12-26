@@ -1,0 +1,161 @@
+/* 배치 — docs/DESIGN_SYSTEM.md "배치", docs/UX_AUDIT.md
+   화면 두 개: 첫 화면(.home)과 게임 화면(.stage). body[data-screen]으로 하나만 보인다.
+   게임 화면은 [보드 | 정보 칸](+ 보드 아래 터치·리플레이 조작) 고정 격자라 값이 길어져도 보드가 움직이지 않는다. */
+
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  /* 열을 화면 폭에 묶는다: 자동 폭이면 안쪽에서 가장 긴 줄의 최소 폭만큼 화면 밖으로 넓어진다(영어 320px에서 334px) */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.app-header {
+  width: min(1120px, 100%);
+  height: 52px;
+  border-bottom: 2px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.header-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.header-actions .btn {
+  --btn-px: var(--space-2);
+}
+
+.session-title {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-m);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+body:not([data-screen="play"], [data-screen="countdown"]) #pause-game {
+  display: none;
+}
+
+/* 워드마크: T 블록 표식 + 굵은 글자 */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.logo-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 0 -6px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.logo-btn:hover {
+  background: var(--surface-2);
+}
+
+.logo-btn:active .logo-mark {
+  transform: translateY(1px);
+}
+
+/* 로고에서 무언가를 찾았을 때: T가 한 바퀴, '#'이 강조색(3초) */
+.logo-sharp {
+  transition: color var(--dur) var(--ease);
+}
+
+.logo-btn.is-found .logo-sharp {
+  color: var(--accent);
+}
+
+.logo-btn.is-found .logo-mark {
+  animation: logo-found 700ms var(--ease);
+}
+
+.session-title.is-secret {
+  color: var(--accent);
+  animation: secret-in 260ms var(--ease);
+}
+
+@keyframes logo-found {
+  60% {
+    transform: rotate(360deg) scale(1.25);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes secret-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 좁은 휴대폰: 두 줄이 되어도 머리글 높이가 커지지 않게(아래 내용이 밀리지 않게) */
+@media (max-width: 390px) {
+  .session-title.is-secret {
+    font-size: var(--text-s);
+    line-height: 1.15;
+    letter-spacing: normal;
+    word-break: keep-all;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-btn.is-found .logo-mark,
+  .session-title.is-secret {
+    animation: none;
+  }
+}
+
+.confirm-desc {
+  margin: 0 0 var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-m);
+}
+
+/* 확인 카드: 두 버튼을 세로로(긴 이름·단축키가 들어가게). "계속하기"가 위 — 기본 포커스 */
+.confirm-card .actions-row {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.logo-mark {
+  width: 21px;
+  height: 14px;
+  background: var(--accent);
+  mask: url("../assets/brand/t-mark.svg") center / 28px 28px no-repeat;
+}
+
+/* 화면 전환: 첫 화면에서는 게임 화면을 통째로 숨긴다 */
+body[data-screen="menu"] .stage {
+  display: none;
+}
+

@@ -1,0 +1,265 @@
+/* ---- 설정 줄: [이름·설명 | 조작] — 설명 줄은 항상 한 줄 자리를 차지한다 ---- */
+.field-section {
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+.field-section h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.field-help {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+/* 조작 칸은 고정 폭(최대 300px) → 넓은 화면에서도 슬라이더·값이 붙어 있다 */
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(300px, 55%);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 60px;
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-w) solid var(--border);
+  transition: opacity var(--dur) var(--ease);
+}
+
+.field-section > .field-row:last-child {
+  border-bottom: 0;
+}
+
+/* 좁은 화면: 이름·설명 위, 조작 아래 */
+@media (max-width: 560px) {
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 설정 줄의 버튼 하나(데이터 탭 저장·불러오기 등)는 칸 폭으로 늘이지 않고 글자 폭으로(다른 작은 버튼과 같게, U37) */
+.field-row > .btn {
+  justify-self: start;
+}
+
+.field-row.is-disabled {
+  opacity: 0.4;
+}
+
+.field-label {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--text-l);
+}
+
+.field-label strong {
+  font-weight: 700;
+}
+
+/* 설명은 줄바꿈한다(잘리지 않게). 빈 설명도 한 줄 자리를 지킨다 */
+.field-label small {
+  min-height: 1.45em;
+  line-height: 1.45;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+/* 상태별 설명을 같은 칸에 겹쳐 두고, 현재 문구만 읽을 수 있게 한다. */
+.field-hint-stack {
+  display: grid;
+  min-width: 0;
+}
+
+.field-hint-stack > small {
+  grid-area: 1 / 1;
+}
+
+/* 카드형 선택은 한 줄을 다 쓴다 */
+.field-row.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.spin-settings {
+  padding-block: var(--space-2);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.spin-settings > summary {
+  padding-block: var(--space-2);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.spin-settings-pieces {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.spin-settings-piece {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.spin-settings > .field-help {
+  margin-block: var(--space-2);
+}
+
+@media (max-width: 560px) {
+  .spin-settings-pieces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 키 배치 칸 */
+.key-row {
+  grid-template-columns: minmax(0, 1fr) repeat(2, min(140px, 27%));
+  min-height: 48px;
+}
+
+@media (max-width: 560px) {
+  .key-row {
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 0.7fr));
+  }
+}
+
+/* 규칙 편집: 프리셋에서 시작 줄 */
+.rule-tabs-head {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* 편집기 머리: 내 규칙(번호 · 이름 · 새 규칙 · 지우기) */
+.rule-slot-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.rule-slot-row > .field-help {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.rule-slot-actions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--space-2);
+}
+
+/* 좁은 화면에서는 이름의 폭을 확보하고 동작 세 개를 아래에 둔다. */
+@media (max-width: 560px) {
+  .rule-slot-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .rule-slot-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    gap: var(--space-1);
+  }
+
+  .rule-slot-actions > .btn {
+    --btn-px: var(--space-1);
+    --btn-font: var(--text-s);
+  }
+}
+
+#rules-editor > .dialog-foot {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+
+.rule-share-summary {
+  padding-block: var(--space-2);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.rule-change-list {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-2);
+  padding-inline-start: var(--space-5);
+}
+
+@media (max-width: 560px) {
+  #rules-editor > .dialog-head,
+  #rules-editor > .dialog-foot {
+    padding-block: var(--space-2);
+  }
+
+  #rules-editor > .dialog-tabs {
+    padding-bottom: var(--space-2);
+  }
+
+  #rules-editor > :is(.dialog-tabs, .dialog-body) {
+    padding-inline: var(--space-4);
+  }
+
+  #rules-editor > .dialog-foot {
+    grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+  }
+
+  #rules-editor > .dialog-foot > .btn,
+  .rule-presets > .btn {
+    --btn-px: var(--space-1);
+    --btn-gap: var(--space-1);
+  }
+
+  #rules-editor > .dialog-foot > #rule-trial {
+    grid-column: 1;
+  }
+}
+
+.rule-presets {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rule-presets .field-help {
+  margin: 0 var(--space-1) 0 0;
+}
+
+@media (max-width: 560px) {
+  .rule-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rule-presets .field-help {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 휴대폰: 내 규칙·프리셋 줄이 몸통 맨 위에서 함께 스크롤된다. 아래 설정과 구분선으로 나눈다 */
+.rule-tabs-head.is-in-body {
+  padding: var(--space-3) 0;
+  margin-bottom: var(--space-2);
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+/* 탭 줄은 설정 탭과 같은 규칙(넘치면 꺾이고, 좁으면 3 + 2)을 따른다 */
+.rule-tabs-head .segmented {
+  width: 100%;
+}
+
+/* 한 줄 입력 + 버튼 */
+.inline-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inline-control > .btn:only-child {
+  justify-self: start;
+}
+

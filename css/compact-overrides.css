@@ -1,0 +1,132 @@
+/* 좁거나 낮은 화면: 일시정지·확인·결과 카드를 작은 보드에 가두지 않고 화면 전체를 덮는다.
+   마우스든 터치든 같다(터치 휴대폰에서 카드가 보드 밖으로 잘려 버튼을 못 누르던 문제). */
+@media (max-width: 600px), (max-height: 500px) {
+  .board-wrap:has(> .panel:not([hidden])) {
+    overflow: visible;
+  }
+
+  .board-wrap > .panel {
+    position: fixed;
+    z-index: 2;
+    padding: var(--space-2);
+  }
+
+}
+
+@media (max-width: 420px) {
+  .results-stats {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body.is-versus .hud dt,
+  .versus-stats dt {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-height: 600px) {
+  .replay-bar {
+    gap: var(--space-1);
+  }
+
+  .replay-bar .btn {
+    --btn-min: 28px;
+  }
+}
+
+@media (pointer: fine) and (max-width: 720px) and (max-height: 460px) {
+  :root {
+    --chrome-h: 128px;
+  }
+}
+
+@media (max-width: 720px) {
+  .results-stats dt {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .results-card .actions .btn {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .results-card .actions kbd {
+    display: none;
+  }
+}
+
+/* 첫 판과 자주 쓰는 도구를 먼저 읽게 한다. */
+.home .welcome { padding-block: var(--space-2); }
+.active-rules { color: var(--text-dim); font-size: var(--text-s); }
+/* 넓은 화면에서는 규칙 블록이 같은 화면에 보이므로 "규칙 · Modern"은 지금 규칙을 알려 주는 글자만(링크 모양 없음, U45).
+   한 칸으로 쌓이는 좁은 화면에서만 규칙 블록으로 가는 링크 */
+@media (min-width: 681px) {
+  .active-rules { text-decoration: none; pointer-events: none; }
+}
+
+#puzzle-goal-hud .goal-hud {
+  grid-template: repeat(4, auto) / minmax(0, 1fr);
+  row-gap: var(--space-1);
+}
+
+#puzzle-goal-hud .goal-title {
+  margin: 0;
+  font-size: var(--text-l);
+  line-height: 1.25;
+}
+
+#puzzle-goal-hud .goal-marks:has(.goal-t) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#puzzle-goal-hud .goal-mark {
+  min-height: var(--space-1);
+}
+
+#puzzle-goal-hud .goal-t {
+  width: calc(var(--space-2) * 3 + var(--space-1) * 2);
+}
+
+#puzzle-goal-hud .goal-status,
+#puzzle-goal-hud .goal-value {
+  font-size: var(--text-s);
+  line-height: 1.25;
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body:has(#puzzle-goal-hud:not([hidden])) {
+    --chrome-h: calc(52px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 110px));
+  }
+
+  .stage-side:has(#puzzle-goal-hud:not([hidden])) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #puzzle-goal-hud .goal-hud {
+    grid-template: repeat(2, auto) / repeat(2, minmax(0, 1fr));
+  }
+
+  #puzzle-goal-hud .goal-title,
+  #puzzle-goal-hud .goal-marks {
+    grid-column: 1;
+  }
+
+  #puzzle-goal-hud .goal-status {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: end;
+  }
+
+  #puzzle-goal-hud .goal-value {
+    align-self: center;
+    text-align: end;
+  }
+}
+

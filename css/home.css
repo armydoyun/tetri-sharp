@@ -1,0 +1,230 @@
+/* ================= 첫 화면 =================
+   넓은 화면: [모드·규칙 | 도구] 두 칸. 좁으면 한 칸(모드 → 규칙 → 도구). */
+
+.home {
+  width: min(1120px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(210px, 29%, 320px);
+  align-items: start;
+  gap: var(--space-6);
+  padding-top: var(--space-2);
+}
+
+.home[hidden] {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+
+.home-main,
+.home-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.home-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-h-s);
+}
+
+/* 규칙: 네 칸 세그먼트 + 설명 두 줄 */
+.rule-tabs {
+  display: grid;
+  width: 100%;
+}
+
+.rule-tabs > button {
+  --seg-size: 36px;
+  --seg-font: var(--text-l);
+}
+
+/* 내 규칙 줄(Custom일 때): [고르기 | 공유]. 다른 규칙일 때는 같은 높이로 Custom 안내 한 줄 */
+.rule-slot-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+}
+
+/* 터치 화면에서는 안의 드롭다운이 44px → 안내만 있을 때도 같은 높이 */
+@media (pointer: coarse) {
+  .rule-slot-home {
+    min-height: 44px;
+  }
+}
+
+body.touch-on .rule-slot-home {
+  min-height: 44px;
+}
+
+.rule-slot-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  line-height: 1.4;
+}
+
+.rule-desc {
+  margin: 0;
+  min-height: calc(2 * 1.5em);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.rule-desc-line {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.rule-desc-line > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#continue-run {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+#resume-save-status:empty {
+  display: none;
+}
+
+#mode-list .menu-row[data-mode="sprint40"] {
+  border-left-color: var(--accent);
+}
+
+
+.menu-notice {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.menu-notice[data-link-error] {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--accent);
+  background: var(--accent-soft);
+  display: block;
+  max-height: none;
+}
+
+.home-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.home-tools-link {
+  display: none;
+  align-items: center;
+  min-height: max(var(--control-h-s), var(--touch-min, 0px));
+  padding-inline: var(--space-3);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  font-weight: 700;
+}
+
+:is(.help-card, .more-modes) {
+  border-top: 2px solid var(--border);
+}
+
+:is(.help-card, .more-modes) summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  font-size: var(--text-m);
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.help-card summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--accent);
+}
+
+.help-card[open] summary::before {
+  background: var(--accent);
+}
+
+.help-card .keys {
+  padding-bottom: var(--space-4);
+}
+
+/* 터치 버튼을 쓸 때는 키보드 조작법을 숨긴다(설정으로만 바뀐다) */
+body.touch-on .help-card {
+  display: none;
+}
+
+/* 마우스·트랙패드가 없는 기기(휴대폰)에서는 첫 화면에도 키보드 조작법을 두지 않는다 */
+@media not (any-pointer: fine) {
+  .help-card {
+    display: none;
+  }
+}
+
+/* 첫 화면 알림 줄은 알릴 것이 있을 때만 자리를 차지한다(비어 있으면 조작법이 홀로 떨어져 보인다) */
+.menu-notice:empty {
+  display: none;
+}
+
+/* 키 안내: 칸마다 [동작 이름 키캡…] */
+.keys {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  font-size: var(--text-m);
+  color: var(--text-dim);
+}
+
+.keys > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.keys .keys-label {
+  margin-right: auto;
+}
+
+.keys .keys-break {
+  min-height: 0;
+  border: 0;
+  height: var(--space-3);
+}
+
+.keys > .icon {
+  display: none;
+}
+

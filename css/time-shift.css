@@ -1,0 +1,120 @@
+.mode-objective:not(:has(> :not(:empty))) { display: none; }
+.mode-objective {
+  display: grid;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.mode-objective > span { grid-area: 1 / 1; }
+
+/* 시간차: 예고는 목표 아래 자기 줄에. 목표를 가리지 않고, 글이 생겨도 아래 칸이 밀리지 않게 한 줄을 비워 둔다 */
+body.is-time-shift .mode-objective > #time-shift-preview-status {
+  grid-area: 2 / 1;
+  min-block-size: 1.45em;
+  font-weight: 700;
+}
+
+#time-shift-preview-status[data-tone="goal"] { color: var(--accent); }
+#time-shift-preview-status[data-tone="blocked"] { color: var(--text); }
+
+/* 시간차 두 플레이 순서표: [이름] 아래 턴마다 작은 블록. 지난 턴은 흐리게, 이번 턴은 강조 */
+.time-shift-track { display: none; }
+
+body.is-time-shift:not([data-screen="menu"]) .time-shift-track {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.time-shift-row {
+  display: grid;
+  grid-template-columns: repeat(6, 24px);
+  gap: 2px;
+}
+
+.time-shift-phase {
+  display: none;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* 좁은 세로 화면: 이름을 같은 줄 왼쪽에 두어 보드 높이를 덜 뺏는다.
+   진행 수 칸(.hud)은 순서표 위 한 줄(.time-shift-phase)로 대신해 보드를 키운다 */
+@media (max-width: 720px) and (orientation: portrait) {
+  body.is-time-shift .time-shift-phase {
+    display: block;
+  }
+
+  body.is-time-shift .stage-side .hud {
+    display: none;
+  }
+
+  .time-shift-row {
+    grid-template-columns: 4.5em repeat(6, 24px);
+    align-items: center;
+  }
+
+  .time-shift-row > .time-shift-label {
+    grid-column: auto;
+  }
+}
+
+.time-shift-label {
+  grid-column: 1 / -1;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.time-shift-cell {
+  display: grid;
+  grid-template-rows: 26px auto;
+  justify-items: center;
+  align-items: center;
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-s);
+  color: var(--text-dim);
+}
+
+.time-shift-cell small {
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+/* 열 번호는 윗줄(기록·과거)에만 있다. 기록하면서 번호가 생겨도 높이가 그대로이게 윗줄은 자리를 남기고, 아랫줄은 접는다 */
+.time-shift-cell small { min-block-size: 1em; }
+.time-shift-row + .time-shift-row .time-shift-cell small { display: none; }
+
+.time-shift-cell.is-done { opacity: 0.35; }
+.time-shift-cell.is-later { opacity: 0.7; }
+
+.time-shift-cell.is-now {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.time-shift-piece rect { fill: currentColor; }
+
+.time-shift-piece.is-past rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 1.5 1;
+}
+
+.mode-objective { max-width: 100%; overflow-wrap: anywhere; }
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body.is-expedition {
+    --chrome-h: 240px;
+  }
+
+  /* 시간차: 정보 칸(목표·예고·순서표)의 실제 높이만큼 보드를 줄인다(main.js가 --lesson-hud-h를 잰다) */
+  body.is-time-shift {
+    --chrome-h: calc(64px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 190px));
+  }
+}
+body.is-versus [data-hud="lines"] dd { color: var(--accent); }
+body[data-screen="results"] #action { display: none; }
+

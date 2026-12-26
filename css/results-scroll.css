@@ -1,0 +1,41 @@
+.results-content { display: contents; }
+
+@media (max-height: 500px), (max-width: 440px) {
+  #results.panel { padding: var(--space-2); }
+  .results-card {
+    max-height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .results-card .actions .btn {
+    --btn-size: auto;
+    --btn-min: 34px;
+    --btn-py: 4px;
+    --btn-px: 4px;
+    --btn-gap: 4px;
+    --btn-font: var(--text-s);
+    white-space: normal;
+  }
+
+  .results-content {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding-bottom: var(--space-1);
+  }
+  .results-card #results-badge {
+    position: static;
+  }
+  .results-card #results-badge.is-invisible {
+    display: none;
+  }
+}
+
+#race-own-progress::-webkit-progress-value { background: var(--accent); }
+#race-progress::-webkit-progress-value { background: var(--text-dim); }
+#race-progress::-moz-progress-bar { background: var(--text-dim); }
+

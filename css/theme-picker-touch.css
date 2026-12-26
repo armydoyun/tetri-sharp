@@ -1,0 +1,53 @@
+/* 좁은 터치 화면에서는 목록을 겹쳐 열고 선택 후 바로 미리보기로 돌아온다. */
+.theme-touch-choice {
+  display: none;
+}
+
+@media (pointer: coarse) and (max-width: 899px) {
+  .theme-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .theme-picker .theme-stage {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .theme-picker .theme-stage-canvas {
+    max-width: 128px;
+  }
+
+  .theme-picker > .choice-cards.is-compact {
+    display: none;
+  }
+
+  .theme-touch-choice {
+    display: block;
+  }
+
+  .theme-touch-choice > .select {
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 899px) {
+  .theme-picker {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .theme-picker .theme-stage-canvas {
+    max-width: 112px;
+  }
+
+  .theme-picker .theme-stage-actions {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .theme-picker .theme-stage-notice {
+    min-height: 1.45em;
+  }
+
+}

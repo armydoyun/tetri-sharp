@@ -1,0 +1,139 @@
+/* 결과 카드 */
+.results-card {
+  gap: var(--space-2);
+}
+
+.results-mode {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* 결과: 이번 판에 처음 이룬 업적 한 줄(없으면 감춘다) */
+.results-achievements {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-s);
+  font-weight: 800;
+}
+
+.results-achievements:empty {
+  display: none;
+}
+
+.result-heading {
+  font-size: clamp(var(--text-3xl), 4vh, var(--text-5xl));
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.result-detail {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-m);
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.result-metric {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-num);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+}
+
+.result-detail:empty,
+.result-metric:empty {
+  display: none;
+}
+
+/* 결과 숫자: 이름 | 값, 줄마다 가는 선 */
+.results-stats {
+  margin: var(--space-1) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  font-size: var(--text-m);
+}
+
+.results-stats :is(dt, dd) {
+  padding: 5px 0;
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.results-stats dt {
+  color: var(--text-dim);
+  text-align: left;
+}
+
+.results-stats dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.results-splits {
+  width: 100%;
+  border-block: 1px solid var(--border);
+  font-size: var(--text-m);
+  text-align: left;
+}
+
+body.is-finesse-lesson .results-stats {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+body.is-finesse-lesson .results-stats :is(dt, dd) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.results-splits summary {
+  padding-block: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.results-splits table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-splits :is(th, td) {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.results-splits :is(th, td):first-child {
+  text-align: left;
+}
+
+.results-splits .is-slowest td {
+  background: var(--surface-2);
+  font-weight: 700;
+}
+
+.results-splits .actions-row .btn {
+  --btn-size: auto;
+  --btn-min: var(--control-h-s);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.results-splits p:empty {
+  display: none;
+}
+
+.results-splits p {
+  margin-block: var(--space-2);
+  color: var(--text-dim);
+}
+

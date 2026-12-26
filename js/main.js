@@ -807,7 +807,7 @@ const setScreen = next => {
   );
   document.body.classList.toggle("has-lesson-hints", hasHintControls(mode) && next !== "menu");
   document.body.classList.toggle("is-finesse-lesson", Boolean(mode.lesson) && next !== "menu");
-  // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/game.css, 5차 검수 G4)
+  // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
   document.body.classList.toggle("is-ranked", next !== "menu" && playCounts());
   const title = mode.versus ? versusTitle(mode.versus) : mode.name;
   const modeTitle = reviewPractice ? t("마지막 수 연습 · {name}", { name: title }) : title;
@@ -1614,7 +1614,7 @@ const finish = () => {
   if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
   const watchButton = /** @type {HTMLButtonElement} */ ($("results-watch"));
   watchButton.disabled = !lastReplay && !failedPuzzleMove;
-  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/game.css)
+  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/results-modes.css)
   watchButton.hidden = Boolean(mode.timeShift);
   watchButton.querySelector(".btn-label").textContent = failedPuzzleMove ? t("복기") : t("다시 보기");
   watchButton.title = failedPuzzleMove ? t("마지막 수 다시 보기") : "";

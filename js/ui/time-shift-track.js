@@ -97,7 +97,7 @@ export const createTimeShiftTrack = root => {
           echo ? state_(i) : "is-later"
         )
       );
-      // 지금 플레이와 진행 수. 좁은 세로 화면에서는 진행 수 칸 대신 이 줄을 쓴다(css/game.css)
+      // 지금 플레이와 진행 수. 좁은 세로 화면에서는 진행 수 칸 대신 이 줄을 쓴다(css/time-shift.css)
       const progress = mode.hudLines(state);
       root.replaceChildren(
         el("p", { class: "time-shift-phase num", text: `${progress.label} · ${progress.value}` }),

@@ -1,0 +1,105 @@
+/* ---- 리플레이 진행 막대(이동 가능) + 분석 표시 ---- */
+.replay-track {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.replay-track input {
+  display: block;
+  outline-offset: 0;
+}
+
+/* 막대 위 표시: 피네스, 오래 고민, 주요 장면 순으로 각 줄을 쓴다. */
+.replay-markers {
+  margin-inline: 8px;
+  pointer-events: none;
+}
+
+.replay-markers > div {
+  position: relative;
+  height: 10px;
+}
+
+.replay-mark {
+  appearance: none;
+  position: absolute;
+  top: 1px;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* 같은 위치에 모인 표시는 점 하나로 표시한다. 이전/다음은 개별 장면을 탐색한다. */
+.replay-mark.is-group {
+  width: 8px;
+  margin-left: -4px;
+}
+
+/* 누르기 쉽게 보이지 않는 여유를 둔다 */
+.replay-mark::before {
+  content: "";
+  position: absolute;
+  inset: -1px -4px;
+}
+
+.replay-mark:hover,
+.replay-mark:focus-visible {
+  outline: 1px solid var(--text);
+}
+
+.replay-mark.is-finesse,
+.replay-legend.is-finesse::before,
+.replay-mark.is-received,
+.replay-legend.is-received::before {
+  background: #f0a35e;
+}
+
+.replay-mark.is-slow,
+.replay-legend.is-slow::before,
+.replay-mark.is-blocked,
+.replay-legend.is-blocked::before {
+  background: #8fa6d8;
+}
+
+.replay-mark.is-highlight,
+.replay-legend.is-highlight::before,
+.replay-mark.is-sent,
+.replay-legend.is-sent::before {
+  background: var(--accent);
+}
+
+.replay-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.replay-legend::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+}
+
+.replay-analysis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.replay-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+

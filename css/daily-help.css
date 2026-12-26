@@ -1,0 +1,194 @@
+/* ---- 오늘의 도전 대화상자 ---- */
+.daily-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-1) 0 var(--space-2);
+  border: var(--border-w) solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+}
+
+.daily-today {
+  display: grid;
+  gap: 2px;
+}
+
+.daily-today .select {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.daily-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.daily-today small {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.daily-best {
+  color: var(--accent);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.daily-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-m);
+  font-weight: 800;
+}
+
+.daily-section::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .daily-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 좁은 휴대폰: 받은 코드 칸이 옆 버튼에 밀려 안내 글자가 잘리지 않게 칸을 한 줄 다 쓰고 버튼은 아래로 */
+@media (max-width: 420px) {
+  .inline-control:has(> #daily-paste) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inline-control:has(> #daily-paste) > .btn {
+    justify-self: start;
+  }
+}
+
+/* ---- 도움말 대화상자 ---- */
+.help-section h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-m);
+  font-weight: 800;
+}
+
+.help-section h3::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+
+.help-steps,
+.help-tips {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-m);
+  line-height: 1.5;
+}
+
+.help-steps li::marker {
+  color: var(--accent);
+  font-family: var(--font-num);
+  font-weight: 800;
+}
+
+.help-keys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+  font-size: var(--text-m);
+}
+
+.help-keys :is(dt, dd) {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.help-keys dt {
+  color: var(--text-dim);
+}
+
+.help-keys dd {
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.help-keys dd.help-touch {
+  justify-content: flex-start;
+  padding-left: var(--space-3);
+}
+
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* 오늘의 퍼즐 */
+.daily-puzzle-body {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.daily-puzzle-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.daily-puzzle-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.daily-puzzle-board {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.daily-puzzle-info {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.daily-puzzle-info :is(h3, p) {
+  margin: 0;
+}
+
+@media (orientation: landscape) and (max-height: 400px) {
+  #daily-puzzle .daily-puzzle-body {
+    gap: var(--space-2);
+  }
+
+  #daily-puzzle .daily-puzzle-picker .select {
+    width: auto;
+  }
+
+  #daily-puzzle .daily-puzzle-info {
+    gap: var(--space-1);
+  }
+}
+

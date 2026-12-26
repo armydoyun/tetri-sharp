@@ -1,0 +1,356 @@
+/* ================= 게임 화면 ================= */
+
+/* 넓은 화면: [보드 | 정보 칸], 보드 아래 조작 줄 */
+.stage {
+  display: grid;
+  grid-template-columns: auto var(--hud-width);
+  grid-template-areas:
+    "board hud"
+    "under .";
+  align-items: start;
+  gap: var(--space-3) var(--space-5);
+}
+
+.stage > .board-wrap {
+  grid-area: board;
+}
+
+/* 게임 화면이 화면 색을 따를 때: 보드 둘레(홀드·넥스트 칸)도 같은 표면 색. 격자는 게임 테마 색 그대로 */
+body[data-game-surface="scheme"] .board-wrap {
+  background: var(--surface);
+}
+
+/* 캔버스의 "Hold"·"Next" 글자색(렌더러가 읽는다) */
+.board {
+  color: var(--text-faint);
+}
+
+.stage-side {
+  grid-area: hud;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sprint-guide {
+  display: none;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: var(--border-w) solid var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-s);
+}
+
+.has-sprint-guide .sprint-guide {
+  display: grid;
+}
+
+.sprint-guide:not(:has(> :not(.is-invisible))) {
+  visibility: hidden;
+}
+
+.sprint-guide-step {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body.has-sprint-guide {
+    --chrome-h: calc(176px + var(--space-6));
+  }
+}
+
+.race-panel {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0;
+  border-top: 2px solid var(--border);
+}
+
+body[data-screen="replay"] .race-panel,
+.race-result:empty {
+  display: none;
+}
+
+.race-panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: 100%;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+/* 진행 막대: 칸 모양 */
+:is(.race-panel, .replay-timeline) progress {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+:is(.race-panel, .replay-timeline) progress::-webkit-progress-bar {
+  background: var(--surface-3);
+}
+
+:is(.race-panel, .replay-timeline) progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+:is(.race-panel, .replay-timeline) progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.race-board {
+  display: block;
+  width: min(94px, max(64px, calc((100dvh - 420px) * 10 / 22)));
+  height: auto;
+  border-radius: var(--radius-s);
+  background: var(--game-bg);
+}
+
+.race-result {
+  margin: 0;
+  color: var(--game-accent);
+  font-size: var(--text-m);
+}
+
+.stage > .touchpad,
+.stage > .replay-bar {
+  grid-area: under;
+}
+
+/* 좁은 화면(휴대폰): 정보 칸은 보드 위 한 줄, 아래에 조작 */
+@media (max-width: 720px) {
+  .stage {
+    grid-template-columns: auto;
+    grid-template-areas:
+      "hud"
+      "board"
+      "under";
+    justify-items: center;
+    gap: var(--space-2);
+  }
+
+  .race-board {
+    display: none;
+  }
+
+  body:not([data-screen="replay"]):has(#race-panel:not([hidden])) {
+    --chrome-h: 260px;
+  }
+}
+
+.board-wrap {
+  position: relative;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--game-bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* 보드(캔버스 20×22칸, 좁은 화면 16×22칸): 머리·여백·아래 조작 줄만 빼고 화면 높이에 맞춘다 */
+:root {
+  /* 위 여백 16 + 머리 52 + 간격 16 + 아래 여백 16 + 보드 아래 간격 12 + 여유 */
+  --chrome-h: 120px;
+  --under-h: 0px;
+  --board-ratio: calc(20 / 22);
+  /* 가로: .app의 내용 폭(cqi — 스크롤바 자리·여백을 뺀 실제 폭)에서 정보 칸·간격·보드 테두리(2px)를 뺀다 */
+  --board-inline-reserve: calc(var(--hud-width) + var(--space-5) + 2px);
+}
+
+/* 보드 폭을 화면 폭(100vw) 대신 실제 내용 폭으로 재기 위한 기준 상자 */
+.app {
+  container-type: inline-size;
+}
+
+body.touch-on {
+  --touch-btn: 56px;
+  --under-h: calc(2 * var(--touch-btn) + var(--space-2) + var(--space-3));
+}
+
+body[data-screen="replay"] {
+  /* 정보 줄 + 진행 막대 + 분석 줄 + 버튼 두 줄 */
+  --replay-controls-h: 266px;
+  --under-h: var(--replay-controls-h);
+}
+
+body[data-screen="replay"]:has(.replay-note:not(:empty)) {
+  --under-h: calc(var(--replay-controls-h) + 48px);
+}
+
+@media (max-width: 720px) {
+  body[data-screen="replay"] {
+    --replay-controls-h: 356px;
+  }
+}
+
+.board {
+  --board-height: calc(100vh - var(--chrome-h) - var(--under-h));
+  /* 상한 880px: 큰 화면에서도 앱 폭(1120px) 안에 정보 칸과 함께 들어간다. 높이가 모자라면 높이에 맞춘다 */
+  --board-width: min(880px, calc(100cqi - var(--board-inline-reserve)), max(80px, calc(var(--board-height) * var(--board-ratio))));
+  display: block;
+  width: var(--board-width);
+  height: calc(var(--board-width) / var(--board-ratio));
+}
+
+@supports (height: 100dvh) {
+  .board {
+    --board-height: calc(100dvh - var(--chrome-h) - var(--under-h));
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    /* 휴대폰은 보드 위 정보 줄(약 54) + 간격까지 */
+    --chrome-h: 176px;
+    /* 홀드·다음 칸을 2칸씩(10 + 2 × 2 = 14칸) — 폭이 모자란 휴대폰 세로에서 판 칸이 약 10% 커진다(5차 검수 G2) */
+    --board-ratio: calc(14 / 22);
+    --board-inline-reserve: 2px;
+  }
+}
+
+/* 기록이 남는 판은 일시정지 중 보드·다음 피스를 가린다 — 시간을 멈춰 놓고 다음 배치를 생각할 수 없게(5차 검수 G4).
+   자리는 그대로(visibility) 두어 배치가 움직이지 않는다. 연습·퍼즐은 그대로 보인다 */
+body.is-ranked[data-screen="paused"] :is(#board, #cpu-board, #race-board) {
+  visibility: hidden;
+}
+
+/* 보드 위 일시정지·결과: 어두운 막 + 불투명 카드(블록과 글자가 겹치지 않게) */
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: var(--scrim);
+  text-align: center;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel-card {
+  width: min(340px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-w) solid var(--border-strong);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* 카운트다운·액션 문구는 보드 위에 겹쳐서 다른 요소를 밀지 않는다 */
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  color: var(--game-text);
+}
+
+.countdown[data-phase="ready"] {
+  background: var(--scrim);
+}
+
+.countdown > span {
+  padding: var(--space-3) var(--space-5) calc(var(--space-3) + 4px);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--game-bg);
+  box-shadow: inset 0 -4px 0 var(--ledge-color);
+  line-height: 1;
+}
+
+.countdown[data-phase="go"] > span {
+  border-color: var(--game-accent);
+}
+
+.countdown[data-phase="go"] > span {
+  color: var(--game-accent);
+}
+
+/* 일시정지·확인 카드가 떠 있을 때는 카운트다운("GO!") 글자를 감춘다(카드 뒤로 비치지 않게) */
+body[data-screen="paused"] .countdown {
+  visibility: hidden;
+}
+
+/* 액션 표시: 홀드 칸 아래에 잠깐 떴다 사라진다 */
+.action {
+  position: absolute;
+  left: 0;
+  width: 25%;
+  top: 40%;
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: clamp(11px, 1.6vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--game-text);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.action .action-main {
+  color: var(--game-accent);
+  font-size: 1.25em;
+}
+
+.action.is-shown {
+  animation: action-show 1.4s linear forwards;
+}
+
+/* 투명도만 바뀐다(자리 이동 없음) */
+@keyframes action-show {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
