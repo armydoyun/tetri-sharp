@@ -53,7 +53,7 @@ export default [
   },
   // UI 검수: 함수 일부를 Playwright가 브라우저 안에서 실행한다
   {
-    files: ["tests/helpers/ui-audit.mjs", "tests/helpers/ui-scenarios.mjs"],
+    files: ["tests/helpers/app-harness.mjs", "tests/helpers/ui-audit.mjs", "tests/helpers/ui-scenarios.mjs"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 ];

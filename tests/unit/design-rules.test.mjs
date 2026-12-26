@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { ICONS } from "../../js/ui/icons.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -68,11 +69,77 @@ test("아이콘은 24 격자 안의 선 요소만 쓴다(채움 속성 없음)",
   }
 });
 
-test("원칙 2: 흐름 안 요소를 hidden으로 끄지 않는다 — hidden은 겹쳐 뜨는 패널에만", () => {
-  const main = fs.readFileSync(path.join(ROOT, "js/main.js"), "utf8");
-  const toggled = [...main.matchAll(/\$\("([\w-]+)"\)\.hidden\s*=/g)].map(m => m[1]);
-  const overlays = new Set(["countdown", "replay-bar", "menu", "pause", "results", "welcome"]);
-  for (const id of toggled) assert.ok(overlays.has(id), `${id}는 흐름 안 요소 — .is-invisible이나 비활성을 쓴다`);
+/** `대상.hidden = …` 대입을 "파일 → 대상 식 → 횟수"로 모은다. 파서를 쓰므로 주석과 `==` 비교는 세지 않는다. */
+const hiddenAssignments = () => {
+  const found = {};
+  for (const file of walk("js").filter(f => f.endsWith(".js"))) {
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(path.join(ROOT, file), "utf8"),
+      ts.ScriptTarget.Latest,
+      true
+    );
+    const visit = node => {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
+        ts.isPropertyAccessExpression(node.left) &&
+        node.left.name.text === "hidden"
+      ) {
+        let target = node.left.expression;
+        while (ts.isParenthesizedExpression(target)) target = target.expression; // JSDoc 형 변환의 괄호
+        const text = target.getText(source).replace(/\s+/g, "");
+        found[file] ??= {};
+        found[file][text] = (found[file][text] ?? 0) + 1;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return found;
+};
+
+// 지금 있는 대입을 그대로 고정한 목록이다. 여기 있다고 옳다는 뜻은 아니다(흐름 안 요소를 끄는 것도 섞여 있다).
+// 새 대입은 실패하니 .is-invisible이나 비활성을 쓰고, 대입을 없애면 목록도 줄인다.
+const HIDDEN_ASSIGNMENTS = {
+  "js/app/puzzle-goal-hud.js": { root: 1 },
+  "js/app/replay-player.js": {
+    replayBattleEvent: 2,
+    replayBattleView: 2,
+    replayBattleTally: 2,
+    "deps.versusPanel": 2,
+    "deps.countdownEl": 1,
+    replayBar: 3,
+    replayPractice: 1,
+    "replayBar.querySelector('[data-replay=\"race\"]')": 1,
+    "replayBar.querySelector('[data-replay=\"share\"]')": 1,
+  },
+  "js/app/run-saver.js": { button: 1 },
+  "js/app/scene-practice.js": { "deps.countdownEl": 1, sceneSplitProgress: 1, sceneControls: 2 },
+  "js/main.js": {
+    countdownEl: 9,
+    el: 1,
+    racePanel: 2,
+    versusPanel: 2,
+    details: 1,
+    practice: 2,
+    '$("results-splits").querySelector("table")': 1,
+    nextPuzzle: 1,
+    survivalRetry: 1,
+    rescueButton: 1,
+    watchButton: 1,
+    welcome: 2,
+  },
+  "js/ui/clipboard.js": { input: 1 },
+  "js/ui/daily.js": { watch: 1 },
+  "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },
+  "js/ui/puzzles.js": { link: 1 },
+  "js/ui/share.js": { linkInput: 1 },
+};
+
+test("원칙 2: 흐름 안 요소를 hidden으로 끄지 않는다 — js/의 hidden 대입이 고정한 목록과 같다", () => {
+  assert.deepEqual(hiddenAssignments(), HIDDEN_ASSIGNMENTS);
 });
 
 test("CSS 파일마다 중괄호 짝이 맞는다(하나라도 빠지면 그 뒤 규칙이 모두 무시된다)", () => {
