@@ -1,0 +1,35 @@
+// 모드 종류에 따라 갈리는 결과 화면 조각(결과 줄, 버튼 이름)을 고른다. DOM·저장소는 만지지 않는다.
+import { t } from "../../i18n/index.js";
+import { standardResult } from "./standard.js";
+import { versusResult } from "./versus.js";
+import { puzzleResult } from "./puzzle.js";
+import { timeShiftResult } from "./time-shift.js";
+import { lessonResult } from "./lesson.js";
+import { battleResult } from "./battle.js";
+
+/**
+ * @typedef {{
+ *   rows: (run: any) => string[][],
+ *   retryLabel?: (mode: any) => string,
+ *   nextLabel?: (mode: any, rewind: boolean) => string,
+ *   announce?: (title: string, rows: string[][]) => string,
+ * }} ResultView  announce가 없으면 화면 읽기에는 제목·수치·설명을 읽는다
+ */
+
+const defaults = {
+  retryLabel: _mode => t("다시 하기"),
+  nextLabel: (_mode, _rewind) => t("다음 단계"),
+  announce: null,
+};
+
+/** @param {boolean} hasOpponent 대전 상대(CPU 판)가 있는가 @returns {ResultView} */
+const kindOf = (mode, hasOpponent) => {
+  if (mode.versus && hasOpponent) return versusResult;
+  if (mode.lesson) return lessonResult;
+  if (mode.timeShift) return timeShiftResult;
+  if (mode.puzzle) return puzzleResult;
+  if (mode.battleLesson) return battleResult;
+  return standardResult;
+};
+
+export const resultViewOf = (mode, hasOpponent) => ({ ...defaults, ...kindOf(mode, hasOpponent) });

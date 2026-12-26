@@ -1,0 +1,82 @@
+// 끝난 판의 저장 효과만 모은다. 순서가 뜻을 갖는다(docs/REDESIGN_BLUEPRINT.md §2.2): 바꾸지 않는다.
+// 화면에 보일 값은 app/result-model.js가 만들고 ui/results.js가 그린다.
+import { MAX_RANKED } from "../replay/replay.js";
+import { recordKey } from "../storage/records.js";
+import { versusStatKey, WIN } from "../modes/versus.js";
+import { isShortGame } from "./result-model.js";
+
+/**
+ * 화면을 바꾸기 전: 실패한 퍼즐의 마지막 수를 잡고(기록을 지우기 전이어야 한다), 진행 중인 판의 기록을 정리한다.
+ * @returns {any} 복기할 수(없으면 null)
+ */
+export const closeRun = ({ mode, state, runs, puzzleReview }) => {
+  const failedPuzzleMove = mode.puzzle ? puzzleReview.failed(state, runs.journal?.entry) : null;
+  if (mode.timeShift && state.over === "rewind") runs.save();
+  else runs.clear();
+  return failedPuzzleMove;
+};
+
+/**
+ * 기록·진행도·전적·업적·리플레이를 저장한다.
+ * @param {{
+ *   mode: any, rules: any, state: any, splits: number[], playerName: string, reviewPractice: boolean,
+ *   guided: boolean, usedHint: boolean | undefined,
+ *   versus: { cpu: any, recorder: any } | null, recorder: { finish: (state: any) => any } | null,
+ * }} run
+ * @param {Record<string, any>} stores  저장소들과 addVersusResult·achievementContext
+ */
+export const saveResult = (run, stores) => {
+  const { mode, rules, state, reviewPractice, versus, recorder } = run;
+  const cleared = state.over === "clear";
+
+  const sprintPlayed = mode.id === "sprint40" && state.stats.pieces > 0;
+  if (sprintPlayed) stores.sprintHistory.add(rules.id, state.frame, cleared);
+  if (cleared && run.guided) stores.practiceProgress.mark(mode.id, run.usedHint);
+
+  const timeShiftSaved = mode.timeShiftSource !== "official" || !cleared || stores.timeShiftProgress.mark(mode.id);
+  if (cleared && mode.expedition != null) stores.expeditionProgress.mark(mode.id, mode.earnsBonus(state));
+
+  let outcome = null;
+  if (mode.isRecordable(state)) {
+    outcome = stores.records.add(mode, rules, {
+      frames: state.frame,
+      lines: state.stats.lines,
+      pieces: state.stats.pieces,
+      score: state.score,
+      level: state.level,
+      ...(mode.splits ? { splits: run.splits } : {}),
+      playerName: run.playerName,
+      date: new Date().toISOString(),
+    });
+  }
+  const best = stores.records.best(mode, rules);
+
+  if (mode.versus) stores.addVersusResult(versusStatKey(mode.versus.id, mode.versus.style), state.over === WIN);
+  // 퍼즐: 깬 단계를 남긴다
+  if (!reviewPractice && mode.puzzle?.number && cleared) stores.puzzleProgress.markCleared(mode.puzzle.id);
+  if (!reviewPractice && mode.dailyPuzzle && cleared) stores.dailyPuzzleProgress.mark(mode.dailyPuzzle.key);
+  const packStage = mode.packStage;
+  const packSaved =
+    !packStage || reviewPractice || !cleared || stores.puzzlePacks.markCleared(packStage.code, packStage.index);
+  if (!reviewPractice && mode.trialCode && cleared) stores.puzzleEditor.markCleared(mode.trialCode);
+  // 받은 퍼즐: 풀었는지·가장 빠른 시간·첫 수 보기를 썼는지
+  if (!reviewPractice && mode.puzzleCode && !mode.trialCode && !mode.dailyPuzzle && !mode.packStage)
+    stores.customs.recordReceived(mode.puzzleCode, {
+      solved: cleared,
+      hinted: Boolean(state.puzzle?.hinted),
+      frames: state.frame,
+    });
+  // 업적: 이번 판에 처음 이룬 것(플레이 업적은 실제 모드·오늘의 도전·CPU 대전에서만)
+  const freshAchievements = stores.achievements.evaluate(stores.achievementContext(state));
+
+  const lastReplay = recorder ? recorder.finish(state) : null;
+  if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
+  const tooShort = isShortGame(mode, state);
+  if (lastReplay && !versus && !tooShort) {
+    stores.replays.saveLast(lastReplay);
+    if (outcome && outcome.rank < MAX_RANKED)
+      stores.replays.saveRanked(recordKey(mode, rules), lastReplay, stores.records.list(mode, rules));
+  }
+
+  return { sprintPlayed, outcome, best, freshAchievements, packSaved, timeShiftSaved, tooShort, lastReplay };
+};

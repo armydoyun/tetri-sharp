@@ -602,6 +602,18 @@ const raceTarget = (name, player) => {
   };
 };
 
+const ultraTarget = idleAfter => {
+  const { replay, splits } = botReplay(findMode("ultra"), { player: botPlayer({ idleAfter }) });
+  return { replay, best: { frames: replay.result.frames, score: replay.result.score }, splits };
+};
+
+/** 4줄 우물 만들기 1단계의 풀이(tests/browser/practice.test.mjs와 같은 순서) */
+const buildSolution = [
+  ...[4, 2, 4, 2].flatMap(n => [...Array(n).fill(BTN.LEFT), BTN.HARD]),
+  ...Array.from({ length: 4 }, () => [BTN.RIGHT, BTN.HARD]).flat(),
+  ...[3, 4].flatMap(n => [BTN.CW, ...Array(n).fill(BTN.RIGHT), BTN.HARD]),
+];
+
 const timeShiftKeys = {
   cw: "ArrowUp",
   ccw: "KeyZ",
@@ -743,7 +755,8 @@ const CASES = {
     await spamToEnd(page);
     await snap("결과");
   }),
-  "endless-over": fromRun(() => journal({ id: "zen", player: botPlayer({ dropAfter: 900 }) }), { probes: true }),
+  "endless-over": fromRun(() => journal({ id: "endless", player: botPlayer({ dropAfter: 900 }) }), { probes: true }),
+  "zen-over": fromRun(() => journal({ id: "zen", player: botPlayer({ dropAfter: 900 }) })),
   "master-over": fromRun(() => journal({ id: "master", player: botPlayer({ dropAfter: 900 }) })),
   "survival-over-short": fromRun(() => journal({ id: "survival", player: spam() }), { probes: true }),
   "survival-over-long": fromRun(() => journal({ id: "survival", player: botPlayer({ dropAfter: 2400 }) }), {
@@ -765,8 +778,9 @@ const CASES = {
   "daily-challenge-over": fromRun(() => journal({ mode: dailyMode(TODAY), player: botPlayer({ dropAfter: 600 }) }), {
     probes: true,
   }),
+  "daily-challenge-clear": fromRun(() => journal({ mode: dailyMode(TODAY), player: botPlayer() }), { probes: true }),
   "custom-rules-endless": fromRun(
-    () => journal({ id: "zen", rules: makeCustomRules(customBody), player: botPlayer({ dropAfter: 900 }) }),
+    () => journal({ id: "endless", rules: makeCustomRules(customBody), player: botPlayer({ dropAfter: 900 }) }),
     { probes: true }
   ),
   "achievements-already-done": fromRun(() => sprintClear(), {
@@ -827,14 +841,13 @@ const CASES = {
     journal({ id: "sprint40", player: spam(), target: raceTarget("친구", botPlayer()) })
   ),
   "race-ultra-higher": fromRun(() =>
-    journal({
-      id: "ultra",
-      player: botPlayer({ idleAfter: 1500 }),
-      target: (() => {
-        const { replay, splits } = botReplay(findMode("ultra"), { player: botPlayer({ idleAfter: 600 }) });
-        return { replay, best: { frames: replay.result.frames, score: replay.result.score }, splits };
-      })(),
-    })
+    journal({ id: "ultra", player: botPlayer({ idleAfter: 1500 }), target: ultraTarget(600) })
+  ),
+  "race-ultra-lower": fromRun(() =>
+    journal({ id: "ultra", player: botPlayer({ idleAfter: 900 }), target: ultraTarget(1500) })
+  ),
+  "race-ultra-same": fromRun(() =>
+    journal({ id: "ultra", player: botPlayer({ idleAfter: 900 }), target: ultraTarget(900) })
   ),
   "race-friend-link": flow(
     async (page, snap) => {
@@ -977,6 +990,7 @@ const CASES = {
   "lesson-downstack-1-hinted-clear": fromRun(() =>
     journal({ mode: DOWNSTACK_LESSONS[0], player: script([BTN.HARD]), actions: ["hint"] })
   ),
+  "lesson-build-1-clear": lesson(BUILD_LESSONS[0], script(buildSolution), { probes: true }),
   "lesson-build-1-fail": lesson(BUILD_LESSONS[0], spam()),
   "lesson-battle-1-fail": lesson(BATTLE_LESSONS[0], spam(), { probes: true }),
   "lesson-battle-2-fail": lesson(BATTLE_LESSONS[1], script([BTN.CW, BTN.HARD])),

@@ -122,6 +122,13 @@ const HIDDEN_ASSIGNMENTS = {
     el: 1,
     racePanel: 2,
     versusPanel: 2,
+    welcome: 2,
+  },
+  "js/ui/clipboard.js": { input: 1 },
+  "js/ui/daily.js": { watch: 1 },
+  "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },
+  "js/ui/puzzles.js": { link: 1 },
+  "js/ui/results.js": {
     details: 1,
     practice: 2,
     '$("results-splits").querySelector("table")': 1,
@@ -129,12 +136,7 @@ const HIDDEN_ASSIGNMENTS = {
     survivalRetry: 1,
     rescueButton: 1,
     watchButton: 1,
-    welcome: 2,
   },
-  "js/ui/clipboard.js": { input: 1 },
-  "js/ui/daily.js": { watch: 1 },
-  "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },
-  "js/ui/puzzles.js": { link: 1 },
   "js/ui/share.js": { linkInput: 1 },
 };
 
