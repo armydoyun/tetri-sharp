@@ -6,8 +6,8 @@ import { accentEnabled } from "./render/gameplay-accents.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createTouch, touchVisible } from "./input/touch.js";
 import { compilePadmap, createGamepad } from "./input/gamepad.js";
-import { ACTIONS, compileKeymap, keyLabel } from "./input/keymap.js";
-import { RANK_STEPS, isRankedRules, rankLabel, rankOf } from "./modes/ranks.js";
+import { compileKeymap } from "./input/keymap.js";
+import { isRankedRules, rankLabel, rankOf } from "./modes/ranks.js";
 import { createRuleSlots } from "./storage/rule-slots.js";
 import { ACHIEVEMENTS, createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
@@ -37,11 +37,10 @@ import { createExpeditionUI } from "./ui/expedition.js";
 import { EXPEDITION_STAGES } from "./modes/expedition.js";
 import { createExpeditionProgress } from "./storage/expedition-progress.js";
 import { practiceMode } from "./modes/practice.js";
-import { advanceSplits, analyzeSplits, formatDelta, splitDelta, tookSplitLead } from "./modes/splits.js";
+import { advanceSplits, splitDelta, tookSplitLead } from "./modes/splits.js";
 import { hydrateIcons, icon } from "./ui/icons.js";
 import { keycap } from "./ui/keycap.js";
 import {
-  MAX_RANKED,
   replayMatches,
   createPlayer,
   createRecorder,
@@ -103,6 +102,10 @@ import { setupBackup } from "./app/backup.js";
 import { downloadJson } from "./app/download.js";
 import { importStartupLink, reloadOnLinkHash } from "./app/link-import.js";
 import { setupBackGuard } from "./app/back-guard.js";
+import { closeRun, saveResult } from "./app/finish.js";
+import { formatSurvivalGoal, isShortGame, resultModel } from "./app/result-model.js";
+import { formatSplitComparison } from "./app/mode-views/common.js";
+import { drawResults } from "./ui/results.js";
 
 const FRAME_MS = 1000 / 60;
 const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
@@ -697,8 +700,6 @@ const returnFocus = target => {
 $("daily").addEventListener("close", () => {
   if (screen === "menu") returnFocus(document.querySelector('[data-mode="daily"]'));
 });
-const formatSurvivalGoal = frames => formatTime(frames).split(".")[0];
-
 const puzzleReview = createPuzzleReview();
 let failedPuzzleMove = null;
 let reviewPractice = false;
@@ -762,7 +763,7 @@ const updateHud = () => {
   setText(hud.finesse, fin ? `${fin.faults} / ${fin.judged}` : "0 / 0");
   // 너무 일찍 끝난 판: 결과 카드처럼 정보 칸도 —(피스 몇 개의 초당 속도는 뜻이 없다)
   const pps = frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00";
-  setText(hud.pps, screen === "results" && game && isShortGame(game.state) ? "—" : pps);
+  setText(hud.pps, screen === "results" && game && isShortGame(mode, game.state) ? "—" : pps);
   const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
   setText(hud.split, formatSplitComparison(delta));
   const ahead = delta === null ? undefined : String(delta < 0);
@@ -773,10 +774,6 @@ const updateHud = () => {
 };
 
 // ---- 화면 흐름 ----
-
-/** @param {number | null} delta */
-const formatSplitComparison = delta =>
-  delta === null ? formatDelta(delta) : t("{delta}초", { delta: formatDelta(delta) });
 
 const lessonHud = document.querySelector(".stage-side");
 /** 정보 칸 높이를 재서 좁은 세로 화면의 보드 높이 계산(--lesson-hud-h)에 넘긴다 */
@@ -1239,7 +1236,7 @@ const achievementContext = (state, abandoned = false) => ({
   real: playCounts() && isRankedRules(rules),
   played: playCounts(),
   won: Boolean(mode.versus) && state.over === WIN,
-  short: isShortGame(state),
+  short: isShortGame(mode, state),
   abandoned,
   puzzlesCleared: puzzleProgress.cleared(),
   puzzles: PUZZLES,
@@ -1346,445 +1343,107 @@ $("go-home").addEventListener("click", () => {
   toMenu();
 });
 
-/**
- * 너무 일찍 끝난 판: 결과의 비율 값을 —로, 공유·추천 연습을 끄고 "마지막 판"으로 남기지 않는다(F11·F21).
- * 20초 안에 막혔고, 줄을 하나도 못 지웠거나 피스를 10개도 못 놓은 판. 하드 드롭 연타(1초에 12피스, 0줄)도 여기에 든다.
- * 깬 판(퍼즐 등)과 20초 넘게 버틴 판(Survival 등)은 아니다.
- */
-const SHORT_GAME_SECONDS = 20;
-const SHORT_GAME_PIECES = 10;
-const isShortGame = state => {
-  // 퍼즐은 원래 피스 몇 개로 금방 끝난다 → "너무 일찍 끝난 판"이 아니다(4차 평가 F37)
-  if (mode.puzzle) return false;
-  if (state.over === "clear" || state.frame >= SHORT_GAME_SECONDS * 60) return false;
-  // 버틴 시간이 기록인 모드(Survival)는 줄을 안 지워도 제대로 된 판일 수 있다 → 피스 수만 본다
-  const survives = mode.record?.metric === "frames" && mode.record.order === "desc";
-  return state.stats.pieces < SHORT_GAME_PIECES || (!survives && state.stats.lines === 0);
+/** 결과 화면의 구간 이름: 그 구간 처음부터 다시 보기 */
+const watchResultSegment = (replay, startFrame) => {
+  replayView.start(replay, "results", "", true);
+  replayView.seek(startFrame, true);
 };
 
-const renderResultSplits = () => {
-  const details = /** @type {HTMLDetailsElement} */ ($("results-splits"));
-  details.hidden = !mode.splits;
-  details.open = false;
-  const practice = $("results-practice-scene");
-  practice.hidden = true;
-  practice.onclick = null;
-  if (!mode.splits) return;
-
-  const { rows, slowest } = analyzeSplits(mode.splits, splits, resultPbSplits);
-  const replay = lastReplay;
-  /** @type {HTMLButtonElement} */ ($("results-race-best")).disabled = !raceTargetFor(mode, rules);
-  $("results-split-rows").replaceChildren(
-    ...rows.map(({ to, frames, delta }, index) => {
-      const row = document.createElement("tr");
-      const from = mode.splits[index - 1] ?? 0;
-      const startFrame = splits[index - 1] ?? 0;
-      const label = t("{from}–{to}줄", { from, to });
-      row.classList.toggle("is-slowest", slowest?.to === to);
-      const segment = row.insertCell();
-      if (replay) {
-        segment.append(
-          button({
-            label,
-            size: "s",
-            "aria-label": t("{segment} 구간 다시 보기", { segment: label }),
-            onClick: () => {
-              replayView.start(replay, "results", "", true);
-              replayView.seek(startFrame, true);
-            },
-          })
-        );
-      } else segment.textContent = label;
-      const priorDelta = index === 0 ? 0 : rows[index - 1].delta;
-      row.insertCell().textContent = formatTime(frames - startFrame);
-      row.insertCell().textContent = formatSplitComparison(
-        delta === null || priorDelta === null ? null : (delta - priorDelta) / 60
-      );
-      return row;
-    })
-  );
-  const note = slowest
-    ? t("가장 많이 밀린 구간 {from}–{to}줄 ({delta}초)", {
-        from: slowest.from,
-        to: slowest.to,
-        delta: formatDelta(slowest.lost / 60),
-      })
-    : rows.length === 0
-      ? t("10줄부터 구간 기록이 남아요.")
-      : rows.every(row => row.delta === null)
-        ? ""
-        : t("완료한 비교 구간에서 잃은 시간이 없어요.");
-  $("results-split-note").textContent = note;
-  // 첫 구간(10줄)에 닿기 전에 끝났으면 머리줄뿐인 빈 표 대신 안내만 보인다
-  /** @type {HTMLTableElement} */ ($("results-splits").querySelector("table")).hidden = rows.length === 0;
-  // 너무 일찍 끝난 판(연타 등)에서 고른 "추천 연습"은 뜻이 없다
-  if (replay && mode.id === "sprint40" && !isShortGame(game.state)) {
-    let target = null;
-    if (!slowest && rows.every(row => row.delta === null)) {
-      target = replayView.analyze(replay).finesseScene;
-    }
-    if (slowest || target) {
-      practice.hidden = false;
-      practice.querySelector(".btn-label").textContent = slowest
-        ? t("추천 연습 · {from}–{to}줄", slowest)
-        : t("추천 연습 · {piece} 피네스", { piece: target.piece });
-      practice.onclick = () => {
-        replayView.start(replay, "results", "", true);
-        if (target) {
-          replayView.seek(target.spawnFrame, true);
-          sceneView.enter(null, target);
-          return;
-        }
-        const index = mode.splits.indexOf(slowest.to);
-        const endFrame = splits[index];
-        replayView.seek(splits[index - 1] ?? 0, true);
-        // 구간 경계에 등장 대기가 있으면 다음 피스를 먼저 보여 준다.
-        if (replayView.player && !replayView.player.game.state.active) {
-          while (!replayView.player.done && !replayView.player.game.state.active) replayView.player.step();
-          replayView.updateBar();
-        }
-        sceneView.enter({ from: slowest.from, to: slowest.to, endFrame });
-      };
-    }
+/** 결과 화면의 추천 연습: 밀린 구간, 비교할 구간이 없으면 피네스 장면 */
+const practiceFromResult = (replay, { slowest, target }) => {
+  replayView.start(replay, "results", "", true);
+  if (target) {
+    replayView.seek(target.spawnFrame, true);
+    sceneView.enter(null, target);
+    return;
   }
-  details.querySelector("summary").textContent = slowest
-    ? t("구간 기록 · {from}–{to}줄 {delta}초", {
-        from: slowest.from,
-        to: slowest.to,
-        delta: formatDelta(slowest.lost / 60),
-      })
-    : rows.length === 0
-      ? // 첫 구간(10줄) 전에 끝났으면 펼쳐도 표가 없다 → 안에 있는 "같은 순서로 재시작"을 이름으로(U44)
-        t("같은 순서로 다시 하기")
-      : t("구간 기록");
-};
-
-/** 달리기 결과 한 줄: 시간 기록 모드는 시간 차, 점수 모드는 점수 차 */
-const raceResultText = (state, best, friend = "") => {
-  if (friend) {
-    if (state.over !== mode.race.finish)
-      return t("끝까지 가지 못했어요 · {name} 기록 {record}", { name: friend, record: mode.formatRecord(best) });
-    const d = state.frame - best.frames;
-    return d === 0
-      ? t("{name}와(과) 같은 시간이에요.", { name: friend })
-      : t(d < 0 ? "{name}보다 {n}초 빨라요." : "{name}보다 {n}초 느려요.", {
-          name: friend,
-          n: (Math.abs(d) / 60).toFixed(2),
-        });
+  const index = mode.splits.indexOf(slowest.to);
+  const endFrame = splits[index];
+  replayView.seek(splits[index - 1] ?? 0, true);
+  // 구간 경계에 등장 대기가 있으면 다음 피스를 먼저 보여 준다.
+  if (replayView.player && !replayView.player.game.state.active) {
+    while (!replayView.player.done && !replayView.player.game.state.active) replayView.player.step();
+    replayView.updateBar();
   }
-  if (state.over !== mode.race.finish)
-    return t("끝까지 가지 못했어요 · 상대 기록 {record}", { record: mode.formatRecord(best) });
-  if (mode.record.metric === "score") {
-    const diff = state.score - (best.score ?? 0);
-    return diff === 0
-      ? t("내 최고 기록과 같은 점수예요.")
-      : t(diff > 0 ? "이전 최고 기록보다 {n}점 높아요." : "이전 최고 기록보다 {n}점 낮아요.", {
-          n: formatScore(Math.abs(diff)),
-        });
-  }
-  const delta = state.frame - best.frames;
-  return delta === 0
-    ? t("내 최고 기록과 같은 시간이에요.")
-    : t(delta < 0 ? "이전 최고 기록보다 {n}초 빨라요." : "이전 최고 기록보다 {n}초 느려요.", {
-        n: (Math.abs(delta) / 60).toFixed(2),
-      });
+  sceneView.enter({ from: slowest.from, to: slowest.to, endFrame });
 };
 
-const survivalResultText = (frame, previousBest) => {
-  const reached = SURVIVAL_MILESTONES.findLast(goal => goal <= frame);
-  const goal = reached
-    ? t("{time} 구간 달성", { time: formatSurvivalGoal(reached) })
-    : t("첫 목표 {time} 미달성", { time: formatSurvivalGoal(SURVIVAL_MILESTONES[0]) });
-  if (!previousBest) return goal;
-
-  const delta = frame - previousBest.frames;
-  const comparison =
-    delta === 0
-      ? t("이전 최고와 같은 시간")
-      : t(delta > 0 ? "이전 최고보다 {n}초 더 버팀" : "이전 최고보다 {n}초 덜 버팀", {
-          n: (Math.abs(delta) / 60).toFixed(2),
-        });
-  return `${goal} · ${comparison}`;
-};
-
-/** 결과 표: [이름, 값] 줄들을 dt·dd로 @param {ReadonlyArray<ReadonlyArray<string>>} rows */
-const renderResultStats = rows =>
-  $("results-stats").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]));
-
+/** 끝난 판: 저장 효과(app/finish.js) → 결과 모델(app/result-model.js) → 그리기(ui/results.js) */
 const finish = () => {
   if (!game) return;
   if (mode === rulesTrial) return leaveToMenu();
   const state = game.state;
-  failedPuzzleMove = mode.puzzle ? puzzleReview.failed(state, runs.journal?.entry) : null;
-  const rewind = mode.timeShift && state.over === "rewind";
-  if (rewind) runs.save();
-  else runs.clear();
+  failedPuzzleMove = closeRun({ mode, state, runs, puzzleReview });
   setScreen("results");
   countdownEl.hidden = true;
-  if (mode.id === "sprint40" && state.stats.pieces > 0) {
-    finishedSprintHere = true;
-    sprintHistory.add(rules.id, state.frame, state.over === "clear");
-  }
-  if (state.over === "clear" && isGuidedPractice()) {
-    practiceProgress.mark(mode.id, lessonHintState(state)?.usedHint);
-  }
-
-  const timeShiftSaved =
-    mode.timeShiftSource !== "official" || state.over !== "clear" || timeShiftProgress.mark(mode.id);
-  if (state.over === "clear" && mode.expedition != null) {
-    expeditionProgress.mark(mode.id, mode.earnsBonus(state));
-  }
-
-  let outcome = null;
-  if (mode.isRecordable(state)) {
-    outcome = records.add(mode, rules, {
-      frames: state.frame,
-      lines: state.stats.lines,
-      pieces: state.stats.pieces,
-      score: state.score,
-      level: state.level,
-      ...(mode.splits ? { splits } : {}),
+  const saved = saveResult(
+    {
+      mode,
+      rules,
+      state,
+      splits,
       playerName: runPlayerName,
-      date: new Date().toISOString(),
-    });
-  }
-  const best = records.best(mode, rules);
-  const survival = mode.id === "survival";
-
-  if (mode.versus) addVersusResult(versusStatKey(mode.versus.id, mode.versus.style), state.over === WIN);
-  // 퍼즐: 깬 단계를 남기고, 깼으면 "다음 단계"를 보인다(마지막 단계면 다시 하기만)
-  if (!reviewPractice && mode.puzzle?.number && state.over === "clear") puzzleProgress.markCleared(mode.puzzle.id);
-  if (!reviewPractice && mode.dailyPuzzle && state.over === "clear") dailyPuzzleProgress.mark(mode.dailyPuzzle.key);
-  const packStage = mode.packStage;
-  const packSaved =
-    !packStage || reviewPractice || state.over !== "clear" || puzzlePacks.markCleared(packStage.code, packStage.index);
-  if (!reviewPractice && mode.trialCode && state.over === "clear") puzzleEditor.markCleared(mode.trialCode);
-  // 받은 퍼즐: 풀었는지·가장 빠른 시간·첫 수 보기를 썼는지
-  if (!reviewPractice && mode.puzzleCode && !mode.trialCode && !mode.dailyPuzzle && !mode.packStage)
-    customs.recordReceived(mode.puzzleCode, {
-      solved: state.over === "clear",
-      hinted: Boolean(state.puzzle?.hinted),
-      frames: state.frame,
-    });
-  // 업적: 이번 판에 처음 이룬 것(플레이 업적은 실제 모드·오늘의 도전·CPU 대전에서만)
-  const freshAchievements = achievements.evaluate(achievementContext(state));
-  // Custom 규칙 판은 업적이 쌓이지 않는다 → 결과에서 그렇다고 알려 준다(말없이 안 쌓여 고장처럼 보였다)
-  $("results-achievements").textContent = freshAchievements.length
-    ? t("업적 달성 · {names}", { names: freshAchievements.map(a => a.name).join(", ") })
-    : playCounts() && !isRankedRules(rules)
-      ? t("맞춤 규칙 판은 플레이 업적만 쌓여요")
-      : "";
-  const nextPuzzle = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="next-puzzle"]'));
-  const hasNext = nextStage() || (mode.puzzle?.number && mode.puzzle.number < PUZZLES.length);
-  nextPuzzle.hidden = reviewPractice || !(rewind || (hasNext && state.over === "clear"));
-  nextPuzzle.querySelector(".btn-label").textContent =
-    mode.timeShiftSource === "demo" ? t("첫 합주") : rewind ? t("되감기") : t("다음 단계");
-  $("time-shift-reset")?.remove();
-  if (mode.timeShiftSource === "official" && mode.past) {
-    const stage = mode.timeShift;
-    panels.results.querySelector('[data-action="menu"]').before(
-      button({
-        id: "time-shift-reset",
-        label: t("처음부터"),
-        icon: "restart",
-        onClick: () => startTimeShift(stage),
-      })
-    );
-  }
-  const retry = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="retry"]'));
-  $("results-free-practice")?.remove();
-  if (firstSprint && state.over !== "clear") {
-    retry.after(
-      button({
-        id: "results-free-practice",
-        label: t("자유 연습"),
-        onClick: () => start(findMode("practice-free"), rules),
-      })
-    );
-  }
-  // R은 언제나 "이번 플레이를 다시": 첫 번째 플레이 뒤에는 다시 기록, 두 번째 플레이 뒤에는 같은 기록으로 2차 재도전
-  retry.querySelector(".btn-label").textContent =
-    mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 하기");
-  // 주 버튼은 하나: 다음 단계가 있으면 다시 하기는 보조 버튼(시간차 되감기 전 판정이 "풀 수 없음"이면 바뀐다)
-  retry.classList.toggle("btn-primary", nextPuzzle.hidden);
-  nextPuzzle.classList.add("btn-primary");
-  lastReplay = recorder ? recorder.finish(state) : null;
-  const survivalRetry = $("survival-retry-seed");
-  survivalRetry.hidden = !survival || !lastReplay;
-  const rescueButton = $("survival-rescue");
-  rescueButton.hidden = !survival || !lastReplay || !state.stats.pieces;
-  if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
-  const watchButton = /** @type {HTMLButtonElement} */ ($("results-watch"));
-  watchButton.disabled = !lastReplay && !failedPuzzleMove;
-  // 시간차에는 리플레이가 없다: 늘 꺼진 버튼 대신 자리를 빼고 통계·공유를 넓힌다(css/results-modes.css)
-  watchButton.hidden = Boolean(mode.timeShift);
-  watchButton.querySelector(".btn-label").textContent = failedPuzzleMove ? t("복기") : t("다시 보기");
-  watchButton.title = failedPuzzleMove ? t("마지막 수 다시 보기") : "";
-  // 피스 몇 개 만에 막힌 판: 비율 값(PPS)은 뜻이 없고, 공유·"마지막 판"으로 남길 만한 판도 아니다(F11)
-  const tooShort = isShortGame(state);
-  const exportButton = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="export"]'));
-  const shareChallenge = Boolean(timeShiftChallengeMoves());
-  exportButton.disabled = !shareChallenge && !mode.trialCode && (!lastReplay || Boolean(versus) || tooShort);
-  exportButton.querySelector(".btn-label").textContent = mode.trialCode ? t("퍼즐 편집") : t("공유");
-  const exportLabel = shareChallenge
-    ? t("시간차 도전 공유")
-    : mode.trialCode
-      ? t("퍼즐 편집·공유")
-      : t("리플레이 공유");
-  exportButton.setAttribute("aria-label", exportLabel);
-  exportButton.title = shareChallenge || mode.trialCode ? exportLabel : t("리플레이 공유(링크·파일)");
-  if (lastReplay && !versus && !tooShort) {
-    replays.saveLast(lastReplay);
-    if (outcome && outcome.rank < MAX_RANKED)
-      replays.saveRanked(recordKey(mode, rules), lastReplay, records.list(mode, rules));
-  }
+      reviewPractice,
+      versus,
+      recorder,
+      guided: Boolean(isGuidedPractice()),
+      usedHint: lessonHintState(state)?.usedHint,
+    },
+    {
+      sprintHistory,
+      practiceProgress,
+      timeShiftProgress,
+      expeditionProgress,
+      records,
+      addVersusResult,
+      puzzleProgress,
+      dailyPuzzleProgress,
+      puzzlePacks,
+      puzzleEditor,
+      customs,
+      achievements,
+      achievementContext,
+      replays,
+    }
+  );
+  finishedSprintHere ||= saved.sprintPlayed;
+  lastReplay = saved.lastReplay;
   recorder = null;
-
-  // 시간차는 규칙이 고정이라 규칙 이름을 붙이지 않는다
-  $("results-mode").textContent = mode.timeShift ? mode.name : `${mode.name} · ${ruleLabel(rules.name)}`;
-  const summary = mode.summary(state);
-  const detail = reviewPractice
-    ? t("마지막 수 연습")
-    : failedPuzzleMove
-      ? reviewReason(mode.puzzle, failedPuzzleMove)
-      : summary.detail || (["blockOut", "lockOut"].includes(state.over) ? t("피스를 놓을 공간이 부족했어요.") : "");
-  $("results-title").textContent = summary.title;
-  $("results-metric").textContent = summary.metric ?? "";
-  $("results-main").textContent = detail;
+  const model = resultModel({
+    ...saved,
+    mode,
+    rules,
+    state,
+    splits,
+    resultPbSplits,
+    race: race?.target,
+    versus,
+    versusRecord: mode.versus ? versusStats()[versusStatKey(mode.versus.id, mode.versus.style)] : undefined,
+    reviewPractice,
+    failedPuzzleMove,
+    firstSprint,
+    countsAchievements: playCounts(),
+    hasNextStage: Boolean(nextStage()),
+    shareChallenge: Boolean(timeShiftChallengeMoves()),
+    pack: mode.packStage && puzzlePacks.find(mode.packStage.code),
+    timeShiftCleared: mode.timeShift ? timeShiftProgress.read() : [],
+    puzzlesCleared: mode.puzzle ? puzzleProgress.cleared().size : 0,
+    finesseInputs: finesse?.lastInputs,
+    keymap: settings.keymap,
+    canRaceBest: Boolean(mode.splits && raceTargetFor(mode, rules)),
+    finesseScene: () => replayView.analyze(saved.lastReplay).finesseScene,
+  });
   fb.clearAction();
   countdownEl.hidden = true;
-  $("results-badge").classList.toggle("is-invisible", !outcome?.isBest);
-
-  const resultNote = mode.battleLesson
-    ? t("공격 {attack}줄 · 상쇄 {blocked}줄 · 상대에게 {sent}줄", {
-        attack: state.garbage.blocked + state.garbage.sent,
-        blocked: state.garbage.blocked,
-        sent: state.garbage.sent,
-      })
-    : survival
-      ? survivalResultText(state.frame, outcome ? outcome.previousBest : best)
-      : race
-        ? raceResultText(state, race.target.best, race.target.friend)
-        : "";
-  const shortNote =
-    tooShort && !mode.timeShift && !mode.trialCode && !mode.packStage && mode.expedition == null
-      ? t("너무 일찍 끝난 판이라 공유하지 않고 마지막 판으로 남기지 않아요")
-      : "";
-  const pack = packStage && puzzlePacks.find(packStage.code);
-  const packNote = !packSaved
-    ? t("퍼즐 팩을 저장하지 못했어요.")
-    : pack
-      ? t("{n} / {total}단계 완료", { n: pack.cleared.length, total: pack.pack.puzzles.length })
-      : "";
-  // 공식 단계를 모두 풀고 마지막 단계를 마쳤으면 완주를 알린다
-  const timeShiftComplete =
-    mode.timeShiftSource === "official" &&
-    state.over === "clear" &&
-    !nextStage() &&
-    TIME_SHIFT_STAGES.every(stage => timeShiftProgress.read().includes(stage.id));
-  if (timeShiftComplete) $("results-title").textContent = t("시간차 완주!");
-  const timeShiftNote = !timeShiftSaved
-    ? t("시간차 완료 진행도를 저장하지 못했어요.")
-    : timeShiftComplete
-      ? t("공식 스테이지를 모두 풀었어요. 공유로 친구에게 내 기록을 도전으로 보내 보세요.")
-      : rewind
-        ? t("이 기록으로 풀 수 있는지 확인하는 중…")
-        : "";
-  $("race-result").textContent = [resultNote, packNote, shortNote, timeShiftNote].filter(Boolean).join(" · ");
-  if (rewind) checkTimeShiftRecord(game);
-  if (!mode.lesson) say([summary.title, summary.metric, detail, resultNote].filter(Boolean).join(" "));
-
-  const seconds = state.frame / 60;
-  if (mode.versus && versus) {
-    const g = state.garbage;
-    const cg = versus.cpu.state.garbage;
-    const vrows = [
-      [t("시간"), formatTime(state.frame)],
-      [t("줄"), String(state.stats.lines)],
-      [t("피스"), String(state.stats.pieces)],
-      [t("초당 피스"), tooShort ? "—" : seconds ? (state.stats.pieces / seconds).toFixed(2) : "0.00"],
-      [t("보낸 줄"), String(g.sent)],
-      [t("막은 쓰레기"), String(g.blocked)],
-      [t("받은 쓰레기"), String(g.received)],
-      [t("CPU가 보낸 줄"), String(cg.sent)],
-    ];
-    const s = versusStats()[versusStatKey(mode.versus.id, mode.versus.style)];
-    vrows.push([t("전적"), s ? t("{win}승 {loss}패", { win: s.win, loss: s.loss }) : "—"]);
-    renderResultStats(vrows);
-    renderResultSplits();
-    showPanel("results");
-    return;
-  }
-  const rows = [
-    [t("시간"), formatTime(state.frame)],
-    [t("점수"), formatScore(state.score)],
-    [t("레벨"), String(state.level)],
-    [t("줄"), String(state.stats.lines)],
-    [t("피스"), String(state.stats.pieces)],
-    [t("초당 피스"), tooShort ? "—" : seconds ? (state.stats.pieces / seconds).toFixed(2) : "0.00"],
-    [t("최고 기록"), best ? mode.formatRecord(best) : "—"],
-  ];
-  // 순위 줄은 늘 둔다(없으면 —) → 결과 화면 높이가 판마다 같다.
-  rows.push([t("순위"), outcome && outcome.rank < 10 ? t("{n}위", { n: outcome.rank + 1 }) : "—"]);
-  // 랭크가 있는 모드: 기록으로 남는 판이면 이 판의 랭크(다음 랭크 기준은 기록 화면에서)
-  if (RANK_STEPS[mode.id]) {
-    const run = { frames: state.frame, score: state.score, lines: state.stats.lines, level: state.level };
-    rows.push([t("랭크"), (mode.isRecordable(state) && rankOf(mode, run, rules)) || "—"]);
-  }
-  if (mode.splits) {
-    const delta = splitDelta(splits, resultPbSplits);
-    if (delta !== null) rows.push([t("최고 기록 대비"), formatSplitComparison(delta)]);
-    if (state.over === "clear") rows.splice(0, 1);
-  }
-  if (mode.battleLesson) {
-    rows.splice(0, rows.length, [t("받은 쓰레기"), String(state.garbage.received)]);
-  }
-  // 퍼즐: 점수·레벨·최고 기록·순위는 뜻이 없다 → 쓴 피스, 지운 줄, 깬 단계(4차 평가 F37)
-  if (mode.puzzle) {
-    rows.splice(
-      0,
-      rows.length,
-      [t("시간"), formatTime(state.frame)],
-      [t("쓴 피스"), `${state.stats.pieces} / ${mode.puzzle.pieces.length}`],
-      [t("줄"), String(state.stats.lines)],
-      mode.dailyPuzzle
-        ? [t("날짜"), mode.dailyPuzzle.key]
-        : [t("깬 단계"), mode.puzzle.number ? `${puzzleProgress.cleared().size} / ${PUZZLES.length}` : "—"]
-    );
-  }
-  // 시간차: 점수·레벨·초당 피스·순위는 뜻이 없다 → 진행 수, 현재·과거 블록이 지운 줄, 완료 단계
-  if (mode.timeShift) {
-    const shift = state.timeShift;
-    rows.splice(
-      0,
-      rows.length,
-      [mode.past ? t("두 번째 플레이") : t("첫 번째 플레이"), `${state.stats.pieces} / ${shift.turns}`],
-      [t("현재 블록이 지운 줄"), String(state.stats.lines - shift.echoLines)],
-      [t("과거 블록이 지운 줄"), mode.past ? String(shift.echoLines) : "—"],
-      [t("완료 단계"), `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`]
-    );
-  }
-  if (mode.lesson) {
-    const path = mode.lesson.path;
-    const steps = [...path, { action: "HARD" }].map(({ action, hold }) => {
-      const code = settings.keymap[action]?.[0];
-      const label = code ? keyLabel(code) : (ACTIONS.find(item => item.id === action)?.label ?? action);
-      return hold ? t("{key} 길게", { key: label }) : label;
-    });
-    const comparison = t("내 입력 {actual}회 · 최소 {minimum}회", {
-      actual: finesse.lastInputs,
-      minimum: path.length,
-    });
-    rows.splice(
-      0,
-      rows.length,
-      [t("이동·회전"), state.over === "clear" ? comparison : t("내 입력 {n}회", { n: finesse.lastInputs })],
-      [t("추천 입력"), steps.join(", ")]
-    );
-    say(`${summary.title}. ${rows[0][1]}. ${t("추천 입력")} ${rows[1][1]}`);
-  }
-  renderResultStats(rows);
-  renderResultSplits();
+  const replay = saved.lastReplay;
+  drawResults(model, {
+    onSegment: replay ? startFrame => watchResultSegment(replay, startFrame) : null,
+    onPractice: practice => practiceFromResult(replay, practice),
+    onTimeShiftReset: stage => startTimeShift(stage),
+    onFreePractice: () => start(findMode("practice-free"), rules),
+  });
+  if (model.rewind) checkTimeShiftRecord(game);
+  say(model.announce);
   showPanel("results");
 };
 
