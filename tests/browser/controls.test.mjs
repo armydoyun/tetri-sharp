@@ -491,6 +491,26 @@ test("피스 몇 개 만에 막힌 판: PPS는 —, 공유는 끄고 이유를 �
   await context.close();
 });
 
+test("너무 일찍 끝난 판은 정보 칸의 초당 피스도 —이고, 다음 판에서는 다시 숫자가 나온다", async () => {
+  const { context, page, errors } = await openPage(() =>
+    localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }))
+  );
+  await startMode(page, "sprint40");
+  for (let i = 0; i < 40 && !(await visible(page, "results")); i++) await page.keyboard.press("Space");
+  await page.waitForFunction(() => !document.getElementById("results")?.hidden);
+  assert.match(await text(page, "results-stats"), /초당 피스—/);
+  await page.waitForFunction(() => document.getElementById("hud-pps")?.textContent === "—", null, { timeout: 3000 });
+
+  await page.click('#results [data-action="retry"]');
+  await page.waitForFunction(() => document.body.dataset.screen === "play", null, { timeout: 3000 });
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => Number(document.getElementById("hud-pps")?.textContent) > 0, null, {
+    timeout: 3000,
+  });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("하드 드롭 연타로 1~2초 만에 막힌 Sprint: 피스가 10개를 넘어도 짧은 판으로 보고 추천 연습도 띄우지 않는다", async () => {
   const { context, page, errors } = await openPage(() =>
     localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }))

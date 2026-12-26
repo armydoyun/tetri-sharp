@@ -760,7 +760,9 @@ const updateHud = () => {
   setText(hud.streak, practice ? `${practice.streak} / ${practice.bestStreak}` : "0 / 0");
   const fin = game?.state.finesse;
   setText(hud.finesse, fin ? `${fin.faults} / ${fin.judged}` : "0 / 0");
-  setText(hud.pps, frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00");
+  // 너무 일찍 끝난 판: 결과 카드처럼 정보 칸도 —(피스 몇 개의 초당 속도는 뜻이 없다)
+  const pps = frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00";
+  setText(hud.pps, screen === "results" && game && isShortGame(game.state) ? "—" : pps);
   const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
   setText(hud.split, formatSplitComparison(delta));
   const ahead = delta === null ? undefined : String(delta < 0);
