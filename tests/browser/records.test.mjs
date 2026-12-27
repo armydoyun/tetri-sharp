@@ -17,6 +17,7 @@ import {
   playReplayFrames,
   openList,
   startMode,
+  clickHome,
 } from "../helpers/app-harness.mjs";
 
 test("기록 화면: 표는 늘 10줄, 조건을 바꿔도 크기가 그대로, 저장된 기록이 1위에 보인다", async () => {
@@ -30,7 +31,7 @@ test("기록 화면: 표는 늘 10줄, 조건을 바꿔도 크기가 그대로, 
     };
     localStorage.setItem("tetrisharp:records", JSON.stringify({ "sprint40|modern": [entry] }));
   });
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   assert.equal(await page.locator("#records").isVisible(), true);
   assert.equal(await page.locator(".records-table tbody tr").count(), 10);
   const size = () =>
@@ -112,7 +113,7 @@ test("Sprint 최고 기록과 달리기: 같은 규칙에서 시작하고 상대
     localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ [key]: replay }));
   }, fixture);
   // 기록 대화상자: 최고 기록 리플레이가 있는 모드·규칙에서만 "최고 기록과 달리기"가 보인다
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await choose(page, "records-rules", "retro");
   assert.equal(await page.locator("#records-race").count(), 0, "Retro 최고 기록은 없다");
   await choose(page, "records-rules", "modern");
@@ -148,7 +149,7 @@ test("Sprint 최고 기록과 달리기: 같은 규칙에서 시작하고 상대
 
 test("기록 이름을 저장하고 플레이하면 그 기록에 당시 이름이 남는다", async () => {
   const { context, page, errors } = await openPage();
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await page.fill("#record-player-name", "  도윤  ");
   await page.getByRole("button", { name: "플레이어 이름 저장" }).click();
   assert.equal(await page.locator("#record-player-name").inputValue(), "도윤");
@@ -161,7 +162,7 @@ test("기록 이름을 저장하고 플레이하면 그 기록에 당시 이름�
   }
   assert.equal(await visible(page, "results"), true);
   await page.keyboard.press("Escape");
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await choose(page, "records-mode", "ultra");
   assert.equal(await page.locator(".record-player").first().textContent(), "도윤");
 
@@ -169,7 +170,7 @@ test("기록 이름을 저장하고 플레이하면 그 기록에 당시 이름�
   await page.locator("#record-player-name").press("Enter");
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await choose(page, "records-mode", "ultra");
   assert.equal(await page.locator("#record-player-name").inputValue(), "친구");
   assert.equal(await page.locator(".record-player").first().textContent(), "도윤");
@@ -209,7 +210,7 @@ test("전체 흐름: Survival 한 판 → 결과·새 기록 → 기록표 리�
   await page.keyboard.press("Escape");
 
   // 기록표: 1위 기록과 그 리플레이
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await choose(page, "records-mode", "survival");
   assert.equal(await page.locator(".records-table tbody tr.is-empty").count(), 9);
   assert.equal(await page.locator("#records-watch").isDisabled(), false);
@@ -315,10 +316,10 @@ test("네트워크 없이 단일 HTML에서 이전 백업을 확인하고 안전
       await page.evaluate(() => localStorage.getItem("tetrisharp:practice:progress")),
       '{"intro-1":"clear"}'
     );
-    await page.click("#watch-last");
+    await clickHome(page, "#watch-last");
     assert.equal(await visible(page, "replay-bar"), true);
     await page.click('[data-replay="exit"]');
-    await page.click("#continue-run");
+    await clickHome(page, "#continue-run");
     await page.waitForFunction(() => document.body.dataset.screen === "play");
     assert.deepEqual(errors, []);
     assert.deepEqual(extraRequests, []);
@@ -413,7 +414,7 @@ test("업적: 이룬 판의 결과 화면에 알리고, 첫 화면 개수와 업
   await page.waitForFunction(() => document.getElementById("puzzles")?.open);
   await page.keyboard.press("Escape");
   assert.match(await text(page, "achievement-progress"), /^1 \/ \d+$/);
-  await page.click("#open-achievements");
+  await clickHome(page, "#open-achievements");
   assert.equal(await page.locator('#achievements [data-achievement="puzzle-pc"].is-done').count(), 1);
   assert.equal(await page.locator('#achievements [data-achievement="puzzle-all"].is-done').count(), 0);
   assert.deepEqual(errors, []);
@@ -434,7 +435,7 @@ test("업적: 맞춤 규칙 판은 결과에 '플레이 업적만 쌓여요'를 
   await page.waitForFunction(() => !document.getElementById("results")?.hidden);
   assert.equal(await text(page, "results-achievements"), "맞춤 규칙 판은 플레이 업적만 쌓여요");
   await page.click('#results [data-action="menu"]');
-  await page.click("#open-achievements");
+  await clickHome(page, "#open-achievements");
   assert.match(await page.locator("#achievements .notice-slot").textContent(), /플레이 업적은 모든 규칙/);
   assert.deepEqual(errors, []);
   await context.close();

@@ -8,7 +8,9 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { build } from "../../tools/build.mjs";
 import { launchOptions } from "./browser.mjs";
-import { clickHomeMode } from "./ui-scenarios.mjs";
+import { clickHome, clickHomeMode } from "./ui-scenarios.mjs";
+
+export { clickHome, openHomeTab, tapHome } from "./ui-scenarios.mjs";
 
 export let dir, html, result, server, url, browser;
 
@@ -34,9 +36,15 @@ after(async () => {
 export const openPage = async (
   initScript = null,
   initArg = undefined,
-  { locale = "ko-KR", frameClock = false, viewport = { width: 1280, height: 900 }, hasTouch = false } = {}
+  {
+    locale = "ko-KR",
+    frameClock = false,
+    viewport = { width: 1280, height: 900 },
+    hasTouch = false,
+    isMobile = false,
+  } = {}
 ) => {
-  const context = await browser.newContext({ locale, viewport, hasTouch, acceptDownloads: true });
+  const context = await browser.newContext({ locale, viewport, hasTouch, isMobile, acceptDownloads: true });
   if (frameClock) {
     await context.addInitScript(() => {
       let now = 0;
@@ -115,7 +123,7 @@ export const openList = async (page, button) => {
   if (await page.locator(`${dialog}[open]`).count()) {
     await page.locator(`${dialog}[open]`).evaluate(d => /** @type {HTMLDialogElement} */ (d).close());
   }
-  await page.click(button);
+  await clickHome(page, button);
 };
 
 export const startMode = async (page, id) => {

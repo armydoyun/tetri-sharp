@@ -1,7 +1,7 @@
 // 연습·훈련·입문 코스
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { openPage, text, openList, startMode } from "../helpers/app-harness.mjs";
+import { openPage, text, openList, startMode, clickHome } from "../helpers/app-harness.mjs";
 
 test("연습: 메뉴에서 고르면 시작하고, 놓을 때마다 성공/시도를 센다", async () => {
   const { context, page, errors } = await openPage();
@@ -131,7 +131,7 @@ test("입문 코스 완료 표시와 수동 Sprint 시도 기록을 볼 수 있�
     await startMode(page, "sprint40");
     await play(Array(30).fill("Space"));
     await page.click('#results [data-action="menu"]');
-    await page.click("#open-records");
+    await clickHome(page, "#open-records");
     await page.click("#sprint-history summary");
     assert.equal(await page.locator("#sprint-history .sprint-dnf").count(), 1);
     assert.equal(await page.locator(".sprint-history-chart li").count(), 3);

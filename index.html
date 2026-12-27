@@ -62,92 +62,128 @@
           <button id="open-settings" class="btn btn-ghost" type="button" aria-label="설정"><span data-icon="sliders"></span><span class="btn-label header-label">설정</span></button>
         </div>
       </header>
-      <!-- 첫 화면: 보드 위 덮개가 아닌 독립된 화면. 넓은 화면에서는 넓게 쓴다 -->
-      <!-- 첫 화면: 게임 메뉴. 넓으면 [규칙·모드 | 도구] 두 칸, 좁으면 한 칸 -->
-      <section id="menu" class="home" aria-label="첫 화면" hidden>
-        <div class="home-main">
-          <section class="home-block home-modes" aria-labelledby="mode-title">
-            <div class="block-head">
-              <h2 id="mode-title" class="section-title">플레이 모드</h2>
-              <a id="active-rules" class="active-rules" href="#rules-title"></a>
-            </div>
+      <!-- 첫 화면: 보드 위 덮개가 아닌 독립된 화면. 목적별 세 탭(플레이 | 퍼즐·연습 | 기록).
+           탭 줄은 js/ui/home.js가 #home-tabs 자리에 만들고, 고른 탭은 #menu[data-tab]으로 CSS가 보여 준다 -->
+      <section id="menu" class="home" data-tab="play" aria-label="첫 화면" hidden>
+        <div id="home-tabs"></div>
+        <div class="home-panels">
+          <div class="home-panel" data-panel="play" role="group" aria-label="플레이">
+            <!-- 처음이면 환영 카드 → 이어서 하기 → 오늘 → 규칙 → 모드 -->
+            <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
+              <div class="welcome-text">
+                <h2 id="welcome-title">처음 오셨나요?</h2>
+                <p>조작법과 추천 순서, 편하게 하는 설정을 짧게 알려 드릴게요.</p>
+              </div>
+              <div class="welcome-actions">
+                <button id="welcome-open" class="btn btn-primary btn-small" type="button"><span data-icon="help"></span><span class="btn-label">안내 보기</span></button>
+                <!-- 소리는 공용 PC를 생각해 기본으로 꺼 두지만, 처음 온 사람이 여기서 바로 켤 수 있게 한다 -->
+                <button id="welcome-sound" class="btn btn-small" type="button" aria-pressed="false"><span class="btn-label">소리 켜기</span></button>
+                <button id="welcome-close" class="btn btn-ghost btn-small" type="button" aria-label="안내 닫기"><span data-icon="close"></span></button>
+              </div>
+            </section>
+
             <button id="continue-run" class="btn btn-primary btn-split" type="button" hidden>
               <span class="btn-label">이어서 하기</span><small id="continue-run-info" class="btn-meta"></small>
             </button>
-            <div id="mode-list" class="menu-list"></div>
-            <details id="more-modes" class="more-modes">
-              <summary id="more-modes-toggle">다른 모드</summary>
-              <div id="more-mode-list" class="menu-list"></div>
-            </details>
-          </section>
 
-          <nav class="home-shortcuts" aria-label="연습·퍼즐·기록">
-            <button id="open-daily-puzzle" class="btn btn-small btn-split" type="button"><span class="btn-label">오늘의 퍼즐</span></button>
-            <button id="open-puzzles" class="btn btn-small btn-split" type="button"><span class="btn-label">퍼즐</span><small id="puzzle-progress" class="btn-meta"></small></button>
-            <button id="open-time-shift" data-mode="time-shift-1" class="btn btn-small btn-split" type="button"><span class="btn-label">시간차</span><small id="time-shift-progress" class="btn-meta"></small></button>
-            <a class="home-tools-link" href="#training-tools-title">연습·기록</a>
-          </nav>
-          <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
-            <div class="welcome-text">
-              <h2 id="welcome-title">처음 오셨나요?</h2>
-              <p>조작법과 추천 순서, 편하게 하는 설정을 짧게 알려 드릴게요.</p>
-            </div>
-            <div class="welcome-actions">
-              <button id="welcome-open" class="btn btn-primary btn-small" type="button"><span data-icon="help"></span><span class="btn-label">안내 보기</span></button>
-              <!-- 소리는 공용 PC를 생각해 기본으로 꺼 두지만, 처음 온 사람이 여기서 바로 켤 수 있게 한다 -->
-              <button id="welcome-sound" class="btn btn-small" type="button" aria-pressed="false"><span class="btn-label">소리 켜기</span></button>
-              <button id="welcome-close" class="btn btn-ghost btn-small" type="button" aria-label="안내 닫기"><span data-icon="close"></span></button>
-            </div>
-          </section>
+            <!-- 낮은 가로 화면에서는 이 묶음이 오른쪽 칸(css/home-responsive.css). 그 밖에는 없는 것처럼 배치한다 -->
+            <div class="play-side">
+              <section class="home-block" aria-labelledby="today-title">
+                <!-- 카드 이름이 이미 "오늘의 …"라 제목은 화면 읽기에만 -->
+                <h2 id="today-title" class="sr-only">오늘</h2>
+                <!-- 오늘의 도전 줄은 js/ui/home.js가 앞에 넣는다 -->
+                <div id="today-list" class="menu-list">
+                  <button id="open-daily-puzzle" class="menu-row menu-row-stacked" type="button">
+                    <span class="menu-text"><strong>오늘의 퍼즐</strong><small id="daily-puzzle-info"></small></span><span data-icon="chevron-right"></span>
+                  </button>
+                </div>
+              </section>
 
-          <section class="home-block rule-card" aria-labelledby="rules-title">
-            <div class="block-head">
-              <h2 id="rules-title" class="section-title">규칙</h2>
-              <button id="edit-rules" type="button" class="btn btn-small" title="맞춤 규칙 편집">
-                <span data-icon="edit"></span><span class="btn-label">편집</span>
-              </button>
+              <!-- 규칙은 영향을 주는 모드 목록 위에 둔다 -->
+              <section class="home-block rule-card" aria-labelledby="rules-title">
+                <div class="block-head">
+                  <h2 id="rules-title" class="section-title">규칙</h2>
+                  <button id="edit-rules" type="button" class="btn btn-small" title="맞춤 규칙 편집">
+                    <span data-icon="edit"></span><span class="btn-label">편집</span>
+                  </button>
+                </div>
+                <div id="rule-tabs" class="segmented rule-tabs" role="group" aria-label="규칙"></div>
+                <!-- 고른 규칙 설명: 탭 바로 아래, 두 줄 자리를 늘 차지한다 -->
+                <p id="rule-desc" class="rule-desc"></p>
+                <!-- Custom일 때: 내 규칙 고르기 + 공유. 다른 규칙일 때는 같은 높이로 Custom 안내(탭을 바꿔도 아래가 움직이지 않고, 빈칸도 없다) -->
+                <div id="rule-slot-row" class="rule-slot-home"></div>
+              </section>
             </div>
-            <div id="rule-tabs" class="segmented rule-tabs" role="group" aria-label="규칙"></div>
-            <!-- 고른 규칙 설명: 탭 바로 아래, 두 줄 자리를 늘 차지한다 -->
-            <p id="rule-desc" class="rule-desc"></p>
-            <!-- Custom일 때: 내 규칙 고르기 + 공유. 다른 규칙일 때는 같은 높이로 Custom 안내(탭을 바꿔도 아래가 움직이지 않고, 빈칸도 없다) -->
-            <div id="rule-slot-row" class="rule-slot-home"></div>
-          </section>
+
+            <section class="home-block home-modes" aria-labelledby="mode-title">
+              <div class="block-head">
+                <h2 id="mode-title" class="section-title">플레이 모드</h2>
+                <p id="active-rules" class="active-rules"></p>
+              </div>
+              <div id="mode-list" class="menu-list"></div>
+              <details id="more-modes" class="more-modes">
+                <summary id="more-modes-toggle">다른 모드</summary>
+                <div id="more-mode-list" class="menu-list"></div>
+              </details>
+            </section>
+          </div>
+
+          <div class="home-panel" data-panel="learn" role="group" aria-label="퍼즐·연습">
+            <section class="home-block" aria-labelledby="puzzle-tools-title">
+              <div class="block-head">
+                <h2 id="puzzle-tools-title" class="section-title">퍼즐</h2>
+              </div>
+              <div class="tool-list">
+                <button id="open-puzzles" class="tool-row" type="button"><span class="tool-label">퍼즐</span><small id="puzzle-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
+                <button id="open-puzzle-packs" class="tool-row" type="button"><span class="tool-label">퍼즐 팩</span><span data-icon="chevron-right"></span></button>
+                <button id="open-time-shift" data-mode="time-shift-1" class="tool-row" type="button"><span class="tool-label">시간차</span><small id="time-shift-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
+              </div>
+            </section>
+
+            <section class="home-block" aria-labelledby="learn-title">
+              <div class="block-head">
+                <h2 id="learn-title" class="section-title">배우기</h2>
+              </div>
+              <div class="tool-list">
+                <button id="open-expedition" data-mode="expedition" class="tool-row" type="button"><span class="tool-label">규칙 원정</span><small id="expedition-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
+                <button id="open-practice" class="tool-row" type="button"><span class="tool-label">연습</span><span data-icon="chevron-right"></span></button>
+              </div>
+              <details class="help-card">
+                <summary id="help-title">조작법</summary>
+                <p id="key-help" class="keys" aria-label="조작 안내"></p>
+              </details>
+            </section>
+          </div>
+
+          <div class="home-panel" data-panel="records" role="group" aria-label="기록">
+            <section class="home-block" aria-labelledby="records-tools-title">
+              <div class="block-head">
+                <h2 id="records-tools-title" class="section-title">기록</h2>
+              </div>
+              <div class="tool-list">
+                <button id="open-records" class="tool-row" type="button"><span class="tool-label">기록</span><span data-icon="chevron-right"></span></button>
+                <button id="open-achievements" class="tool-row" type="button"><span class="tool-label">업적</span><small id="achievement-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
+              </div>
+            </section>
+
+            <!-- 다시 보기: 마지막 판만. 리플레이 파일 열기와 백업은 설정의 데이터 탭,
+                 내 기록과 달리기는 기록 대화상자와 결과 화면에서 한다 -->
+            <section class="home-block" aria-labelledby="replay-tools-title">
+              <div class="block-head">
+                <h2 id="replay-tools-title" class="section-title">다시 보기</h2>
+              </div>
+              <div class="tool-list">
+                <button id="watch-last" class="tool-row" type="button" disabled><span class="tool-label">마지막 판 다시 보기</span><small class="tool-note">저장된 판 없음</small><span data-icon="chevron-right"></span></button>
+              </div>
+            </section>
+          </div>
         </div>
 
-        <aside class="home-side" aria-label="플레이 도구">
-          <section class="home-block" aria-labelledby="training-tools-title">
-            <div class="block-head">
-              <h2 id="training-tools-title" class="section-title" tabindex="-1">연습과 기록</h2>
-            </div>
-            <div class="tool-list">
-              <button id="open-practice" class="tool-row" type="button"><span class="tool-label">연습</span><span data-icon="chevron-right"></span></button>
-              <button id="open-puzzle-packs" class="tool-row" type="button"><span class="tool-label">퍼즐 팩</span><span data-icon="chevron-right"></span></button>
-              <button id="open-records" class="tool-row" type="button"><span class="tool-label">기록</span><span data-icon="chevron-right"></span></button>
-              <button id="open-achievements" class="tool-row" type="button"><span class="tool-label">업적</span><small id="achievement-progress" class="tool-meta num"></small><span data-icon="chevron-right"></span></button>
-            </div>
-          </section>
-
-          <!-- 다시 보기: 마지막 판만. 리플레이 파일 열기와 백업은 설정의 데이터 탭,
-               내 기록과 달리기는 기록 대화상자와 결과 화면에서 한다 -->
-          <section class="home-block" aria-labelledby="replay-tools-title">
-            <div class="block-head">
-              <h2 id="replay-tools-title" class="section-title">다시 보기</h2>
-            </div>
-            <div class="tool-list">
-              <button id="watch-last" class="tool-row" type="button" disabled><span class="tool-label">마지막 판 다시 보기</span><small class="tool-note">저장된 판 없음</small><span data-icon="chevron-right"></span></button>
-            </div>
-          </section>
-          <!-- 파일 고르기 창은 설정의 데이터 탭에서 연다(화면에는 보이지 않는다) -->
-          <input id="replay-file" type="file" accept=".json,application/json" hidden />
-          <input id="backup-file" type="file" accept=".json,application/json" hidden />
-
-          <p id="menu-notice" class="notice-slot menu-notice" role="status"></p>
-          <details class="help-card">
-            <summary id="help-title">조작법</summary>
-            <p id="key-help" class="keys" aria-label="조작 안내"></p>
-          </details>
-        </aside>
+        <!-- 알림 줄은 탭 밖: 어느 탭에서도 보인다(링크 오류는 js가 패널 위로 올린다) -->
+        <p id="menu-notice" class="notice-slot menu-notice" role="status"></p>
+        <!-- 파일 고르기 창은 설정의 데이터 탭에서 연다(화면에는 보이지 않는다) -->
+        <input id="replay-file" type="file" accept=".json,application/json" hidden />
+        <input id="backup-file" type="file" accept=".json,application/json" hidden />
       </section>
 
       <!-- 게임 화면: 첫 화면에서는 숨긴다 -->

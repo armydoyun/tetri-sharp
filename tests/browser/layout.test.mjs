@@ -5,13 +5,26 @@ import fs from "node:fs";
 import { chromium } from "playwright";
 import { launchOptions } from "../helpers/browser.mjs";
 import { auditInPage } from "../helpers/ui-audit.mjs";
-import { url, browser, openPage, choose, text, visible, openList, startMode, rects } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openPage,
+  choose,
+  text,
+  visible,
+  openList,
+  startMode,
+  rects,
+  clickHome,
+  tapHome,
+  openHomeTab,
+} from "../helpers/app-harness.mjs";
 
 // ---- 디자인 시스템: 원칙 2(레이아웃 고정)와 테마 — docs/DESIGN_SYSTEM.md ----
 
 test("레이아웃 고정: 규칙 탭을 바꾸거나 메뉴 알림이 생겨도 메뉴 요소가 움직이지 않는다", async () => {
   const { context, page, errors } = await openPage();
-  const sels = ["#rule-tabs", "#edit-rules", "#mode-list", "#mode-list .menu-row", "#watch-last", "#board"];
+  const sels = ["#rule-tabs", "#edit-rules", "#mode-list", "#mode-list .menu-row", "#home-tabs", "#board"];
   const before = await rects(page, sels);
   for (const id of ["retro", "arcade", "custom", "modern", "custom"]) {
     await page.click(`[data-rules="${id}"]`);
@@ -181,7 +194,7 @@ test("글자 잘림 없음: 첫 화면·설정 모든 탭·규칙 편집 모든 
       await check(`규칙/${t}`);
     }
     await page.click("#rules-close");
-    await page.click("#open-records");
+    await clickHome(page, "#open-records");
     await check("기록");
     await page.click("#records-close");
     await openList(page, "#open-practice");
@@ -232,7 +245,7 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
     "생존",
   ]);
   assert.deepEqual(await ruleNames(), ["모던", "레트로", "아케이드", "맞춤"]);
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   assert.equal(await page.locator("#records-mode .select-value").textContent(), "40줄 스프린트");
   await page.click("#records-mode");
   assert.equal(await page.locator('#records-mode-list [data-value="zen"]').textContent(), "무한 (이전 규칙)");
@@ -280,7 +293,7 @@ test("글자 잘림 없음(영어): 첫 화면·설정·기록·연습", async (
       await check(`settings/${tab}`);
     }
     await page.click("#settings-close");
-    await page.click("#open-records");
+    await clickHome(page, "#open-records");
     await check("records");
     await page.click("#records-close");
     await openList(page, "#open-practice");
@@ -292,7 +305,7 @@ test("글자 잘림 없음(영어): 첫 화면·설정·기록·연습", async (
 
 test("드롭다운: 키보드로 열고 고르며, Esc는 목록만 닫고 대화상자는 그대로", async () => {
   const { context, page, errors } = await openPage();
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await page.focus("#records-mode");
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.locator("#records-mode-list").isVisible(), true, "↓로 열린다");
@@ -326,10 +339,11 @@ test("조작법을 펼쳐 페이지가 길어져도(스크롤바가 생겨도) �
     await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
     const xs = () =>
       page.evaluate(() =>
-        [".logo", ".home-main", ".home-side", "#mode-list"].map(s =>
+        [".logo", "#home-tabs", '[data-panel="learn"]', "#open-practice"].map(s =>
           Math.round(document.querySelector(s).getBoundingClientRect().x)
         )
       );
+    await openHomeTab(page, "#help-title");
     const closed = await xs();
     await page.click("#help-title");
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), "펼치면 스크롤이 생긴다");
@@ -372,14 +386,14 @@ test("대화상자: 열면 맨 위부터 보이고, 끝까지 내려도 마지�
   // 열자마자 아래로 스크롤된 채 뜨면 위쪽 설정이 안 보인다(5차 검수 F39: 퍼즐 만들기)
   for (const opener of ["#open-achievements", "#open-puzzles #puzzle-create"]) {
     const [first, second] = opener.split(" ");
-    await page.click(first);
+    await clickHome(page, first);
     if (second) await page.click(second);
     await page.waitForTimeout(100);
     assert.equal(await openBody(), 0, `${opener} 열면 맨 위`);
     await page.keyboard.press("Escape");
   }
   for (const opener of ["#open-help", "#open-practice", "#open-puzzles", "#open-records", "#open-settings"]) {
-    await page.click(opener);
+    await clickHome(page, opener);
     await page.waitForTimeout(100);
     assert.equal(await openBody(), 0, `${opener} 열면 맨 위`);
     const gap = await page.evaluate(() => {
@@ -497,7 +511,7 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     assert.equal(await page.locator("#results-stats").isVisible(), true, `결과 통계가 보인다 · ${where}`);
 
     await page.goto(url);
-    await page.tap("#watch-last");
+    await tapHome(page, "#watch-last");
     await page.waitForFunction(() => document.body.dataset.screen === "replay");
     await page.waitForTimeout(100);
     const board = await page.locator("#board").boundingBox();
@@ -535,8 +549,8 @@ test("첫 화면 정리: 백업·리플레이 파일은 설정의 데이터 탭,
     localStorage.setItem("tetrisharp:records", JSON.stringify({ "sprint40|modern": [record] }));
     localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ "sprint40|modern": [replay] }));
   }, fixture);
-  // 첫 화면 오른쪽은 두 블록: 연습과 기록 · 다시 보기
-  assert.equal(await page.locator(".home-side .home-block").count(), 2);
+  // 기록 탭은 두 블록: 기록 · 다시 보기
+  assert.equal(await page.locator('[data-panel="records"] .home-block').count(), 2);
   for (const gone of ["#export-backup", "#import-backup", "#open-replay", "#race-modes"])
     assert.equal(await page.locator(`#menu ${gone}`).count(), 0, `${gone}는 첫 화면에 없다`);
 
@@ -548,7 +562,7 @@ test("첫 화면 정리: 백업·리플레이 파일은 설정의 데이터 탭,
   await page.keyboard.press("Escape");
 
   // 기록 대화상자에서 최고 기록과 달리기
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await page.click("#records-race");
   await page.waitForFunction(() => ["countdown", "play"].includes(document.body.dataset.screen));
   assert.equal(await visible(page, "race-panel"), true);
@@ -573,6 +587,7 @@ test("키보드: 대화상자는 열면 안으로 포커스가 가고, Esc로 �
     ["open-records", "records"],
     ["open-achievements", "achievements"],
   ]) {
+    await openHomeTab(page, `#${opener}`);
     await page.focus(`#${opener}`);
     await page.keyboard.press("Enter");
     // 몇몇 대화상자는 그린 다음 차례에 포커스를 옮긴다(느린 CI 기계에서는 바로 재면 아직 밖에 있다)
@@ -632,7 +647,7 @@ test("첫 화면 로고: 여섯 번은 아무 일 없고, 3초 안에 일곱 번
     assert.equal(await page.locator(".theme-stage-name").textContent(), "샤프");
     await page.click("#settings-close");
 
-    await page.click("#open-achievements");
+    await clickHome(page, "#open-achievements");
     assert.match(await page.locator('[data-achievement="secret-sharp"]').textContent(), /샵을 찾았다/);
     assert.deepEqual(errors, []);
   } finally {
@@ -654,12 +669,18 @@ test("첫 화면은 바로 시작할 모드를 먼저 보여 주고 다른 모�
     assert.equal(await page.locator("#more-modes").getAttribute("open"), null);
     assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), false);
     assert.equal(await page.locator('#mode-list [data-mode="time-shift-1"]').count(), 0);
-    // 시간차는 플레이 모드 목록이 아니라 퍼즐 바로가기 줄에 둔다
-    assert.equal(await page.locator("#open-time-shift").evaluate(el => el.closest("nav")?.className), "home-shortcuts");
+    // 시간차는 플레이 모드 목록이 아니라 퍼즐·연습 탭에 둔다
+    assert.equal(
+      await page.locator("#open-time-shift").evaluate(el => el.closest(".home-panel")?.getAttribute("data-panel")),
+      "learn"
+    );
     assert.equal(await page.locator("#open-puzzles, #open-daily-puzzle, #open-time-shift").count(), 3);
     assert.deepEqual(await page.evaluate(auditInPage), []);
+    // 순서는 오늘 → 규칙 → 모드(설계 §3.2)라 아주 작은 화면에서는 모드가 첫 화면 아래다. 처음 포커스는 Sprint라 Enter로 바로 시작한다
     const sprint = await page.locator('#mode-list [data-mode="sprint40"]').boundingBox();
-    assert.ok(sprint.y >= 0 && sprint.y + sprint.height <= 568);
+    const rules = await page.locator(".rule-card").boundingBox();
+    assert.ok(rules.y + rules.height <= sprint.y, "규칙은 영향을 주는 모드 목록 위");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-mode")), "sprint40");
     await page.locator("#more-modes-toggle").focus();
     await page.keyboard.press("Enter");
     assert.equal(await page.locator('#more-mode-list [data-mode="ultra"]').isVisible(), true);
@@ -703,12 +724,12 @@ test("뒤로가기: 게임·대화상자에서는 페이지를 떠나지 않고 
       await guard(false);
 
       // 결과 화면 → 목록 → 목록 닫기
-      await page.locator('[data-mode="time-shift-1"]').click();
+      await clickHome(page, '[data-mode="time-shift-1"]');
       await guard(true);
       await back();
       await page.waitForFunction(() => !document.getElementById("time-shift-stages")?.open, null, { polling: 25 });
       await guard(false);
-      await page.locator('[data-mode="time-shift-1"]').click();
+      await clickHome(page, '[data-mode="time-shift-1"]');
       await page.locator('[data-time-shift-stage="time-shift-1"]').click();
       await screen("play");
       for (let i = 0; i < 2; i++) {

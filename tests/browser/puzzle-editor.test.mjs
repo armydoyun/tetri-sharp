@@ -3,7 +3,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { PUZZLES } from "../../js/modes/puzzles.js";
-import { url, browser, openPage, choose, text, visible, openList, pickTemplate } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openPage,
+  choose,
+  text,
+  visible,
+  openList,
+  pickTemplate,
+  clickHome,
+  tapHome,
+  openHomeTab,
+} from "../helpers/app-harness.mjs";
 
 test("퍼즐 만들기: 도장과 피스 순서 단축키는 조작 버튼에 포커스가 있어도 동작한다", async () => {
   const { context, page } = await openPage();
@@ -118,7 +130,7 @@ test("좁은 터치 화면: 퍼즐 도구를 읽을 수 있고 색 견본을 44p
     hasTouch: true,
   });
   try {
-    await page.tap("#open-puzzles");
+    await tapHome(page, "#open-puzzles");
     await page.tap("#puzzle-create");
     assert.equal(await page.getByRole("dialog", { name: "Create puzzle", exact: true }).isVisible(), true);
     const goalFits = await page
@@ -698,7 +710,7 @@ test("내 퍼즐·받은 퍼즐: 고치면 저절로 저장되고, 목록에서 
   const rows = (p = page) =>
     p.$$eval(".custom-puzzle-row", els => els.map(e => e.innerText.replace(/\s+/g, " ").trim()));
   const openTab = async (tab, p = page) => {
-    if (!(await p.locator("#puzzles[open]").count())) await p.click("#open-puzzles");
+    if (!(await p.locator("#puzzles[open]").count())) await clickHome(p, "#open-puzzles");
     await p.click(`#puzzles .dialog-tabs [data-value="${tab}"]`);
   };
   const solve = async p => {
@@ -930,10 +942,10 @@ test("만든 퍼즐: 시험 플레이 성공 후에만 공유하고, 휴대폰�
       true,
       "깨진 링크 안내는 스크롤하기 전에 보인다"
     );
-    const tools = invalid.locator(".home-tools-link");
-    assert.equal(await tools.evaluate(link => link.getBoundingClientRect().bottom <= innerHeight), true);
+    // 연습 도구는 스크롤하지 않고 탭으로 간다
+    const tools = invalid.locator('#home-tabs [data-value="learn"]');
+    assert.equal(await tools.evaluate(tab => tab.getBoundingClientRect().bottom <= innerHeight), true);
     await tools.tap();
-    await invalid.waitForFunction(() => location.hash === "#training-tools-title");
     assert.equal(
       await invalid.locator("#open-practice").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),
       true
@@ -964,6 +976,7 @@ test("모바일 퍼즐 편집판: 스와이프는 스크롤하고 탭과 끌어 
     const page = await context.newPage();
     await page.goto(url);
     const shortcut = page.locator("#open-puzzles");
+    await openHomeTab(page, "#open-puzzles", "tap");
     assert.ok((await shortcut.boundingBox()).y + (await shortcut.boundingBox()).height <= 568);
     await shortcut.tap();
     await page.locator("#puzzle-close").tap();

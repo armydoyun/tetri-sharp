@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { launchOptions } from "../tests/helpers/browser.mjs";
+import { clickHome, openHomeTab } from "../tests/helpers/ui-scenarios.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = path.join(ROOT, "deploy", "index.html");
@@ -61,7 +62,12 @@ const measure = async (browser, { width, height, touch }) => {
   const home = await page.evaluate(measureHome);
 
   await page.click("#welcome-close");
-  await page.click("#more-modes-toggle");
+  // 처음 안내를 닫은 상태의 탭별 페이지 높이(docs/REDESIGN_BLUEPRINT.md §3.2)
+  const tabs = {};
+  for (const tab of ["learn", "records", "play"]) {
+    await page.click(`#home-tabs [data-value="${tab}"]`);
+    tabs[tab] = await page.evaluate(() => document.documentElement.scrollHeight);
+  }
 
   const scroll = {};
   for (const [key, opener] of [
@@ -69,24 +75,25 @@ const measure = async (browser, { width, height, touch }) => {
     ["achievements", "#open-achievements"],
     ["settings", "#open-settings"],
   ]) {
+    if (opener !== "#open-settings") await openHomeTab(page, opener);
     await page.click(opener);
     scroll[key] = await dialogScroll(page);
     await closeDialog(page);
   }
-  await page.click("#open-puzzles");
+  await clickHome(page, "#open-puzzles");
   await page.click("#puzzle-create");
   await page.locator("#puzzle-template").waitFor();
   scroll.editor = await dialogScroll(page);
   await closeDialog(page);
 
-  await page.click('[data-mode="sprint40"]');
+  await clickHome(page, '[data-mode="sprint40"]');
   await page.waitForFunction(() => document.body.dataset.screen === "play");
   await page.waitForTimeout(300);
   const board = await page.locator("#board").boundingBox();
 
   if (errors.length) throw new Error(`${width}×${height} 페이지 오류: ${errors.join(" / ")}`);
   await context.close();
-  return { home, scroll, board };
+  return { home, tabs, scroll, board };
 };
 
 if (!fs.existsSync(PAGE)) throw new Error("deploy/index.html이 없습니다. 먼저 npm run build를 실행하세요.");
@@ -107,6 +114,9 @@ console.log(
     `| --- | ${SIZES.map(() => "---").join(" | ")} |`,
     row("홈 페이지 높이(px)", r => number(r.home.height)),
     row("홈 첫 화면에 보이는 조작 / 전체", r => `${r.home.inView}/${r.home.total}`),
+    row("안내 닫은 뒤 플레이 탭 높이(px)", r => number(r.tabs.play)),
+    row("안내 닫은 뒤 퍼즐·연습 탭 높이(px)", r => number(r.tabs.learn)),
+    row("안내 닫은 뒤 기록 탭 높이(px)", r => number(r.tabs.records)),
     row("게임 보드(px)", r => `${Math.round(r.board.width)}×${Math.round(r.board.height)}`),
     row("퍼즐 목록 안쪽 스크롤(px)", r => number(r.scroll.puzzles)),
     row("업적 안쪽 스크롤(px)", r => number(r.scroll.achievements)),

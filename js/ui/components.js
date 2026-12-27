@@ -203,16 +203,28 @@ export const segmentButtons = (options, value, onChange) =>
 /**
  * 목록 줄. 번호가 있으면 [번호 | 이름·설명 | 정보 | >](연습·CPU 난이도),
  * 없으면 [이름·설명 / 정보 | >](첫 화면 모드 목록, .menu-row-stacked). 정보 칸은 비어 있어도 자리를 차지한다.
+ * titleMeta: 정보를 이름·설명 칸 안에 둔다(.menu-row-title-meta, 좁은 화면에서는 이름과 같은 줄 오른쪽).
  * @param {{ index?: number, title: string, desc: string, meta?: string, onClick: () => void, [attr: string]: any }} o
  * @returns {HTMLButtonElement}
  */
-export const menuRow = ({ index, title, desc, meta, onClick, ...attrs }) => {
+export const menuRow = ({ index, title, desc, meta, titleMeta = false, onClick, ...attrs }) => {
+  const info = meta === undefined ? [] : [el("span", { class: "mode-best num", text: meta })];
   const b = el(
     "button",
-    { type: "button", ...attrs, class: index === undefined ? "menu-row menu-row-stacked" : "menu-row" },
+    {
+      type: "button",
+      ...attrs,
+      class: index === undefined ? `menu-row menu-row-stacked${titleMeta ? " menu-row-title-meta" : ""}` : "menu-row",
+    },
     ...(index === undefined ? [] : [el("span", { class: "menu-index num", text: String(index).padStart(2, "0") })]),
-    el("span", { class: "menu-text" }, el("strong", { text: title }), el("small", { text: desc })),
-    ...(meta === undefined ? [] : [el("span", { class: "mode-best num", text: meta })]),
+    el(
+      "span",
+      { class: "menu-text" },
+      el("strong", { text: title }),
+      el("small", { text: desc }),
+      ...(titleMeta ? info : [])
+    ),
+    ...(titleMeta ? [] : info),
     iconSvg(attrs.disabled ? "lock" : "chevron-right")
   );
   b.addEventListener("click", onClick);

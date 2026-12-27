@@ -2,8 +2,33 @@
 // auditInPage()로 문제를 모은다. 브라우저 테스트(tests/browser/ui-audit.test.mjs)와 수동 검수가 함께 쓴다.
 import { auditInPage } from "./ui-audit.mjs";
 
+/** 첫 화면에서 이 조작이 있는 탭을 연다(이미 열려 있거나 탭 밖이면 그대로). 탭을 바꿨으면 true */
+export const openHomeTab = async (page, selector, press = "click") => {
+  // 첫 화면을 다시 그리는 사이에 떨어져 나간 요소를 잡았으면(null) 다시 찾는다
+  let tab = null;
+  while (tab === null)
+    tab = await page
+      .locator(selector)
+      .first()
+      .evaluate(el => (el.isConnected ? (el.closest(".home-panel")?.getAttribute("data-panel") ?? "") : null));
+  if (!tab || (await page.locator(`#menu[data-tab="${tab}"]`).count())) return false;
+  await page[press](`#home-tabs [data-value="${tab}"]`);
+  return true;
+};
+
+/** 첫 화면의 조작을 누른다: 있는 탭을 먼저 연다 */
+export const clickHome = async (page, selector) => {
+  await openHomeTab(page, selector);
+  await page.click(selector);
+};
+export const tapHome = async (page, selector) => {
+  await openHomeTab(page, selector, "tap");
+  await page.tap(selector);
+};
+
 export const clickHomeMode = async (page, id) => {
   const selector = `[data-mode="${id}"]`;
+  await openHomeTab(page, selector);
   if (await page.locator(`#more-modes:not([open]) ${selector}`).count()) await page.click("#more-modes-toggle");
   await page.click(selector);
 };
@@ -89,12 +114,16 @@ const scenarios = async (page, quick) => {
   const tabs = dialogSel =>
     page.$$eval(`${dialogSel} .dialog-tabs [data-value]`, els => els.map(e => e.getAttribute("data-value")));
 
-  // ---- 첫 화면 ----
-  await check("첫 화면");
+  // ---- 첫 화면: 세 탭 ----
+  for (const tab of ["learn", "records", "play"]) {
+    await page.click(`#home-tabs [data-value="${tab}"]`);
+    await check(`첫 화면 ${tab} 탭`);
+  }
   for (const r of ["retro", "arcade", "custom", "modern"]) {
     await page.click(`[data-rules="${r}"]`);
     await check(`첫 화면 규칙 ${r}`);
   }
+  await openHomeTab(page, "#help-title");
   if (await page.isVisible("#help-title")) {
     await page.click("#help-title");
     await check("첫 화면 조작법 펼침");
@@ -124,7 +153,7 @@ const scenarios = async (page, quick) => {
   await esc();
 
   // ---- Custom 규칙 ----
-  await page.click('[data-rules="custom"]');
+  await clickHome(page, '[data-rules="custom"]');
   await page.click("#edit-rules");
   for (const tab of await tabs("#rules-editor")) {
     await page.click(`#rules-editor .dialog-tabs [data-value="${tab}"]`);
@@ -148,18 +177,18 @@ const scenarios = async (page, quick) => {
   await page.click('[data-rules="modern"]');
 
   // ---- 기록 · 연습 · 대전 · 오늘의 도전 ----
-  await page.click("#open-records");
+  await clickHome(page, "#open-records");
   await check("기록");
   await dropdowns("기록", "#records");
   await esc();
-  await page.click("#open-practice");
+  await clickHome(page, "#open-practice");
   await check("연습");
   await esc();
-  await page.click("#open-daily-puzzle");
+  await clickHome(page, "#open-daily-puzzle");
   await page.locator("#daily-puzzle-play:enabled").waitFor();
   await check("오늘의 퍼즐");
   await esc();
-  await page.click("#open-puzzles");
+  await clickHome(page, "#open-puzzles");
   await page.click("#puzzle-create");
   await check("퍼즐 만들기");
   for (const tool of ["row", "garbage", "cell"]) {
@@ -184,14 +213,14 @@ const scenarios = async (page, quick) => {
   await switches("퍼즐 만들기 미노별 스핀", "#puzzle-spin-details");
   await esc();
   // 퍼즐 목록의 내 퍼즐(방금 편집기가 저장한 퍼즐 한 줄)·받은 퍼즐(빈 목록) 탭
-  await page.click("#open-puzzles");
+  await clickHome(page, "#open-puzzles");
   for (const tab of ["mine", "received", "stages"]) {
     await page.click(`#puzzles .dialog-tabs [data-value="${tab}"]`);
     await check(`퍼즐 목록 ${tab}`);
   }
   await esc();
   if (await page.$('[data-mode="versus"]')) {
-    await page.click('[data-mode="versus"]');
+    await clickHome(page, '[data-mode="versus"]');
     await check("CPU 대전 난이도");
     await esc();
   }
@@ -241,7 +270,7 @@ const scenarios = async (page, quick) => {
   }
   // CPU 대전 화면
   if (await page.$('[data-mode="versus"]')) {
-    await page.click('[data-mode="versus"]');
+    await clickHome(page, '[data-mode="versus"]');
     await page.click('#versus [data-level="hard"]');
     await page.waitForFunction(() => document.body.dataset.screen === "play", null, { timeout: 3000 });
     await page.waitForTimeout(1500);

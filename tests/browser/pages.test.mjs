@@ -8,6 +8,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { buildPages } from "../../tools/build.mjs";
 import { launchOptions } from "../helpers/browser.mjs";
+import { clickHome } from "../helpers/ui-scenarios.mjs";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -116,10 +117,10 @@ test("설치 캐시로 서버 장애와 오프라인 상태에서도 기록·리
     const offlineIcon = await offline.evaluate(async src => (await fetch(src)).text(), iconSrc);
     assert.equal(offlineIcon, fs.readFileSync(path.join(dir, "icon.svg"), "utf8"));
     assert.match(await offline.locator('[data-mode="sprint40"] .mode-best').textContent(), /최고 기록/);
-    await offline.click("#watch-last");
+    await clickHome(offline, "#watch-last");
     assert.equal(await offline.locator("#replay-bar").isVisible(), true);
     await offline.click('[data-replay="exit"]');
-    await offline.click('[data-mode="sprint40"]');
+    await clickHome(offline, '[data-mode="sprint40"]');
     await offline.waitForFunction(() => document.body.dataset.screen === "play");
     await offline.keyboard.press("Space");
     await offline.waitForFunction(() => Number(document.getElementById("hud-pieces").textContent) === 1);
@@ -133,7 +134,7 @@ test("설치 캐시로 서버 장애와 오프라인 상태에서도 기록·리
 
     await offline.click("#go-home");
     await offline.click('#confirm [data-confirm="ok"]');
-    await offline.click('[data-mode="time-shift-1"]');
+    await clickHome(offline, '[data-mode="time-shift-1"]');
     await offline.click('[data-time-shift-stage="time-shift-1"]');
     await offline.keyboard.press("Space");
     await offline.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 2");

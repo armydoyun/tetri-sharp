@@ -11,12 +11,6 @@
   .color-swatch {
     height: 44px;
   }
-
-  .active-rules {
-    display: inline-block;
-    padding-block: 14px;
-    margin-block: -14px;
-  }
 }
 
 .daily-archive-dates,

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { dir, html, result, browser, openPage, opaquePixels, startMode } from "../helpers/app-harness.mjs";
+import { dir, html, result, browser, openPage, opaquePixels, startMode, clickHome } from "../helpers/app-harness.mjs";
 
 test("결과는 파일 하나이고 바깥 파일을 참조하지 않는다", () => {
   assert.deepEqual(fs.readdirSync(dir), ["index.html"]);
@@ -38,7 +38,7 @@ test("단일 HTML 파일을 처음부터 오프라인에서 열어 Sprint와 시
     await startMode(page, "sprint40");
     await page.click(".logo-btn");
     await page.click('#confirm [data-confirm="ok"]');
-    await page.click('[data-mode="time-shift-1"]');
+    await clickHome(page, '[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await page.keyboard.press("Space");
     await page.waitForFunction(() => document.getElementById("hud-lines")?.textContent === "1 / 2");

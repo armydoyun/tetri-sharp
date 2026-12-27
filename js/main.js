@@ -497,13 +497,17 @@ const dailyUI = createDailyUI({
 });
 /**
  * 대화상자를 닫은 뒤 연 버튼으로 포커스를 돌려준다. close 이벤트는 조금 늦게 오므로,
- * 그 사이 사용자가 다른 조작으로 옮겨 갔으면(포커스가 body가 아니면) 빼앗지 않는다.
+ * 그 사이 사용자가 다른 조작으로 옮겨 갔으면(보이는 조작에 포커스가 있으면) 빼앗지 않는다.
+ * close 시점에는 포커스가 아직 닫힌 대화상자 안(화면에 없는 조작)에 남아 있을 수 있다.
  * @param {Element | null} target
  */
 const returnFocus = target => {
   const active = document.activeElement;
-  if (!active || active === document.body || active === document.documentElement)
+  const lost = !active || active === document.body || active === document.documentElement;
+  if (lost || !active.getClientRects().length) {
+    home.reveal(target);
     /** @type {HTMLElement | null} */ (target)?.focus();
+  }
 };
 
 $("daily").addEventListener("close", () => {
@@ -563,6 +567,7 @@ const setScreen = next => {
 const toMenu = (initial = false, keepFocus = false) => {
   confirming = null;
   reviewPractice = false;
+  const fromGame = screen !== "menu" && screen !== "replay";
   game = null;
   race = null;
   racePanel.hidden = true;
@@ -575,7 +580,7 @@ const toMenu = (initial = false, keepFocus = false) => {
   runs.renderContinue();
   /** @type {HTMLButtonElement} */ ($("watch-last")).disabled = !replays.last();
   showPanel("menu");
-  if (!keepFocus) home.focus(mode.timeShift ? TIME_SHIFT_ID : mode.id, { continueButton: runs.button, initial });
+  home.focus(mode, { continueButton: runs.button, initial, fromGame, keepFocus });
 };
 
 const start = (
@@ -1242,16 +1247,13 @@ const rulesUI = createRulesUI({
   onClose: () => {
     home.render();
     renderKeyHelp();
+    home.reveal($("edit-rules"));
     /** @type {HTMLElement | null} */ ($("edit-rules"))?.focus();
   },
   onTrial: () => start(rulesTrial, makeCustomRules(customBody)),
   previewImport: previewRuleImport,
 });
 
-$("active-rules").addEventListener("click", e => {
-  e.preventDefault();
-  /** @type {HTMLElement | null} */ ($("rule-tabs").querySelector('[aria-pressed="true"]'))?.focus();
-});
 $("edit-rules").addEventListener("click", () => rulesUI.open());
 
 const hasLessonHints = m => Boolean(m.downstack || m.buildLesson);
@@ -2241,6 +2243,7 @@ importStartupLink({
     showMenuNotice(t("링크로 받은 규칙을 내 규칙에 새로 넣었어요"));
     home.render();
     renderKeyHelp();
+    home.reveal($("rule-slot"));
     $("rule-slot").focus();
   },
   replayView,

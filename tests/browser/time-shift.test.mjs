@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { auditInPage } from "../helpers/ui-audit.mjs";
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
-import { dir, openPage, text } from "../helpers/app-harness.mjs";
+import { dir, openPage, text, clickHome, tapHome } from "../helpers/app-harness.mjs";
 
 test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 재도전한다", async () => {
   const { context, page, errors } = await openPage(
@@ -21,7 +21,7 @@ test("시간차: 기록을 되감고 첫 합주를 완성한 뒤 두 범위로 �
   const next = page.locator('#results [data-action="next-puzzle"]');
   const retry = page.locator('#results [data-action="retry"]');
   try {
-    await page.click('[data-mode="time-shift-1"]');
+    await clickHome(page, '[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await advance();
     assert.equal(await text(page, "hud-lines-label"), "첫 번째 플레이");
@@ -123,7 +123,7 @@ test("시간차: 모바일 세로·가로에서 터치로 풀고 보드와 안�
       await advance();
     };
     try {
-      await page.tap('[data-mode="time-shift-1"]');
+      await tapHome(page, '[data-mode="time-shift-1"]');
       await page.tap('[data-time-shift-stage="time-shift-1"]');
       await advance();
       assert.equal(await text(page, "hud-lines-label"), first);
@@ -195,7 +195,7 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
   const next = page.locator('#results [data-action="next-puzzle"]');
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.click(menuRow);
+    await clickHome(page, menuRow);
     await page.click('[data-time-shift-stage="time-shift-1"]');
     for (const [index, solution] of timeShiftSolutions.entries()) {
       await advance();
@@ -322,7 +322,7 @@ test("시간차: 게임패드로 놓고 되감아 다음 단계로 간다", asyn
     }, button);
   };
   try {
-    await page.click('[data-mode="time-shift-1"]');
+    await clickHome(page, '[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await advance();
     // 블록이 나올 때까지 한 프레임 기다린다(떨어뜨린 뒤에도 같다. 그 사이 입력은 받지 않는다)
@@ -355,7 +355,7 @@ test("시간차: 게임패드로 놓고 되감아 다음 단계로 간다", asyn
 test("시간차: 저장된 단계 버전이 다르면 이유를 표시한다", async () => {
   const { context, page } = await openPage();
   try {
-    await page.click('[data-mode="time-shift-1"]');
+    await clickHome(page, '[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await page.click("#pause-game");
     await page.evaluate(() => {
@@ -391,7 +391,7 @@ test("시간차 실패 결과: 상태가 크게 보이고 재도전 버튼과 �
       }
     };
     try {
-      await page.click('[data-mode="time-shift-1"]');
+      await clickHome(page, '[data-mode="time-shift-1"]');
       await page.click('[data-time-shift-stage="time-shift-1"]');
       await drops();
       // 제자리에 떨어뜨리기만 한 기록은 되감기 전에 풀 수 없다고 알리고 다시 기록을 주 버튼으로 올린다(풀이 Worker)
@@ -455,7 +455,7 @@ test("시간차 한 수 체험은 공식 진행을 건드리지 않고 두 배�
     await advance();
   };
   try {
-    await page.tap('[data-mode="time-shift-1"]');
+    await tapHome(page, '[data-mode="time-shift-1"]');
     assert.match(await page.locator("#time-shift-stages .dialog-body").textContent(), /한 수 체험/);
     assert.deepEqual(await page.evaluate(auditInPage), []);
     await page.tap("#time-shift-demo");
@@ -490,7 +490,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
   };
   const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("tetrisharp:run:suspended")));
   try {
-    await sender.page.click('[data-mode="time-shift-1"]');
+    await clickHome(sender.page, '[data-mode="time-shift-1"]');
     await sender.page.click('[data-time-shift-stage="time-shift-1"]');
     await advance(sender.page);
     await press(sender.page, "ArrowLeft");
@@ -511,7 +511,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     await sender.page.click("#time-shift-close");
     assert.equal(await text(sender.page, "results-title"), "2수를 기록했어요");
 
-    await friend.page.click('[data-mode="time-shift-1"]');
+    await clickHome(friend.page, '[data-mode="time-shift-1"]');
     await friend.page.click('[data-time-shift-stage="time-shift-1"]');
     await advance(friend.page);
     await friend.page.click("#pause-game");
@@ -522,7 +522,7 @@ test("시간차 친구 도전은 링크와 코드로 열리고 진행 중인 판
     assert.equal((await saved(friend.page)).id, original.id);
 
     await friend.page.setViewportSize({ width: 320, height: 568 });
-    await friend.page.click('[data-mode="time-shift-1"]');
+    await clickHome(friend.page, '[data-mode="time-shift-1"]');
     assert.deepEqual(await friend.page.evaluate(auditInPage), []);
     await friend.page.click("#time-shift-paste");
     assert.deepEqual(await friend.page.evaluate(auditInPage), []);
@@ -565,7 +565,7 @@ test("시간차 코드 입력의 포커스 윤곽선이 대화상자의 스크�
     hasTouch: true,
   });
   try {
-    await page.tap('[data-mode="time-shift-1"]');
+    await tapHome(page, '[data-mode="time-shift-1"]');
     await page.tap("#time-shift-paste");
     const input = page.locator("#time-shift-code");
     const checkOutline = () =>

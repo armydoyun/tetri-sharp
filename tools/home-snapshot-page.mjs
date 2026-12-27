@@ -1,6 +1,8 @@
 // tools/home-snapshot.mjs가 쓰는 브라우저 쪽: 환경 고정(난수·시계·프레임), 화면 기록, 조작 도우미, 경우 하나 실행.
 /* global document, window, localStorage, sessionStorage, KeyboardEvent -- page.evaluate·addInitScript 안은 브라우저에서 실행된다 */
 
+import { openHomeTab } from "../tests/helpers/ui-scenarios.mjs";
+
 export const ORIGIN = "http://tetri.test/";
 const NOW = Date.UTC(2026, 11, 25, 3, 0, 0);
 const PREFIX = "tetrisharp:";
@@ -75,7 +77,9 @@ const capture = (page, label) =>
     };
   }, label);
 
+/** 첫 화면의 다른 탭에 있는 조작이면 그 탭을 먼저 연다 */
 export const click = async (page, selector) => {
+  if (await openHomeTab(page, selector)) await advance(page);
   await page.click(selector);
   await advance(page);
 };
@@ -93,6 +97,7 @@ export const tap = (page, code) =>
   }, code);
 
 export const openMore = async (page, id) => {
+  await openHomeTab(page, `[data-mode="${id}"]`);
   if (await page.locator(`#more-modes:not([open]) [data-mode="${id}"]`).count())
     await click(page, "#more-modes-toggle");
   await click(page, `[data-mode="${id}"]`);

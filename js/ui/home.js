@@ -1,6 +1,8 @@
-// 첫 화면 그리기: 모드 목록(모드 줄·CPU 대전 줄·오늘의 도전 줄), 규칙 탭·규칙 칸, 진행도, 알림 줄, 돌아올 자리의 포커스.
+// 첫 화면 그리기: 세 탭(플레이 | 퍼즐·연습 | 기록), 모드 목록(모드 줄·CPU 대전 줄·오늘의 도전 줄), 규칙 탭·규칙 칸, 진행도,
+// 알림 줄, 돌아올 자리의 포커스.
 // 판·규칙 상태는 main.js가 가진다. 여기서는 값을 읽는 함수와 동작 콜백을 받고, 상태를 직접 바꾸지 않는다.
-import { button, menuRow, segmentButtons } from "./components.js";
+// 고른 탭만 여기서 가진다: 이 실행 동안만 기억하고 저장하지 않는다.
+import { button, menuRow, segmentButtons, segmented, setSegmented } from "./components.js";
 import { dropdown } from "./select.js";
 import { el } from "./dom.js";
 import { noRuleChanges, ruleChanges } from "./rules.js";
@@ -22,6 +24,13 @@ const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 /** 규칙 탭의 값: 프리셋과 맞춤(Custom) */
 export const RULE_CHOICES = [...PRESET_LIST.map(p => p.id), "custom"];
 
+/** 첫 화면 탭: index.html의 .home-panel[data-panel]과 같은 값 */
+const HOME_TABS = /** @type {const} */ ([
+  ["play", t("플레이")],
+  ["learn", t("퍼즐·연습")],
+  ["records", t("기록")],
+]);
+
 /** 프리셋 한 줄 설명(첫 화면 규칙 카드) */
 const RULE_DESCRIPTIONS = {
   modern: t("요즘 표준: SRS 회전, 7-Bag, 홀드·하드 드롭·고스트, 넥스트 5개, T-spin 점수."),
@@ -35,7 +44,7 @@ const RULE_DESCRIPTIONS = {
 export const createMenuNotice = () => {
   const menuNotice = $("menu-notice");
   const menuNoticeAfter = menuNotice.nextElementSibling;
-  const linkNoticeHost = document.querySelector(".home-main");
+  const linkNoticeHost = document.querySelector(".home-panels");
   const showMenuNotice = text => {
     if (menuNotice.hasAttribute("data-link-error")) {
       menuNotice.removeAttribute("data-link-error");
@@ -96,6 +105,40 @@ export const createHome = ({
   onDaily,
   onExpedition,
 }) => {
+  const menu = $("menu");
+  const panels = /** @type {HTMLElement} */ (menu.querySelector(".home-panels"));
+  const tabs = segmented({
+    id: "home-tabs",
+    label: t("첫 화면 구역"),
+    options: HOME_TABS,
+    value: "play",
+    arrows: true,
+    class: "home-tabs",
+    onChange: id => select(id),
+  });
+  $("home-tabs").replaceWith(tabs);
+
+  /** 고른 탭을 연다. 감추기는 CSS가 #menu[data-tab]으로 한다(감춘 탭은 Tab 순서·화면 읽기·게임패드에서도 빠진다) */
+  const select = id => {
+    if (id === menu.dataset.tab) return;
+    // 스크롤한 채 짧은 탭으로 바꿔도 탭 줄이 제자리에 있게, 지금 화면 아래까지의 높이를 남긴다
+    panels.style.minHeight = window.scrollY ? `${window.innerHeight - panels.getBoundingClientRect().top}px` : "";
+    menu.dataset.tab = id;
+    setSegmented(tabs, id);
+    // 화살표로 옮기면 포커스도 고른 칸으로
+    if (tabs.contains(document.activeElement))
+      /** @type {HTMLElement} */ (tabs.querySelector(`[data-value="${id}"]`)).focus();
+  };
+
+  /** 이 조작이 있는 탭(탭 밖이면 null) */
+  const tabOf = target => target?.closest(".home-panel")?.getAttribute("data-panel") ?? null;
+
+  /** 포커스를 주기 전에: 그 조작이 있는 탭을 연다 */
+  const reveal = target => {
+    const id = tabOf(target);
+    if (id) select(id);
+  };
+
   /** 첫 화면 규칙 카드의 내 규칙 줄(Custom일 때만 보이고, 자리는 늘 차지한다) */
   const renderRuleSlotRow = () => {
     const row = $("rule-slot-row");
@@ -185,6 +228,7 @@ export const createHome = ({
     const wins = Object.values(versusStats()).reduce((sum, s) => sum + (s?.win | 0), 0);
     return menuRow({
       "data-mode": "versus",
+      titleMeta: true,
       title: t("CPU 대전"),
       desc: t("CPU와 쓰레기 줄을 주고받기 · 먼저 막히면 패배"),
       meta: wins ? t("{n}승", { n: wins }) : "",
@@ -200,13 +244,23 @@ export const createHome = ({
     return menuRow({
       "data-mode": "daily",
       title: t("오늘의 도전"),
-      desc: `${key} · ${t("{mode} · 모두 같은 블록 순서", { mode: m.baseName })}`,
+      desc: `${key} · ${m.baseName}`,
       meta: best ? t("최고 기록 {record}", { record: m.formatRecord(best) }) : "",
       onClick: () => onDaily(),
     });
   };
 
+  /** 첫 화면 "오늘": 오늘의 도전 줄(최고 기록)과 오늘의 퍼즐 줄의 날짜 */
+  const renderToday = () => {
+    const list = $("today-list");
+    list.querySelector('[data-mode="daily"]')?.remove();
+    list.prepend(dailyRow());
+    $("daily-puzzle-info").textContent = t("{date} · 새 퍼즐", { date: dateKey() });
+  };
+
   const render = () => {
+    panels.style.minHeight = "";
+    renderToday();
     renderRuleTabs();
     renderPuzzleProgress();
     renderAchievementProgress();
@@ -227,6 +281,7 @@ export const createHome = ({
       const row = menuRow({
         "data-mode": m.id,
         "aria-description": appliedGravity,
+        titleMeta: true,
         title: m.name,
         desc: m.description,
         meta: best
@@ -240,40 +295,50 @@ export const createHome = ({
     const featured = ["sprint40", "endless"];
     $("mode-list").replaceChildren(...featured.map(id => modeRow(findMode(id))), versusRow());
     $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
-    $("more-mode-list").replaceChildren(
-      ...MODES.filter(mode => !featured.includes(mode.id)).map(modeRow),
-      menuRow({
-        "data-mode": "expedition",
-        title: t("규칙 원정"),
-        desc: t("홀드·회전·쓰레기 규칙을 익히는 3개 챕터"),
-        meta: t("{n} / {total}단계 완료", {
-          n: Object.keys(expeditionProgress.read()).length,
-          total: EXPEDITION_STAGES.length,
-        }),
-        onClick: () => onExpedition(),
-      }),
-      dailyRow()
-    );
+    $("expedition-progress").textContent =
+      `${Object.keys(expeditionProgress.read()).length} / ${EXPEDITION_STAGES.length}`;
+    $("more-mode-list").replaceChildren(...MODES.filter(mode => !featured.includes(mode.id)).map(modeRow));
   };
+  $("open-expedition").addEventListener("click", () => onExpedition());
 
   /** 모드 목록의 줄(대화상자를 닫은 뒤 포커스를 돌려줄 때) */
   const row = id => /** @type {HTMLElement | null} */ (document.querySelector(`[data-mode="${id}"]`));
 
+  /** 그 판을 연 자리: 판에서 돌아올 때 이 조작이 있는 탭을 연다 */
+  const placeOf = mode => {
+    if (mode.timeShift) return $("open-time-shift");
+    if (mode.expedition != null) return $("open-expedition");
+    if (mode.dailyPuzzle) return $("open-daily-puzzle");
+    if (mode.packStage) return $("open-puzzle-packs");
+    if (mode.puzzle) return $("open-puzzles");
+    if (mode.practice) return $("open-practice");
+    if (mode.versus) return row("versus");
+    return row(mode.id.startsWith("daily-") ? "daily" : mode.id);
+  };
+
   /**
-   * 첫 화면에 돌아올 때의 포커스: 이어 할 판이 있으면 그 버튼(Enter로 복원), 없으면 마지막 모드.
-   * @param {string} modeId @param {{ continueButton: HTMLElement, initial: boolean }} o
+   * 첫 화면에 돌아올 때의 탭과 포커스. 판에서 돌아왔으면(fromGame) 그 판을 연 탭을 열고, 아니면(처음·리플레이·설정)
+   * 고른 탭을 둔다. 포커스는 그 탭에서 이어 할 판이 있으면 그 버튼(Enter로 복원), 없으면 마지막 모드.
+   * keepFocus: 곧 목록 대화상자를 위에 열므로 탭만 맞춘다.
+   * @param {any} mode
+   * @param {{ continueButton: HTMLElement, initial: boolean, fromGame: boolean, keepFocus: boolean }} o
    */
-  const focus = (modeId, { continueButton, initial }) => {
-    const modeButton = /** @type {HTMLElement | null} */ ($("menu").querySelector(`[data-mode="${modeId}"]`));
-    const defaultMode = modeButton?.closest("#more-modes:not([open])")
-      ? $("more-modes-toggle")
-      : (modeButton ?? $("mode-list").querySelector("button"));
+  const focus = (mode, { continueButton, initial, fromGame, keepFocus }) => {
+    const place = fromGame ? placeOf(mode) : row(mode.id);
+    if (fromGame) reveal(place);
+    if (keepFocus) return;
+    const current = menu.dataset.tab;
+    const folded = place?.closest("#more-modes:not([open])") ? $("more-modes-toggle") : place;
+    const target =
+      [continueButton.hidden ? null : continueButton, folded, $("mode-list").querySelector("button")].find(
+        b => b && tabOf(b) === current
+      ) ?? panels.querySelector(`[data-panel="${current}"] button:not(:disabled)`);
     // 처음 열 때는 포커스만 두고(Enter로 바로 시작) 테두리는 그리지 않는다 — "골라 둔 모드"처럼 보이지 않게.
     // 게임에서 돌아올 때는 키보드로 오가는 중일 수 있으니 브라우저가 정한 대로 보인다.
-    (continueButton.hidden ? defaultMode : continueButton)?.focus(
+    /** @type {HTMLElement | null} */ (target)?.focus(
       /** @type {FocusOptions} */ ({ preventScroll: initial, ...(initial ? { focusVisible: false } : {}) })
     );
   };
 
-  return { render, renderAchievementProgress, row, focus };
+  return { render, renderAchievementProgress, row, focus, reveal };
 };

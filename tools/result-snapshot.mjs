@@ -12,6 +12,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { build } from "./build.mjs";
 import { launchOptions } from "../tests/helpers/browser.mjs";
+import { clickHome, openHomeTab } from "../tests/helpers/ui-scenarios.mjs";
 import { keysFor, solvePuzzle } from "../tests/helpers/puzzle-solve.mjs";
 import { timeShiftInputs, timeShiftSolutions } from "../tests/helpers/time-shift-solutions.mjs";
 import { BTN, createGame } from "../js/core/engine.js";
@@ -525,6 +526,7 @@ const spamToEnd = async (page, max = 200) => {
 };
 
 const startFromMenu = async (page, id) => {
+  await openHomeTab(page, `[data-mode="${id}"]`);
   if (await page.locator(`#more-modes:not([open]) [data-mode="${id}"]`).count()) await page.click("#more-modes-toggle");
   await page.click(`[data-mode="${id}"]`);
   await screenIs(page, "play");
@@ -644,7 +646,7 @@ const solveShift = (index, { failKeys, cleared, rewindOnly = false, reset = fals
     async (page, snap) => {
       const { record, play } = timeShiftSolutions[index];
       const id = TIME_SHIFT_STAGES[index].id;
-      await page.click(`[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
+      await clickHome(page, `[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
       await page.click(`[data-time-shift-stage="${id}"]`);
       await screenIs(page, "play");
       await playShift(page, record);
@@ -940,7 +942,7 @@ const CASES = {
   "time-shift-8-complete": solveShift(7, { cleared: [0, 1, 2, 3, 4, 5, 6] }),
   "time-shift-2-save-fail": solveShift(1, { cleared: [0], failKeys: ["time-shift:progress"] }),
   "time-shift-fail": flow(async (page, snap) => {
-    await page.click(`[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
+    await clickHome(page, `[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
     await page.click(`[data-time-shift-stage="${TIME_SHIFT_STAGES[0].id}"]`);
     await screenIs(page, "play");
     await playShift(page, [[-4], [-4]]);
@@ -952,7 +954,7 @@ const CASES = {
     await snap("두 번째 플레이");
   }),
   "time-shift-demo": flow(async (page, snap) => {
-    await page.click(`[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
+    await clickHome(page, `[data-mode="${TIME_SHIFT_STAGES[0].id}"]`);
     await page.click("text=한 수 체험");
     await screenIs(page, "play");
     await tapCode(page, "Space");
