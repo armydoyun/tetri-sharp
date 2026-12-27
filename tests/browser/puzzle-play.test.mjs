@@ -6,7 +6,17 @@ import { auditInPage } from "../helpers/ui-audit.mjs";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { PUZZLES } from "../../js/modes/puzzles.js";
 import { DEFAULT_RULES, encodePuzzle, PUZZLE_CELLS } from "../../js/modes/custom-puzzle.js";
-import { url, browser, openPage, text, openList, pickTemplate, runKeys, openPuzzle } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openPage,
+  text,
+  openList,
+  pickTemplate,
+  runKeys,
+  openPuzzle,
+  tapHome,
+} from "../helpers/app-harness.mjs";
 
 test("퍼즐: 단계를 풀면 성공·다음 단계로 이어지고, 첫 화면에 진행도가 남는다. 틀리면 실패", async () => {
   const { context, page, errors } = await openPage(() => {
@@ -702,7 +712,7 @@ test("낮은 가로 휴대폰: 퍼즐 보드와 조작을 함께 보고 리플�
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 320);
     await page.tap('#touchpad [data-touch="CW"]');
     await page.goto(url);
-    await page.tap("#watch-last");
+    await tapHome(page, "#watch-last");
     await page.tap('[data-replay="toggle"]');
     const timeline = page.locator("#replay-progress");
     const before = await timeline.boundingBox();
@@ -740,7 +750,7 @@ test("퍼즐 팩: 휴대폰에서 만들고 순서를 바꿔 공유한 뒤, 받�
   );
   const received = await browser.newContext({ locale: "ko-KR" });
   try {
-    await page.tap("#open-puzzle-packs");
+    await tapHome(page, "#open-puzzle-packs");
     await page.tap("#pack-create");
     await page.locator("#pack-title").fill("친구와 도전");
     for (const item of made) {

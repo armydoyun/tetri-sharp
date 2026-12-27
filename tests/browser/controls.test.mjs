@@ -2,7 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodePuzzle, PUZZLE_CELLS } from "../../js/modes/custom-puzzle.js";
-import { url, browser, openPage, text, visible, openList, startMode, rects } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openPage,
+  text,
+  visible,
+  openList,
+  startMode,
+  rects,
+  clickHome,
+} from "../helpers/app-harness.mjs";
 
 test("메뉴 → Sprint 40L: 하드 드롭·홀드·일시정지·재시작", async () => {
   const { context, page, errors } = await openPage();
@@ -107,7 +117,8 @@ test("막히면 결과 화면이 뜨고, Space 연타로 건너뛰지 않으며,
 
 test("Ultra: 남은 시간이 줄어들고 하드 드롭으로 점수가 오른다, 다른 모드에서 시작할 수 있다", async () => {
   const { context, page, errors } = await openPage();
-  assert.equal(await page.locator("#more-mode-list .menu-row").count(), 7);
+  // 규칙 원정은 퍼즐·연습 탭, 오늘의 도전은 플레이 탭의 "오늘"로 옮겼다
+  assert.equal(await page.locator("#more-mode-list .menu-row").count(), 5);
   await startMode(page, "ultra");
   assert.equal(await text(page, "hud-time-label"), "남은 시간");
   await page.waitForTimeout(300);
@@ -334,7 +345,7 @@ test("편의: 카운트다운 '없음'이면 바로 시작하고, 연습에서�
   // 연습을 그만두면 연습 목록이 열린다 → 닫으면 첫 화면
   await page.waitForFunction(() => document.getElementById("practice")?.open);
   await page.keyboard.press("Escape");
-  await page.click('[data-mode="endless"]');
+  await clickHome(page, '[data-mode="endless"]');
   await page.waitForFunction(() => document.body.dataset.screen === "play");
   assert.equal(await visible(page, "undo-piece"), false, "연습이 아니면 되돌리기 없음");
   assert.deepEqual(errors, []);

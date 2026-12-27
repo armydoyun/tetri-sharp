@@ -1,12 +1,12 @@
 /* ================= 첫 화면 =================
-   넓은 화면: [모드·규칙 | 도구] 두 칸. 좁으면 한 칸(모드 → 규칙 → 도구). */
+   [탭 줄] 아래에 고른 탭 하나(플레이 | 퍼즐·연습 | 기록), 그 아래 알림 줄. 넓은 화면에서는 탭 안을 여러 칸으로 나눈다. */
 
 .home {
   width: min(1120px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(210px, 29%, 320px);
-  align-items: start;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
   padding-top: var(--space-2);
 }
 
@@ -14,24 +14,37 @@
   display: none;
 }
 
-@media (max-width: 680px) {
-  .home {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
-  }
+/* 탭 줄: 화면의 첫 자리라 탭을 바꿔도 움직이지 않는다. 넓은 화면에서 끝까지 늘이지 않는다 */
+.home-tabs {
+  display: grid;
+  width: min(480px, 100%);
 }
 
-.home-main,
-.home-side {
+.home-tabs > button {
+  --seg-size: 40px;
+  --seg-font: var(--text-l);
+}
+
+.home-panels,
+.home-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
+}
+
+/* 고르지 않은 탭은 통째로 뺀다(화면 읽기·Tab 순서·게임패드에서도 빠진다) */
+.home:not([data-tab="play"]) [data-panel="play"],
+.home:not([data-tab="learn"]) [data-panel="learn"],
+.home:not([data-tab="records"]) [data-panel="records"] {
+  display: none;
 }
 
 .home-block {
   display: grid;
-  gap: var(--space-3);
+  align-content: start;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -106,7 +119,13 @@ body.touch-on .rule-slot-home {
 
 #continue-run {
   width: 100%;
-  margin-bottom: var(--space-2);
+}
+
+/* 규칙 카드 아래 모드 목록의 지금 규칙(맞춤이면 중력 설정까지) */
+.active-rules {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-s);
 }
 
 #resume-save-status:empty {
@@ -130,23 +149,6 @@ body.touch-on .rule-slot-home {
   background: var(--accent-soft);
   display: block;
   max-height: none;
-}
-
-.home-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.home-tools-link {
-  display: none;
-  align-items: center;
-  min-height: max(var(--control-h-s), var(--touch-min, 0px));
-  padding-inline: var(--space-3);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-m);
-  color: var(--text);
-  font-weight: 700;
 }
 
 :is(.help-card, .more-modes) {

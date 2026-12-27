@@ -13,6 +13,8 @@ import {
   playReplayFrames,
   startMode,
   runKeys,
+  clickHome,
+  openHomeTab,
 } from "../helpers/app-harness.mjs";
 
 test("리플레이: 결과 화면에서 보기 → 같은 결과로 끝남, 파일 저장 → 메뉴에서 열기", async () => {
@@ -122,7 +124,7 @@ test("리플레이 탐색: 막대로 원하는 시점에 가고, 표시로 건�
   const { context, page, errors } = await openPage(replay => {
     localStorage.setItem("tetrisharp:replay:last", JSON.stringify(replay));
   }, fixture.replay);
-  await page.click("#watch-last");
+  await clickHome(page, "#watch-last");
   await page.keyboard.press("KeyP");
   assert.equal(await page.locator("body").getAttribute("data-screen"), "replay");
   assert.equal(await page.locator('[data-replay="toggle"] .replay-toggle-text').textContent(), "재생");
@@ -188,7 +190,7 @@ test("리플레이 시간의 분 자릿수가 늘어도 타임라인 너비는 �
     localStorage.setItem("tetrisharp:replay:last", JSON.stringify(value));
   }, replay);
   try {
-    await page.click("#watch-last");
+    await clickHome(page, "#watch-last");
     const progress = page.locator("#replay-progress");
     await progress.fill("35999");
     assert.equal(await text(page, "replay-time"), "9:59.98 / 10:01.00");
@@ -208,7 +210,7 @@ test("리플레이 탐색: 피네스가 많은 판에서도 오래 고민과 주
   }, replay);
   try {
     await page.setViewportSize({ width: 560, height: 500 });
-    await page.click("#watch-last");
+    await clickHome(page, "#watch-last");
     const finesse = page.locator(".replay-mark.is-finesse");
     const slow = page.locator(".replay-mark.is-slow");
     const highlight = page.locator(".replay-mark.is-highlight");
@@ -252,7 +254,7 @@ test("내 Sprint 장면을 작은 창과 가로 터치에서 연습하고 리플
     const storage = () =>
       page.evaluate(() => [localStorage.getItem("tetrisharp:replay:last"), localStorage.getItem("tetrisharp:records")]);
     const original = await storage();
-    await page.locator("#watch-last").click();
+    await clickHome(page, "#watch-last");
     const progress = page.locator("#replay-progress");
     const practice = page.locator('[data-replay="practice"]');
     await progress.fill("133");
@@ -424,7 +426,7 @@ test("리플레이 버튼의 글자와 아이콘은 아래 턱을 뺀 버튼 면
       { locale, frameClock: true }
     );
     try {
-      await page.locator("#watch-last").click();
+      await clickHome(page, "#watch-last");
       const toggle = page.locator('[data-replay="toggle"]');
       const checkCenters = async () => {
         const buttons = await page.locator("#replay-bar button.btn:visible").evaluateAll(elements => {
@@ -492,6 +494,7 @@ test("데스크톱 창 크기를 바꿔도 리플레이 조작과 플레이 배�
     { locale: "en-US" }
   );
   const watch = page.locator("#watch-last");
+  await openHomeTab(page, "#watch-last");
   await watch.focus();
   await page.keyboard.press("Enter");
   const toggle = page.locator('[data-replay="toggle"]');
@@ -569,7 +572,7 @@ test("리플레이: 끝까지 보면 재생 단추가 '다시 재생'이 되고,
   const toggle = page.locator('[data-replay="toggle"]');
   const label = toggle.locator(".replay-toggle-text");
   const progress = page.locator("#replay-progress");
-  await page.click("#watch-last");
+  await clickHome(page, "#watch-last");
   await page.waitForFunction(() => document.body.dataset.screen === "replay");
   await progress.fill(await progress.getAttribute("max"));
   await page.waitForFunction(() => document.querySelector(".replay-toggle-text")?.textContent === "다시 재생");

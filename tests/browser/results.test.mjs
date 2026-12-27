@@ -2,7 +2,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { url, browser, openList, openPage, playReplayFrames, runKeys, startMode } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openList,
+  openPage,
+  playReplayFrames,
+  runKeys,
+  startMode,
+  clickHome,
+} from "../helpers/app-harness.mjs";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { auditInPage } from "../helpers/ui-audit.mjs";
 import { PUZZLES } from "../../js/modes/puzzles.js";
@@ -299,7 +308,7 @@ test("결과 카드: 퍼즐 클리어", { timeout: 120000 }, async () => {
 
 test("결과 카드: 시간차(되감기 전·두 번째 플레이 뒤)", { timeout: 180000 }, async () => {
   const drive = async page => {
-    await page.click('[data-mode="time-shift-1"]');
+    await clickHome(page, '[data-mode="time-shift-1"]');
     await page.click('[data-time-shift-stage="time-shift-1"]');
     await advance(page);
     for (const key of ["ArrowLeft", "Space", "ArrowRight", "Space"]) await press(page, key);

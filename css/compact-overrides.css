@@ -40,12 +40,6 @@
 
 /* 첫 판과 자주 쓰는 도구를 먼저 읽게 한다. */
 .home .welcome { padding-block: var(--space-2); }
-.active-rules { color: var(--text-dim); font-size: var(--text-s); }
-/* 넓은 화면에서는 규칙 블록이 같은 화면에 보이므로 "규칙 · Modern"은 지금 규칙을 알려 주는 글자만(링크 모양 없음, U45).
-   한 칸으로 쌓이는 좁은 화면에서만 규칙 블록으로 가는 링크 */
-@media (min-width: 681px) {
-  .active-rules { text-decoration: none; pointer-events: none; }
-}
 
 #puzzle-goal-hud .goal-hud {
   grid-template: repeat(4, auto) / minmax(0, 1fr);

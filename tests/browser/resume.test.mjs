@@ -14,6 +14,7 @@ import {
   openList,
   startMode,
   runKeys,
+  clickHome,
 } from "../helpers/app-harness.mjs";
 
 test("첫 스프린트: 설정된 키를 안내하고 새로고침 후 이미 익힌 동작은 다시 안내하지 않는다", async () => {
@@ -262,7 +263,7 @@ test("이어서 하기: 날짜 도전, 최고 기록과 달리기, 리플레이 
     await discard();
 
     // 내 기록과 달리기는 기록 대화상자에서 시작한다
-    await page.click("#open-records");
+    await clickHome(page, "#open-records");
     await page.click("#records-race");
     await advance(90);
     const race = await page.locator("#race-progress").evaluate(el => el.value);
@@ -271,7 +272,7 @@ test("이어서 하기: 날짜 도전, 최고 기록과 달리기, 리플레이 
     assert.equal(await page.locator("#race-progress").evaluate(el => el.value), race);
     await discard();
 
-    await page.click("#watch-last");
+    await clickHome(page, "#watch-last");
     await page.locator("#replay-progress").fill("133");
     await page.click('[data-replay="practice"]');
     await advance(20);

@@ -1,25 +1,37 @@
-@media (min-width: 1000px) {
+/* 첫 화면의 화면 크기별 배치. 좁으면 한 칸, 넓으면 탭 안을 여러 칸으로. */
+/* 오늘의 도전 | 오늘의 퍼즐: 휴대폰에서도 나란히(아주 좁으면 위아래) */
+#today-list { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
+
+@media (min-width: 681px) {
   :is(#mode-list, #more-mode-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #mode-list [data-mode="sprint40"] { grid-column: 1 / -1; }
-}
 
-@media (max-width: 680px) {
-  .home { display: flex; flex-direction: column; }
-  .home-main, .home-side { display: contents; }
-  .home-modes, .home .home-block, .home .welcome, .home .help-card { width: 100%; }
-
-  .home-tools-link { display: inline-flex; grid-column: 1 / -1; }
-
-  /* 좁은 세로 화면: 오늘의 퍼즐·퍼즐 두 칸 아래 시간차 한 줄(세 칸이면 이름과 진행 수가 잘린다) */
-  .home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  #open-time-shift { grid-column: 1 / -1; }
-
-  @media (orientation: landscape) {
-    .home-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
-    #open-time-shift, .home-tools-link { grid-column: auto; }
+  /* 퍼즐 | 배우기, 기록 | 다시 보기 */
+  .home-panel:is([data-panel="learn"], [data-panel="records"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
   }
 }
 
+@media (min-width: 900px) {
+  :is(#mode-list, #more-mode-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #mode-list [data-mode="sprint40"] { grid-column: auto; }
+
+  /* 규칙 카드: [탭 / 내 규칙 | 설명] */
+  .rule-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+  }
+  .rule-card > .block-head { grid-column: 1 / -1; }
+  .rule-card > .rule-desc { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
+  .rule-card > .rule-slot-home { grid-column: 1; }
+}
+
+@media (max-width: 680px) {
+  .home,
+  .home-panels,
+  .home-panel { gap: var(--space-3); }
+}
 
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
   .race-panel .race-board { display: none; }
