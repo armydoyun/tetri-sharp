@@ -1,17 +1,15 @@
-// 진입점: 화면 흐름(메뉴 → 카운트다운 → 플레이 → 결과), 게임 루프, 입력, 설정, 기록을 연결한다.
+// 진입점(조립): 저장소·렌더러·화면 모듈을 만들고 판 흐름(app/session·run·loop·system-input), 설정, 결과, 리플레이를 잇는다.
 // 로직은 고정 60Hz로 진행하고 화면은 모니터 주사율대로 그린다.
-import { BTN, createGame } from "./core/engine.js";
 import { createRenderer } from "./render/canvas.js";
 import { accentEnabled } from "./render/gameplay-accents.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createTouch, touchVisible } from "./input/touch.js";
 import { compilePadmap, createGamepad } from "./input/gamepad.js";
 import { compileKeymap } from "./input/keymap.js";
-import { isRankedRules } from "./modes/ranks.js";
 import { createRuleSlots } from "./storage/rule-slots.js";
 import { createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
-import { ENDLESS, MODES, RECORD_MODES, findMode as findBaseMode } from "./modes/index.js";
+import { ENDLESS, RECORD_MODES, findMode as findBaseMode } from "./modes/index.js";
 import { dailyMode, findDaily } from "./modes/daily.js";
 import { recentDailyKeys } from "./modes/daily-calendar.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "./replay/share.js";
@@ -26,7 +24,6 @@ import { createRecords } from "./storage/records.js";
 import { createSettingsUI } from "./ui/settings.js";
 import { createRulesUI, noRuleChanges, ruleChanges } from "./ui/rules.js";
 import { createAsk } from "./ui/ask.js";
-import { button } from "./ui/components.js";
 import { createRecordsUI } from "./ui/records.js";
 import { createStatsUI } from "./ui/stats.js";
 import { createPracticeUI } from "./ui/practice.js";
@@ -34,17 +31,9 @@ import { createExpeditionUI } from "./ui/expedition.js";
 import { EXPEDITION_STAGES } from "./modes/expedition.js";
 import { createExpeditionProgress } from "./storage/expedition-progress.js";
 import { practiceMode } from "./modes/practice.js";
-import { advanceSplits, tookSplitLead } from "./modes/splits.js";
-import { hydrateIcons, icon } from "./ui/icons.js";
-import { keycap } from "./ui/keycap.js";
-import {
-  replayMatches,
-  createPlayer,
-  createRecorder,
-  createReplayStore,
-  sanitizeReplay,
-  verifyReplay,
-} from "./replay/replay.js";
+import { advanceSplits } from "./modes/splits.js";
+import { hydrateIcons } from "./ui/icons.js";
+import { createReplayStore, sanitizeReplay, verifyReplay } from "./replay/replay.js";
 import { recordKey } from "./storage/records.js";
 import { MODERN, PRESETS } from "./rules/presets.js";
 import { ruleLabel } from "./i18n/rule-label.js";
@@ -62,9 +51,13 @@ import { createFinesseTracker } from "./modes/finesse.js";
 import { createReplayPlayer } from "./app/replay-player.js";
 import { createScenePractice } from "./app/scene-practice.js";
 import { createRunSaver } from "./app/run-saver.js";
+import { createSession } from "./app/session.js";
+import { countdownFrames, createRun } from "./app/run.js";
+import { createLoop } from "./app/loop.js";
+import { createSystemInput } from "./app/system-input.js";
+import { hasHintControls, isGuidedPractice } from "./app/mode-views/traits.js";
 import { ROTATIONS } from "./rules/rotation/index.js";
-import { STYLES, WIN, settleBattleFrame, versusMode, versusStatKey } from "./modes/versus.js";
-import { createBot } from "./ai/bot.js";
+import { versusMode, versusStatKey } from "./modes/versus.js";
 import { createGestures } from "./input/gestures.js";
 import { createUndo } from "./modes/undo.js";
 import { createHelpUI } from "./ui/help.js";
@@ -98,18 +91,12 @@ import { downloadJson } from "./app/download.js";
 import { importStartupLink, reloadOnLinkHash } from "./app/link-import.js";
 import { setupBackGuard } from "./app/back-guard.js";
 import { closeRun, saveResult } from "./app/finish.js";
-import { isShortGame, resultModel } from "./app/result-model.js";
+import { resultModel } from "./app/result-model.js";
 import { drawResults } from "./ui/results.js";
 import { RULE_CHOICES, createHome, createMenuNotice } from "./ui/home.js";
-import { createHud, modeObjective, setText, showModeHud } from "./ui/hud.js";
+import { createHud, setText, showModeHud } from "./ui/hud.js";
 
-const FRAME_MS = 1000 / 60;
-const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
-const READY_FRAMES = 40; // "READY"
-/** 카운트다운 길이 설정 → 프레임 */
-const COUNTDOWN_FRAMES = { normal: READY_FRAMES, short: 15, off: 0 };
 const SAVE_INTERVAL = 600; // 강제 종료에 대비해 10초마다 저장한다.
-const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const canvas = /** @type {HTMLCanvasElement} */ ($("board"));
@@ -123,13 +110,14 @@ const panels = {
 const countdownEl = $("countdown");
 const store = createStore();
 const records = createRecords(store);
+/** 모드 찾기: 오늘의 도전(날짜별) + 나머지 */
+const findMode = id => findDaily(id) ?? findPuzzle(id) ?? findBaseMode(id);
+const replays = createReplayStore(store, findMode);
 const practiceProgress = createPracticeProgress(store);
 const expeditionProgress = createExpeditionProgress(store);
 const timeShiftProgress = createTimeShiftProgress(store);
 const sprintHistory = createSprintHistory(store);
 const sprintGuide = createSprintGuide($("sprint-guide"));
-let firstSprint = false;
-let finishedSprintHere = false;
 let settings = loadSettings(store);
 let bindings = compileKeymap(settings.keymap);
 let padBindings = compilePadmap(settings.padmap);
@@ -148,14 +136,12 @@ const renderer = createRenderer(canvas, { getVisual: () => settings.visual });
 /** 지금 쓸 효과음 묶음(테마 키): 고정했으면 그 테마의 소리, 아니면 게임 테마의 소리 */
 const soundSetFor = (themeId = settings.visual.theme) => (settings.sound === "theme" ? themeId : settings.sound);
 const sfx = createSfx({ getVolume: () => settings.volume, getSet: () => soundSetFor() });
-const racePanel = $("race-panel");
 const raceBoard = /** @type {HTMLCanvasElement} */ ($("race-board"));
 const raceBoardVisible = window.matchMedia("(width > 720px)");
 const raceRenderer = createRenderer(raceBoard, {
   compact: true,
   getVisual: () => settings.visual,
 });
-let race = null;
 
 // ---- CPU 대전: 상대 엔진 + CPU 입력 ----
 const versusPanel = $("versus-panel");
@@ -172,15 +158,6 @@ const refreshBoardColors = () => {
 };
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshBoardColors);
 applyScheme();
-/** @type {null | { cpu: ReturnType<typeof createGame>, bot: ReturnType<typeof createBot>, recorder: ReturnType<typeof createRecorder> }} */
-let versus = null;
-/** "CPU · 쉬움", 균형이 아닌 성향이면 "CPU · 쉬움 · 4줄 노림" */
-const versusTitle = versus => {
-  const style = STYLES.find(x => x.id === versus.style);
-  return style && style.id !== "balanced"
-    ? t("CPU · {level} · {style}", { level: versus.name, style: style.name })
-    : t("CPU · {level}", { level: versus.name });
-};
 /** 난이도별 전적 */
 const versusStats = () => {
   const raw = store.get("versus:stats", {});
@@ -192,12 +169,6 @@ const addVersusResult = (levelId, won) => {
   all[levelId] = { win: (s.win | 0) + (won ? 1 : 0), loss: (s.loss | 0) + (won ? 0 : 1) };
   store.set("versus:stats", all);
 };
-
-/** @type {"menu" | "countdown" | "play" | "paused" | "results" | "replay"} */
-let screen = "menu";
-/** 모드 찾기: 오늘의 도전(날짜별) + 나머지 */
-const findMode = id => findDaily(id) ?? findPuzzle(id) ?? findBaseMode(id);
-let mode = findMode(store.get("lastMode", null));
 
 // ---- 규칙 선택 (Modern / Retro / Arcade / Custom) ----
 
@@ -213,25 +184,16 @@ const rulesById = id => {
   const slot = ruleSlots.read().slots.find(x => makeCustomRules(x.body).id === id);
   return slot ? makeCustomRules(slot.body) : null;
 };
-/** 이번 판에 쓰는 규칙(게임 중에 Custom을 고쳐도 이번 판 기록은 시작할 때 규칙으로 남는다) */
-let rules = currentRules();
-let runPlayerName = "";
-/** @type {ReturnType<typeof createGame> | null} */
-let game = null;
-let countdown = 0;
-/** 이번 판의 구간 기록(프레임)과 비교할 최고 기록의 구간 */
-let splits = [];
-let resultPbSplits = /** @type {number[] | undefined} */ (undefined);
-let pbSplits = /** @type {number[] | undefined} */ (undefined);
-let goTimer = 0;
-/** @type {ReturnType<typeof createFinesseTracker> | null} 이번 판의 피네스 판정 */
-let finesse = null;
-let acc = 0;
-let last = performance.now();
+
+// ---- 판 상태(js/app/session.js) ----
+const session = createSession({
+  mode: findMode(store.get("lastMode", null)),
+  rules: currentRules(),
+  isRestoring: () => runs.restoring,
+});
 
 // ---- 이어서 하기 ----
 /** 이어서 하기(js/app/run-saver.js): 기록·저장·되살리기. 판을 시작하고 진행하는 일은 아래 hooks가 맡는다 */
-let restoredSteps = 0;
 const runs = createRunSaver({
   store,
   findMode,
@@ -249,24 +211,28 @@ const runs = createRunSaver({
   saveInterval: SAVE_INTERVAL,
   live: {
     journalInfo: () => ({
-      mode,
-      rules,
+      mode: session.mode,
+      rules: session.rules,
       handling: settings.handling,
-      name: runPlayerName,
-      resultPbSplits,
-      pbSplits,
-      arsSpinFacing: rules.rotation === "ars" && rules.tspin === "threeCorner" && game?.legacyArsSpin === false,
+      name: session.runPlayerName,
+      resultPbSplits: session.resultPbSplits,
+      pbSplits: session.pbSplits,
+      arsSpinFacing:
+        session.rules.rotation === "ars" &&
+        session.rules.tspin === "threeCorner" &&
+        session.game?.legacyArsSpin === false,
     }),
-    game: () => game,
+    game: () => session.game,
     sceneEnded: () => Boolean(sceneView.current?.ended),
-    fingerprint: () => runFingerprint(game, sceneView.current ? null : (versus?.cpu ?? race?.player.game)),
-    paused: () => screen === "paused",
+    fingerprint: () =>
+      runFingerprint(session.game, sceneView.current ? null : (session.versus?.cpu ?? session.race?.player.game)),
+    paused: () => session.screen === "paused",
   },
   hooks: {
-    canRestore: () => screen === "menu",
+    canRestore: () => session.screen === "menu",
     /** 저장된 판과 같은 시드·규칙으로 판(또는 장면 연습)을 연다 */
     prepare(entry, m, handling) {
-      restoredSteps = 0;
+      session.restoredSteps = 0;
       if (entry.scene) {
         const source = sanitizeReplay(entry.scene.source, findMode);
         if (!source || source.mode !== m.id) throw new Error("scene");
@@ -290,14 +256,15 @@ const runs = createRunSaver({
     },
     applyAction(kind, value) {
       if (kind === "handling") applyRunHandling(sanitizeSettings({ handling: value }).handling);
-      if (kind === "undo" && !undo.undo(game.state)) throw new Error("undo");
+      if (kind === "undo" && !undo.undo(session.game.state)) throw new Error("undo");
       // 퍼즐의 첫 수 보기는 판을 바꾸지 않는 표시라 다시 할 것이 없다(연습의 힌트만 단계가 남는다)
-      if (kind === "hint" && !mode.puzzle) applyLessonHint();
+      if (kind === "hint" && !session.mode.puzzle) applyLessonHint();
     },
     applyInput(held, pressed) {
-      if (game.state.over) throw new Error("finished");
-      advanceRun(held, pressed, restoredSteps++);
-      if ((game.state.over && game.state.over !== "rewind") || sceneView.current?.ended) throw new Error("finished");
+      if (session.game.state.over) throw new Error("finished");
+      loop.advanceRun(held, pressed, session.restoredSteps++);
+      if ((session.game.state.over && session.game.state.over !== "rewind") || sceneView.current?.ended)
+        throw new Error("finished");
     },
     adopted(m) {
       if (m.trialCode) puzzleEditor.load(m.trialCode);
@@ -314,16 +281,16 @@ const runs = createRunSaver({
     },
     /** 되살린 뒤: 화면 시계를 새로 맞추고 카운트다운부터 */
     restored() {
-      if (game.state.over === "rewind") return finish();
-      if (race) hudView.updateRaceProgress();
-      if (sceneView.current?.split) sceneView.updateSplitProgress(game.state);
+      if (session.game.state.over === "rewind") return finish();
+      if (session.race) hudView.updateRaceProgress();
+      if (sceneView.current?.split) sceneView.updateSplitProgress(session.game.state);
       renderer.clearEffects();
-      acc = 0;
-      last = performance.now();
-      countdown = mode.timeShift ? 0 : (COUNTDOWN_FRAMES[settings.access.countdown] ?? READY_FRAMES);
-      countdownEl.hidden = !countdown;
+      session.acc = 0;
+      session.last = performance.now();
+      session.countdown = session.mode.timeShift ? 0 : countdownFrames(settings);
+      countdownEl.hidden = !session.countdown;
       $("countdown-label").textContent = t("준비");
-      setScreen(countdown ? "countdown" : "play");
+      setScreen(session.countdown ? "countdown" : "play");
       $("pause-game").focus({ preventScroll: true });
       runs.save();
     },
@@ -339,44 +306,18 @@ const notifyData = text => {
   else showMenuNotice(text);
 };
 
-const showPanel = name => {
-  if (
-    name === "pause" &&
-    (sceneView.current?.split || sceneView.current?.target || sceneView.current?.rescue) &&
-    sceneView.current.ended
-  )
-    name = "sceneResult";
-  for (const [key, el] of Object.entries(panels)) el.hidden = key !== name;
-  // 결과 화면은 버튼이 아니라 패널 자체에 포커스를 둔다: 하드 드롭(Space)을 연타하다 끝났을 때
-  // 그 입력이 "다시 하기"를 눌러 결과를 건너뛰지 않게. 다시 하기·메뉴는 단축키(R·Esc)나 클릭으로.
-  // 첫 화면은 toMenu가 포커스를 정한다(마지막 모드·이어서 하기, 대화상자를 닫으면 연 버튼). 여기서 첫 버튼에 두면
-  // 맨 위로 옮긴 처음 안내의 "안내 보기"가 포커스를 가져간다(5차 검수 U60)
-  const target =
-    name === "results" || name === "sceneResult"
-      ? panels[name]
-      : name && name !== "menu"
-        ? /** @type {HTMLElement | null} */ (panels[name].querySelector("button:not(:disabled)"))
-        : null;
-  target?.focus();
-  if (!name && document.activeElement instanceof HTMLElement) document.activeElement.blur();
-};
-
 /** @type {ReturnType<typeof createGamepad> | null} 아래에서 만든 뒤 채운다 */
 let padRef = null;
-/** 판을 시작할 때 눌려 있던 패드 버튼(뗄 때까지 조작으로 받지 않는다) */
-let padIgnored = 0;
-/** @type {{ cancel: () => void } | null} 시간차 되감기 전 판정(풀이 Worker) */
-let recordCheckJob = null;
 const keyHelp = createKeyHelp({
   target: $("key-help"),
   getSettings: () => settings,
-  getRules: () => game?.rules ?? currentRules(),
+  getRules: () => session.game?.rules ?? currentRules(),
   padConnected: () => Boolean(padRef?.connected),
 });
 const keysOf = keyHelp.keysOf;
 const renderKeyHelp = () => {
   keyHelp.render();
-  const active = game?.rules ?? currentRules();
+  const active = session.game?.rules ?? currentRules();
   const rotate180 = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="R180"]'));
   rotate180.disabled = active.allow180 === false;
   // 홀드가 없는 규칙(레트로·시간차): 눌러도 아무 일이 없는 버튼은 자리만 남기고 끈다
@@ -391,39 +332,6 @@ const rulesTrial = {
   description: t("무한 모드에서 지금 규칙을 시험해요. 기록은 남지 않아요."),
   practice: true,
   noReplay: true,
-};
-
-/** 이 모드·규칙의 최고 기록과 그 리플레이(둘이 같은 판이고, 끝까지 간 판일 때만) */
-const raceTargetFor = (m, ruleSet) => {
-  if (!m.race) return null;
-  const best = records.best(m, ruleSet);
-  if (!best) return null;
-  const replay = replays.best(recordKey(m, ruleSet));
-  if (
-    !replay ||
-    replay.mode !== m.id ||
-    replay.rules.id !== ruleSet.id ||
-    replay.result.over !== m.race.finish ||
-    !replayMatches(replay, best)
-  )
-    return null;
-  return { replay, best };
-};
-
-const startRace = (m, selected = currentRules()) => {
-  const target = raceTargetFor(m, selected);
-  if (!target) return;
-  let targetSplits = [];
-  const verified = verifyReplay(target.replay, findMode, state => {
-    if (m.splits) targetSplits = advanceSplits(m.splits, targetSplits, state.stats.lines, state.frame);
-  });
-  if (!verified.ok || verified.actual.over !== m.race.finish) {
-    const message = t("이 최고 기록은 현재 버전에서 재현할 수 없어요. 새 최고 기록이 필요해요.");
-    if (screen === "results") $("results-split-note").textContent = message;
-    else showMenuNotice(message);
-    return;
-  }
-  start(m, selected, { ...target, splits: targetSplits });
 };
 
 // ---- 첫 화면(js/ui/home.js) ----
@@ -525,216 +433,86 @@ const showPauseAgain = () => {
 };
 
 $("daily").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(home.row("daily"));
+  if (session.screen === "menu") returnFocus(home.row("daily"));
 });
 const puzzleReview = createPuzzleReview();
-let failedPuzzleMove = null;
-let reviewPractice = false;
+
 // ---- 정보 칸(js/ui/hud.js) ----
 
 const hudView = createHud({
   read: () => ({
-    game,
-    mode,
-    screen,
-    versus,
-    race,
-    splits,
-    pbSplits,
+    game: session.game,
+    mode: session.mode,
+    screen: session.screen,
+    versus: session.versus,
+    race: session.race,
+    splits: session.splits,
+    pbSplits: session.pbSplits,
     effects: settings.visual.effects === "full",
     sceneSplit: Boolean(sceneView.current?.split),
   }),
   onSceneProgress: state => sceneView.updateSplitProgress(state),
-  shouldMeasure: () => screen === "play" && Boolean(hasHintControls(mode) || mode.timeShift),
+  shouldMeasure: () => session.screen === "play" && Boolean(hasHintControls(session.mode) || session.mode.timeShift),
 });
 
-// ---- 화면 흐름 ----
-
-const setScreen = next => {
-  screen = next;
-  document.body.dataset.screen = next;
-  keyboard.setEnabled(next === "play" || next === "countdown");
-  touch.setEnabled(next === "play" || next === "countdown");
-  applyTouch();
-  document.body.classList.toggle("is-practice", Boolean(mode.practice && !isGuidedPractice()) && next !== "menu");
-  document.body.classList.toggle("is-expedition", mode.expedition != null && next !== "menu");
-  document.body.classList.toggle("is-time-shift", Boolean(mode.timeShift) && next !== "menu");
-  document.body.classList.toggle("is-trial", Boolean(mode.trialCode) && next !== "menu");
-  document.body.classList.toggle(
-    "is-trial-failed",
-    next === "results" && Boolean(mode.trialCode) && Boolean(game?.state.over) && game?.state.over !== "clear"
-  );
-  document.body.classList.toggle("has-lesson-hints", hasHintControls(mode) && next !== "menu");
-  document.body.classList.toggle("is-finesse-lesson", Boolean(mode.lesson) && next !== "menu");
-  // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
-  document.body.classList.toggle("is-ranked", next !== "menu" && playCounts());
-  const title = mode.versus ? versusTitle(mode.versus) : mode.name;
-  const modeTitle = reviewPractice ? t("마지막 수 연습 · {name}", { name: title }) : title;
-  $("session-title").textContent = next === "menu" ? "" : sceneView.current ? sceneView.title() : modeTitle;
-  $("session-title").classList.remove("is-secret");
-  $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(mode);
-  $("time-shift-preview-status").textContent = "";
-  if (mode.timeShift && next !== "menu") hudView.measureSideHud();
-};
-
-/** @param {boolean} [initial] 처음 열 때 @param {boolean} [keepFocus] 포커스는 옮기지 않는다(대화상자를 닫고 다시 그릴 때) */
-const toMenu = (initial = false, keepFocus = false) => {
-  confirming = null;
-  reviewPractice = false;
-  const fromGame = screen !== "menu" && screen !== "replay";
-  game = null;
-  race = null;
-  racePanel.hidden = true;
-  versus = null;
-  versusPanel.hidden = true;
-  document.body.classList.remove("is-versus");
-  setScreen("menu");
-  countdownEl.hidden = true;
-  home.render();
-  runs.renderContinue();
-  /** @type {HTMLButtonElement} */ ($("watch-last")).disabled = !replays.last();
-  showPanel("menu");
-  home.focus(mode, { continueButton: runs.button, initial, fromGame, keepFocus });
-};
-
-const start = (
-  m,
-  selectedRules = currentRules(),
-  target = null,
-  retrySeed = /** @type {number | undefined} */ (undefined),
-  restored = null,
-  confirmed = false
-) => {
-  if (runs.restoring) {
-    if (!restored) return;
-  } else if (m !== rulesTrial && !confirmed && runs.replacesSaved()) {
-    runs.confirmReplace(() => start(m, selectedRules, target, retrySeed, restored, true));
-    return;
-  }
-  confirming = null;
-  if (screen === "replay") replayView.stop();
-  mode = m;
-  firstSprint =
-    m.id === "sprint40" &&
-    !target &&
-    !finishedSprintHere &&
-    !sprintHistory.rulesIds().length &&
-    !records.rulesIdsFor(m).length;
-  sprintGuide.reset();
-  puzzleReview.reset();
-  failedPuzzleMove = null;
-  reviewPractice = false;
-  if (!runs.restoring && !m.practice && !m.timeShift && m.expedition == null && m.id !== "custom-puzzle")
-    store.set("lastMode", m.id);
-  rules = selectedRules;
-  // 결과·메뉴에서 이 판을 연 패드 버튼(A 등)이 아직 눌려 있으면 새 판의 조작으로 새지 않게 뗄 때까지 무시한다
-  padIgnored = padRef?.held ?? 0;
-  recordCheckJob?.cancel();
-  recordCheckJob = null;
-  runPlayerName = restored?.name ?? records.playerName;
-  const seed = target?.replay.seed ?? retrySeed ?? m.fixedSeed ?? (Math.random() * 2 ** 32) >>> 0;
-  $("race-label").textContent = target?.friend ? t("{name}의 기록", { name: target.friend }) : t("내 최고 기록");
-  race = target ? { target, player: createPlayer(target.replay, findMode) } : null;
-  racePanel.hidden = !race;
-  const legacyArsSpin = Boolean(restored && restored.arsSpinFacing !== true);
-  game = createGame({
-    rules,
-    handling: toEngineHandling(restored?.handling ?? settings.handling),
-    seed,
-    mode: m,
-    legacyArsSpin,
-  });
-  hudView.updateRaceProgress();
-  // 대전: CPU도 같은 시드(같은 블록 순서)로 시작한다. 상대와 함께라야 재현되므로 리플레이는 남기지 않는다.
-  if (m.versus) {
-    const cpu = createGame({ rules, seed, mode: m, legacyArsSpin });
-    versus = {
-      cpu,
-      bot: createBot({ game: cpu, rotation: ROTATIONS[rules.rotation], level: m.versus, seed }),
-      recorder: createRecorder({ seed, mode: m, rules, handling: cpu.handling, legacyArsSpin }),
-    };
-    $("versus-name").textContent = versusTitle(m.versus);
-  } else versus = null;
-  versusPanel.hidden = !versus;
-  document.body.classList.toggle("is-versus", Boolean(versus));
-  recorder = m.noReplay ? null : createRecorder({ seed, mode: m, rules, handling: game.handling, legacyArsSpin });
-  finesse = createFinesseTracker(game, ROTATIONS[rules.rotation]);
-  splits = [];
-  showModeHud(m);
-  resultPbSplits = m.splits ? records.best(m, rules)?.splits : undefined;
-  if (m.splits && !resultPbSplits) {
-    const best = raceTargetFor(m, rules);
-    if (best) {
-      let restored = [];
-      const check = verifyReplay(best.replay, findMode, state => {
-        restored = advanceSplits(m.splits, restored, state.stats.lines, state.frame);
-      });
-      if (check.ok) resultPbSplits = restored;
-    }
-  }
-  pbSplits = target?.splits ?? resultPbSplits;
-  if (restored) {
-    resultPbSplits = restored.resultPbSplits;
-    pbSplits = restored.pbSplits;
-  }
-  acc = 0;
-  countdown =
-    hasLessonHints(m) || m.battleLesson || m.timeShift
-      ? 0
-      : (COUNTDOWN_FRAMES[settings.access.countdown] ?? READY_FRAMES);
-  if (hasHintControls(m)) resetLessonHint();
-  updateBackLabels();
-  goTimer = 0;
-  undo.reset();
-  showPanel(null);
-  fb.clearAction();
-  renderer.clearEffects();
-  hudView.cancelSplitPulse();
-  renderKeyHelp();
-  setScreen("countdown");
-  window.scrollTo(0, 0);
-  countdownEl.hidden = false;
-  countdownEl.dataset.phase = "ready";
-  $("countdown-label").textContent = t("준비");
-  // 카운트다운 "없음": 바로 시작
-  if (runs.restoring) return;
-  if (m !== rulesTrial) {
-    runs.begin(seed, target);
-    runs.save();
-  }
-  if (countdown <= 0) {
-    countdownEl.hidden = true;
-    setScreen("play");
-    sfx.play("go");
-  } else sfx.play("ready");
-  say(t("{mode} 시작", { mode: mode.name }));
-};
-
-let pausedFrom = /** @type {"play" | "countdown"} */ ("play");
-
-/** @param {Parameters<typeof timeShiftMode>[2]} source */
-const startTimeShift = (stage = TIME_SHIFT_STAGES[0], past = null, source = "official") => {
-  const m = timeShiftMode(past, stage, source);
-  start(m, m.rules);
-};
+// ---- 화면 흐름(js/app/run.js) ----
+const run = createRun({
+  session,
+  rulesTrial,
+  findMode,
+  getSettings: () => settings,
+  currentRules,
+  runs,
+  store,
+  records,
+  replays,
+  sprintHistory,
+  puzzleProgress: () => puzzleProgress,
+  achievements: () => achievements,
+  panels,
+  home,
+  hudView,
+  renderer,
+  sfx,
+  sprintGuide,
+  puzzleReview,
+  showMenuNotice,
+  renderKeyHelp,
+  keysOf,
+  applyTouch: () => applyTouch(),
+  setInputEnabled: on => {
+    keyboard.setEnabled(on);
+    touch.setEnabled(on);
+  },
+  padHeld: () => padRef?.held ?? 0,
+  resetLessonHint: () => resetLessonHint(),
+  backList: () => backList(),
+  replayView: () => replayView,
+  sceneView: () => sceneView,
+  undo: () => undo,
+  fb: () => fb,
+});
+const { showPanel, setScreen, toMenu, start, startRace, raceTargetFor, startTimeShift } = run;
+const { pause, resume, inProgress, updateBackLabels, leaveToMenu } = run;
+const { askConfirm, cancelConfirm, playCounts, achievementContext } = run;
 
 /**
  * 시간차 되감기 전: 기록한 수로 두 번째 플레이를 풀 수 있는지 풀이 Worker에서 찾아 알린다(화면은 멈추지 않는다).
  * 풀 수 없으면 다시 기록이 주 버튼이 된다. 6수 단계는 짧게만 찾고, 찾았을 때만 알린다(모르면 말하지 않는다).
- * @param {NonNullable<typeof game>} checked
+ * @param {import("./app/session.js").Game} checked
  */
 const checkTimeShiftRecord = checked => {
-  const stage = mode.timeShift;
+  const stage = session.mode.timeShift;
   const job = solver.timeShiftSolvable(
     stage,
     checked.state.timeShift.moves,
     timeShiftTurns(stage) > 3 ? 300000 : 1000000
   );
-  recordCheckJob = job;
+  session.recordCheckJob = job;
   job.promise.then(result => {
-    if (recordCheckJob !== job) return;
-    recordCheckJob = null;
-    if (game !== checked || screen !== "results" || checked.state.over !== "rewind") return;
+    if (session.recordCheckJob !== job) return;
+    session.recordCheckJob = null;
+    if (session.game !== checked || session.screen !== "results" || checked.state.over !== "rewind") return;
     $("race-result").textContent =
       result === true
         ? t("이 기록으로 목표를 이룰 수 있어요.")
@@ -747,13 +525,13 @@ const checkTimeShiftRecord = checked => {
 };
 
 const timeShiftChallengeMoves = () => {
-  if (mode.timeShiftSource !== "official") return null;
-  if (game?.state.over === "rewind") return game.state.timeShift.moves;
-  return game?.state.over === "clear" ? mode.past : null;
+  if (session.mode.timeShiftSource !== "official") return null;
+  if (session.game?.state.over === "rewind") return session.game.state.timeShift.moves;
+  return session.game?.state.over === "clear" ? session.mode.past : null;
 };
 
 const shareTimeShift = () => {
-  const code = encodeTimeShiftChallenge(mode.timeShift, timeShiftChallengeMoves());
+  const code = encodeTimeShiftChallenge(session.mode.timeShift, timeShiftChallengeMoves());
   if (!code) return;
   const link = location.protocol.startsWith("http") ? new URL(location.href) : null;
   if (link) link.hash = `time-shift=${code}`;
@@ -761,10 +539,10 @@ const shareTimeShift = () => {
 };
 
 const rewindTimeShift = () => {
-  const recording = game;
-  startTimeShift(mode.timeShift, recording.state.timeShift.moves);
+  const recording = session.game;
+  startTimeShift(session.mode.timeShift, recording.state.timeShift.moves);
   if (
-    game === recording ||
+    session.game === recording ||
     settings.visual.effects !== "full" ||
     matchMedia("(prefers-reduced-motion: reduce)").matches
   )
@@ -772,217 +550,60 @@ const rewindTimeShift = () => {
   canvas.animate([{ opacity: 0.3 }, { opacity: 1 }], { id: "time-shift-rewind", duration: 260, easing: "ease-out" });
 };
 
-const pause = () => {
-  if (runs.restoring) return;
-  if (screen !== "play" && screen !== "countdown") return;
-  pausedFrom = screen;
-  setScreen("paused");
-  showPanel("pause");
-  $("resume-save-status").textContent = "";
-  runs.save();
-};
-
-$("pause-game").addEventListener("click", pause);
-
-const resume = () => {
-  if (screen !== "paused" || sceneView.current?.ended) return;
-  confirming = null;
-  showPanel(null);
-  setScreen(pausedFrom);
-};
-
-// ---- 진행 중인 판을 버리기 전에 묻기(R 다시 시작 · 로고로 첫 화면) ----
-
-/** @type {null | "restart" | "record" | "menu"} 지금 묻고 있는 것. record: 시간차 두 번째 플레이에서 첫 번째 플레이로 */
-let confirming = null;
-let confirmWasPaused = false;
-/** 게임이 진행 중(끝나지 않음)이라 버리면 잃는 게 있는가 */
-const inProgress = () => screen === "play" || screen === "countdown" || screen === "paused";
-
 /**
  * 판을 마치거나 그만둘 때 돌아갈 목록: 퍼즐·연습이면 그 목록(방금 한 단계에 포커스), 아니면 null(첫 화면).
  * 목록은 첫 화면 위에 열리므로, 목록을 닫으면 그대로 첫 화면이다.
  */
 const backList = () => {
-  if (mode.timeShift) {
-    const id = mode.id;
+  if (session.mode.timeShift) {
+    const id = session.mode.id;
     return { label: t("시간차 단계 목록"), open: () => timeShiftUI.open(id) };
   }
-  if (mode.expedition != null) {
-    const id = mode.id;
+  if (session.mode.expedition != null) {
+    const id = session.mode.id;
     return { label: t("규칙 원정 목록"), open: () => expeditionUI.open(id) };
   }
   if (sceneView.current) return null;
-  if (mode === rulesTrial) return { label: t("규칙 편집"), open: rulesUI.returnFromTrial };
-  if (mode.dailyPuzzle) {
-    const { key } = mode.dailyPuzzle;
+  if (session.mode === rulesTrial) return { label: t("규칙 편집"), open: rulesUI.returnFromTrial };
+  if (session.mode.dailyPuzzle) {
+    const { key } = session.mode.dailyPuzzle;
     return { label: t("오늘의 퍼즐"), open: () => dailyPuzzleUI.open(key) };
   }
-  if (mode.packStage) {
-    const { code, index } = mode.packStage;
+  if (session.mode.packStage) {
+    const { code, index } = session.mode.packStage;
     return { label: t("퍼즐 팩"), open: () => puzzlePacksUI.details(code, index) };
   }
-  const number = mode.puzzle?.number;
+  const number = session.mode.puzzle?.number;
   if (number) return { label: t("퍼즐 목록"), open: () => puzzleUI.open(number) };
   // 만든 퍼즐: 시험 플레이·내 퍼즐이면 내 퍼즐 목록, 받은 퍼즐이면 받은 퍼즐 목록
-  if (mode.puzzle?.custom)
+  if (session.mode.puzzle?.custom)
     return {
       label: t("퍼즐 목록"),
-      open: () => puzzleUI.open(undefined, mode.trialCode || customs.findByCode(mode.puzzleCode) ? "mine" : "received"),
+      open: () =>
+        puzzleUI.open(
+          undefined,
+          session.mode.trialCode || customs.findByCode(session.mode.puzzleCode) ? "mine" : "received"
+        ),
     };
-  const group = mode.gestureLesson
+  const group = session.mode.gestureLesson
     ? "gesture-training"
-    : mode.intro
+    : session.mode.intro
       ? "intro"
-      : mode.lesson
+      : session.mode.lesson
         ? "finesse-lesson"
-        : mode.downstack
+        : session.mode.downstack
           ? "downstack"
-          : mode.buildLesson
+          : session.mode.buildLesson
             ? "build-training"
-            : mode.battleLesson
+            : session.mode.battleLesson
               ? "battle-training"
               : null;
-  const stageId = mode.id;
+  const stageId = session.mode.id;
   if (group) return { label: t("연습 목록"), open: () => practiceUI.open(group, stageId) };
-  if (mode.practice) return { label: t("연습 목록"), open: () => practiceUI.open(stageId.replace(/^practice-/, "")) };
+  if (session.mode.practice)
+    return { label: t("연습 목록"), open: () => practiceUI.open(stageId.replace(/^practice-/, "")) };
   return null;
 };
-
-/** 결과·일시정지의 "첫 화면" 단추: 퍼즐·연습이면 "퍼즐 목록"·"연습 목록" */
-const updateBackLabels = () => {
-  const back = backList();
-  const listLabel = back && (mode === rulesTrial ? back.label : t("목록으로"));
-  /** @type {HTMLElement} */ (panels.results.querySelector('[data-action="menu"] .btn-label')).textContent =
-    listLabel || t("첫 화면");
-  if (!sceneView.current)
-    /** @type {HTMLElement} */ (panels.pause.querySelector('[data-action="menu"] .btn-label')).textContent =
-      listLabel || t("첫 화면으로");
-  updateTimeShiftPause();
-};
-
-/**
- * 시간차 일시정지: 다시 시작이 어느 플레이를 다시 하는지 이름으로 보이고,
- * 공식 단계의 두 번째 플레이에서는 첫 번째 플레이(기록)로 돌아가는 "처음부터"를 더한다.
- * 받은 도전은 기록이 친구 것이라 처음부터가 없다.
- */
-const updateTimeShiftPause = () => {
-  if (sceneView.current) return;
-  $("pause-time-shift-reset")?.remove();
-  /** @type {HTMLElement} */ (panels.pause.querySelector('[data-action="retry"] .btn-label')).textContent =
-    mode.timeShift && mode.timeShiftSource !== "demo" ? (mode.past ? t("2차 재도전") : t("다시 기록")) : t("다시 시작");
-  if (mode.timeShiftSource !== "official" || !mode.past) return;
-  panels.pause.querySelector('[data-action="menu"]').before(
-    button({
-      id: "pause-time-shift-reset",
-      label: t("처음부터"),
-      icon: "restart",
-      onClick: () => askConfirm("record"),
-    })
-  );
-};
-
-/** 첫 화면으로 — 퍼즐·연습이면 그 목록을 위에 연다 */
-const leaveToMenu = () => {
-  const back = backList();
-  if (mode === rulesTrial) mode = findMode(store.get("lastMode", null));
-  toMenu(false, Boolean(back));
-  // Esc로 왔으면 같은 키 입력이 방금 연 목록을 바로 닫는다(대화상자의 Esc 닫기) → 키 처리가 끝난 뒤에 연다
-  if (back) setTimeout(back.open, 0);
-};
-
-const askConfirm = kind => {
-  if (!inProgress() || confirming) return;
-  confirmWasPaused = screen === "paused";
-  pause();
-  confirming = kind;
-  const record = kind === "record";
-  const restart = kind === "restart" || record;
-  panels.confirm.querySelector(".confirm-cancel-text").textContent = confirmWasPaused ? t("취소") : t("계속하기");
-  // "계속하기"는 판으로 돌아가니 재생 표시, "취소"는 일시정지 화면으로 돌아가니 뒤로 표시
-  /** @type {HTMLElement} */ (panels.confirm.querySelector(".confirm-cancel-icon")).replaceChildren(
-    icon(confirmWasPaused ? "arrow-left" : "play")
-  );
-  const back = backList();
-  $("confirm-title").textContent = record
-    ? t("첫 번째 플레이부터 다시 기록할까요?")
-    : restart
-      ? mode.timeShift && mode.past
-        ? t("두 번째 플레이를 다시 할까요?")
-        : t("다시 시작할까요?")
-      : back
-        ? t("{list}으로 갈까요?", { list: back.label })
-        : t("첫 화면으로 갈까요?");
-  const ok = /** @type {HTMLElement} */ (panels.confirm.querySelector('[data-confirm="ok"]'));
-  /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-icon")).replaceChildren(icon(restart ? "restart" : "menu"));
-  /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-text")).textContent = record
-    ? t("처음부터")
-    : restart
-      ? t("다시 시작")
-      : back
-        ? t("{list}으로", { list: back.label })
-        : t("첫 화면으로");
-  const first = keysOf("RESTART")[0];
-  /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-key")).replaceChildren(
-    ...(kind === "restart" && first ? [keycap(first)] : [])
-  );
-  showPanel("confirm");
-};
-
-const cancelConfirm = () => {
-  if (!confirming) return;
-  confirming = null;
-  if (confirmWasPaused) showPanel("pause");
-  else resume();
-};
-
-/** 업적을 셀 수 있는 판: 메뉴의 실제 모드·오늘의 도전·CPU 대전(연습·퍼즐·장면 연습 제외) */
-const playCounts = () => !sceneView.current && (MODES.includes(mode) || Boolean(mode.daily) || Boolean(mode.versus));
-
-/** 업적 판정에 넘길 이번 판 정보 */
-const achievementContext = (state, abandoned = false) => ({
-  mode,
-  state,
-  // Custom 규칙 판은 플레이 업적(첫 줄·4줄 등)만 센다. 모드 업적·누적은 기본 규칙 판만(기록 비교) — 2차 평가 F22
-  real: playCounts() && isRankedRules(rules),
-  played: playCounts(),
-  won: Boolean(mode.versus) && state.over === WIN,
-  short: isShortGame(mode, state),
-  abandoned,
-  puzzlesCleared: puzzleProgress.cleared(),
-  puzzles: PUZZLES,
-});
-
-/**
- * 판을 중간에 그만둘 때(첫 화면으로·다시 하기): 그때까지 이룬 플레이 업적(첫 줄·4줄 등)은 남긴다.
- * 예전에는 끝까지 가야만 판정해서, 줄을 지우고 나가면 업적이 안 쌓였다. 누적 합계에는 더하지 않는다.
- */
-const keepAbandonedAchievements = () => {
-  if (!game || game.state.over || !playCounts()) return [];
-  return achievements.evaluate(achievementContext(game.state, true));
-};
-
-const acceptConfirm = () => {
-  const kind = confirming;
-  if (!kind) return;
-  confirming = null;
-  const kept = keepAbandonedAchievements();
-  if (kind === "restart") start(mode, rules, race?.target);
-  else if (kind === "record") startTimeShift(mode.timeShift);
-  else {
-    runs.clear();
-    if (sceneView.current) {
-      sceneView.exit();
-      replayView.stop();
-    }
-    leaveToMenu();
-    if (kept.length) showMenuNotice(t("업적 달성 · {names}", { names: kept.map(a => a.name).join(", ") }));
-  }
-};
-
-for (const btn of panels.confirm.querySelectorAll("[data-confirm]")) {
-  btn.addEventListener("click", () => (btn.getAttribute("data-confirm") === "ok" ? acceptConfirm() : cancelConfirm()));
-}
 
 /**
  * 첫 화면에서 로고를 3초 안에 일곱 번(피스 일곱 종류) 누르면 숨은 테마가 열리고 그 테마로 바뀐다.
@@ -1014,7 +635,7 @@ const logoTaps = () => {
   secretTimer = setTimeout(() => {
     logo.classList.remove("is-found");
     title.classList.remove("is-secret");
-    if (screen === "menu") title.textContent = "";
+    if (session.screen === "menu") title.textContent = "";
   }, 3000);
   if (settings.access.vibrate === "on") navigator.vibrate?.([20, 40, 20, 40, 60]);
   sfx.play("clear2");
@@ -1043,14 +664,14 @@ const anyDialogOpen = () =>
 /** 로고: 첫 화면으로. 게임 중이면 먼저 묻는다 */
 $("go-home").addEventListener("click", () => {
   if (anyDialogOpen()) return;
-  if (screen === "menu") {
+  if (session.screen === "menu") {
     logoTaps();
     return window.scrollTo(0, 0);
   }
   if (sceneView.current) sceneView.exit();
-  if (mode === rulesTrial) return leaveToMenu();
+  if (session.mode === rulesTrial) return leaveToMenu();
   if (inProgress()) return askConfirm("menu");
-  if (screen === "replay") replayView.stop();
+  if (session.screen === "replay") replayView.stop();
   toMenu();
 });
 
@@ -1068,9 +689,9 @@ const practiceFromResult = (replay, { slowest, target }) => {
     sceneView.enter(null, target);
     return;
   }
-  const index = mode.splits.indexOf(slowest.to);
-  const endFrame = splits[index];
-  replayView.seek(splits[index - 1] ?? 0, true);
+  const index = session.mode.splits.indexOf(slowest.to);
+  const endFrame = session.splits[index];
+  replayView.seek(session.splits[index - 1] ?? 0, true);
   // 구간 경계에 등장 대기가 있으면 다음 피스를 먼저 보여 준다.
   if (replayView.player && !replayView.player.game.state.active) {
     while (!replayView.player.done && !replayView.player.game.state.active) replayView.player.step();
@@ -1081,23 +702,23 @@ const practiceFromResult = (replay, { slowest, target }) => {
 
 /** 끝난 판: 저장 효과(app/finish.js) → 결과 모델(app/result-model.js) → 그리기(ui/results.js) */
 const finish = () => {
-  if (!game) return;
-  if (mode === rulesTrial) return leaveToMenu();
-  const state = game.state;
-  failedPuzzleMove = closeRun({ mode, state, runs, puzzleReview });
+  if (!session.game) return;
+  if (session.mode === rulesTrial) return leaveToMenu();
+  const state = session.game.state;
+  session.failedPuzzleMove = closeRun({ mode: session.mode, state, runs, puzzleReview });
   setScreen("results");
   countdownEl.hidden = true;
   const saved = saveResult(
     {
-      mode,
-      rules,
+      mode: session.mode,
+      rules: session.rules,
       state,
-      splits,
-      playerName: runPlayerName,
-      reviewPractice,
-      versus,
-      recorder,
-      guided: Boolean(isGuidedPractice()),
+      splits: session.splits,
+      playerName: session.runPlayerName,
+      reviewPractice: session.reviewPractice,
+      versus: session.versus,
+      recorder: session.recorder,
+      guided: Boolean(isGuidedPractice(session.mode)),
       usedHint: lessonHintState(state)?.usedHint,
     },
     {
@@ -1117,31 +738,33 @@ const finish = () => {
       replays,
     }
   );
-  finishedSprintHere ||= saved.sprintPlayed;
-  lastReplay = saved.lastReplay;
-  recorder = null;
+  session.finishedSprintHere ||= saved.sprintPlayed;
+  session.lastReplay = saved.lastReplay;
+  session.recorder = null;
   const model = resultModel({
     ...saved,
-    mode,
-    rules,
+    mode: session.mode,
+    rules: session.rules,
     state,
-    splits,
-    resultPbSplits,
-    race: race?.target,
-    versus,
-    versusRecord: mode.versus ? versusStats()[versusStatKey(mode.versus.id, mode.versus.style)] : undefined,
-    reviewPractice,
-    failedPuzzleMove,
-    firstSprint,
+    splits: session.splits,
+    resultPbSplits: session.resultPbSplits,
+    race: session.race?.target,
+    versus: session.versus,
+    versusRecord: session.mode.versus
+      ? versusStats()[versusStatKey(session.mode.versus.id, session.mode.versus.style)]
+      : undefined,
+    reviewPractice: session.reviewPractice,
+    failedPuzzleMove: session.failedPuzzleMove,
+    firstSprint: session.firstSprint,
     countsAchievements: playCounts(),
     hasNextStage: Boolean(nextStage()),
     shareChallenge: Boolean(timeShiftChallengeMoves()),
-    pack: mode.packStage && puzzlePacks.find(mode.packStage.code),
-    timeShiftCleared: mode.timeShift ? timeShiftProgress.read() : [],
-    puzzlesCleared: mode.puzzle ? puzzleProgress.cleared().size : 0,
-    finesseInputs: finesse?.lastInputs,
+    pack: session.mode.packStage && puzzlePacks.find(session.mode.packStage.code),
+    timeShiftCleared: session.mode.timeShift ? timeShiftProgress.read() : [],
+    puzzlesCleared: session.mode.puzzle ? puzzleProgress.cleared().size : 0,
+    finesseInputs: session.finesse?.lastInputs,
     keymap: settings.keymap,
-    canRaceBest: Boolean(mode.splits && raceTargetFor(mode, rules)),
+    canRaceBest: Boolean(session.mode.splits && raceTargetFor(session.mode, session.rules)),
     finesseScene: () => replayView.analyze(saved.lastReplay).finesseScene,
   });
   fb.clearAction();
@@ -1151,9 +774,9 @@ const finish = () => {
     onSegment: replay ? startFrame => watchResultSegment(replay, startFrame) : null,
     onPractice: practice => practiceFromResult(replay, practice),
     onTimeShiftReset: stage => startTimeShift(stage),
-    onFreePractice: () => start(findMode("practice-free"), rules),
+    onFreePractice: () => start(findMode("practice-free"), session.rules),
   });
-  if (model.rewind) checkTimeShiftRecord(game);
+  if (model.rewind) checkTimeShiftRecord(session.game);
   say(model.announce);
   showPanel("results");
 };
@@ -1164,7 +787,7 @@ const fb = createFeedback({
   versusEl: $("versus-feedback"),
   srStatus: $("sr-status"),
   getSettings: () => settings,
-  describeLeft: () => (game ? mode.hudLines(game.state) : null),
+  describeLeft: () => (session.game ? session.mode.hudLines(session.game.state) : null),
 });
 const { announce, announceText, say } = fb;
 const feedback = fb.react;
@@ -1184,7 +807,7 @@ const settingsUI = createSettingsUI({
     padBindings = compilePadmap(settings.padmap);
     applyTouch();
     applyScheme();
-    if (game && screen !== "replay") {
+    if (session.game && session.screen !== "replay") {
       applyRunHandling(settings.handling);
       runs.journal?.action("handling", settings.handling);
       runs.save();
@@ -1198,7 +821,7 @@ const settingsUI = createSettingsUI({
   onLanguage: () => location.reload(),
   // 데이터 탭: 백업과 리플레이 파일(첫 화면에서 연 경우에만 불러오기). 버튼을 누를 때 부르므로 아래 정의를 쓴다.
   data: {
-    canImport: () => screen === "menu",
+    canImport: () => session.screen === "menu",
     exportBackup: () => backupActions.exportBackup(),
     importBackup: () => backupActions.importBackup(),
     openReplay: () => /** @type {HTMLInputElement} */ ($("replay-file")).click(),
@@ -1209,16 +832,16 @@ const settingsUI = createSettingsUI({
       store.set("replay:last", null);
       store.set(SPRINT_HISTORY_KEY, null);
       store.set("versus:stats", {});
-      lastReplay = null;
+      session.lastReplay = null;
     },
   },
   onClose: () => {
     // 첫 화면은 다시 그리되(언어·화면 색 등), 포커스는 연 버튼(머리글 설정)으로 돌려준다
-    if (screen === "menu") {
+    if (session.screen === "menu") {
       toMenu(false, true);
       returnFocus($("open-settings"));
-    } else if (screen === "paused") showPauseAgain();
-    else if (screen === "results") showPanel("results");
+    } else if (session.screen === "paused") showPauseAgain();
+    else if (session.screen === "results") showPanel("results");
   },
 });
 
@@ -1270,35 +893,31 @@ const rulesUI = createRulesUI({
 
 $("edit-rules").addEventListener("click", () => rulesUI.open());
 
-const hasLessonHints = m => Boolean(m.downstack || m.buildLesson);
-/** 힌트 단추를 보이는 판: 파내기·빌드 연습, 퍼즐(첫 수 보기) */
-const hasHintControls = m => hasLessonHints(m) || Boolean(m.puzzle);
 const lessonHintState = state => state.downstack ?? state.buildLesson;
-const isGuidedPractice = (m = mode) => m.lesson || hasLessonHints(m) || m.intro || m.battleLesson || m.gestureLesson;
 const nextPracticeLesson = () =>
-  mode.gestureLesson
-    ? GESTURE_LESSONS[mode.gestureLesson]
-    : mode.buildLesson
-      ? BUILD_LESSONS[mode.buildLesson]
-      : mode.battleLesson
-        ? BATTLE_LESSONS[mode.battleLesson]
-        : mode.intro
-          ? INTRO_LESSONS[mode.intro]
-          : mode.downstack
-            ? DOWNSTACK_LESSONS[mode.downstack.index + 1]
-            : mode.lesson
-              ? FINESSE_LESSONS[mode.lesson.index + 1]
+  session.mode.gestureLesson
+    ? GESTURE_LESSONS[session.mode.gestureLesson]
+    : session.mode.buildLesson
+      ? BUILD_LESSONS[session.mode.buildLesson]
+      : session.mode.battleLesson
+        ? BATTLE_LESSONS[session.mode.battleLesson]
+        : session.mode.intro
+          ? INTRO_LESSONS[session.mode.intro]
+          : session.mode.downstack
+            ? DOWNSTACK_LESSONS[session.mode.downstack.index + 1]
+            : session.mode.lesson
+              ? FINESSE_LESSONS[session.mode.lesson.index + 1]
               : null;
 const nextStage = () => {
-  if (mode.packStage) return packStageMode(mode.packStage.code, mode.packStage.index + 1);
-  if (mode.timeShift) {
-    if (mode.timeShiftSource === "demo") return timeShiftMode();
-    if (mode.timeShiftSource === "friend") return null;
-    const index = TIME_SHIFT_STAGES.findIndex(stage => stage.id === mode.id);
+  if (session.mode.packStage) return packStageMode(session.mode.packStage.code, session.mode.packStage.index + 1);
+  if (session.mode.timeShift) {
+    if (session.mode.timeShiftSource === "demo") return timeShiftMode();
+    if (session.mode.timeShiftSource === "friend") return null;
+    const index = TIME_SHIFT_STAGES.findIndex(stage => stage.id === session.mode.id);
     const stage = TIME_SHIFT_STAGES[index + 1];
     return stage ? timeShiftMode(null, stage) : null;
   }
-  return mode.expedition != null ? EXPEDITION_STAGES[mode.expedition + 1] : nextPracticeLesson();
+  return session.mode.expedition != null ? EXPEDITION_STAGES[session.mode.expedition + 1] : nextPracticeLesson();
 };
 const downstackHint = $("downstack-hint");
 // 이름만 바꾼다(단추 안의 단축키 표시는 그대로)
@@ -1306,10 +925,10 @@ const hintLabel = /** @type {HTMLElement} */ (downstackHint.querySelector(".btn-
 const resetLessonHint = () => {
   cancelPuzzleHint();
   // "규칙대로" 떨어지는 만든 퍼즐은 손 빠르기에 따라 달라 첫 수를 찾을 수 없다(자리는 남기고 끈다)
-  /** @type {HTMLButtonElement} */ (downstackHint).disabled = mode.puzzle?.gravity === "rules";
-  hintLabel.textContent = mode.puzzle ? t("첫 수 보기") : t("힌트");
+  /** @type {HTMLButtonElement} */ (downstackHint).disabled = session.mode.puzzle?.gravity === "rules";
+  hintLabel.textContent = session.mode.puzzle ? t("첫 수 보기") : t("힌트");
   $("downstack-status").textContent = "";
-  if (game?.state.puzzle) game.state.puzzle.hintCells = [];
+  if (session.game?.state.puzzle) session.game.state.puzzle.hintCells = [];
 };
 
 /**
@@ -1325,27 +944,30 @@ const cancelPuzzleHint = () => {
   puzzleHintSearch = null;
 };
 const togglePuzzleHint = () => {
-  const p = game.state.puzzle;
+  const p = session.game.state.puzzle;
   if (p.hintCells?.length || puzzleHintSearch) return resetLessonHint();
-  const { active, hold, holdUsed } = game.state;
+  const { active, hold, holdUsed } = session.game.state;
   // 아직 나오지 않은 목록 피스: 지금까지 목록에서 나온 피스 = 놓은 것 + 움직이는 것 + 홀드 칸 - 처음 홀드 피스
-  const drawn = p.placed + 1 + (hold ? 1 : 0) - (mode.puzzle.holdStart ? 1 : 0);
-  const rest = mode.puzzle.pieces.slice(drawn);
-  const asked = { game, placed: p.placed, active: { ...active }, hold };
+  const drawn = p.placed + 1 + (hold ? 1 : 0) - (session.mode.puzzle.holdStart ? 1 : 0);
+  const rest = session.mode.puzzle.pieces.slice(drawn);
+  const asked = { game: session.game, placed: p.placed, active: { ...active }, hold };
   const search = solver.run({
     type: "first",
-    kind: mode.puzzle.kind,
+    kind: session.mode.puzzle.kind,
     count: p.need,
-    lines: mode.puzzle.lines ?? 0,
-    rotation: rules.rotation,
-    board: game.state.board.cells.slice(),
+    lines: session.mode.puzzle.lines ?? 0,
+    rotation: session.rules.rotation,
+    board: session.game.state.board.cells.slice(),
     active: asked.active,
     combo: p.combo,
     total: p.lines ?? 0,
     hold,
     holdUsed,
     rest,
-    opts: { ...(mode.puzzle.custom ? searchOptions(mode.puzzle.custom) : {}), legacyArsSpin: game.legacyArsSpin },
+    opts: {
+      ...(session.mode.puzzle.custom ? searchOptions(session.mode.puzzle.custom) : {}),
+      legacyArsSpin: session.game.legacyArsSpin,
+    },
   });
   puzzleHintSearch = search;
   $("downstack-status").textContent = t("첫 수를 찾는 중…");
@@ -1353,11 +975,11 @@ const togglePuzzleHint = () => {
   search.promise.then(move => {
     if (puzzleHintSearch !== search) return;
     puzzleHintSearch = null;
-    const now = game?.state.active;
+    const now = session.game?.state.active;
     // 찾는 사이에 피스를 움직였거나 놓았으면 그 판의 답이 아니다
     const same =
-      game === asked.game &&
-      game.state.puzzle?.placed === asked.placed &&
+      session.game === asked.game &&
+      session.game.state.puzzle?.placed === asked.placed &&
       now?.x === asked.active.x &&
       now?.y === asked.active.y &&
       now?.rot === asked.active.rot &&
@@ -1365,7 +987,7 @@ const togglePuzzleHint = () => {
       now?.lastAction === asked.active.lastAction &&
       now?.kick === asked.active.kick &&
       now?.spinMoved === asked.active.spinMoved &&
-      game.state.hold === asked.hold;
+      session.game.state.hold === asked.hold;
     if (move === undefined || !same) return resetLessonHint();
     hintLabel.textContent = t("첫 수 보기");
     if (move === SOLVER_UNAVAILABLE) {
@@ -1381,9 +1003,9 @@ const togglePuzzleHint = () => {
       return;
     }
     if (!("cells" in move)) return;
-    game.state.puzzle.hintCells = move.cells;
-    game.state.puzzle.hinted = true;
-    const spinLast = ["mini", "tsd", "tst"].includes(mode.puzzle.kind);
+    session.game.state.puzzle.hintCells = move.cells;
+    session.game.state.puzzle.hinted = true;
+    const spinLast = ["mini", "tsd", "tst"].includes(session.mode.puzzle.kind);
     const steps = describeSteps(move.steps, spinLast);
     $("downstack-status").textContent = move.hold
       ? t("첫 수 · 홀드한 뒤 {steps}", { steps })
@@ -1399,18 +1021,18 @@ for (const control of [downstackHint, downstackRetry]) {
   });
 }
 const applyLessonHint = () => {
-  $("downstack-status").textContent = mode.hint(game.state);
-  hintLabel.textContent = t(["힌트", "자리 힌트", "힌트 숨기기"][lessonHintState(game.state).hintLevel]);
+  $("downstack-status").textContent = session.mode.hint(session.game.state);
+  hintLabel.textContent = t(["힌트", "자리 힌트", "힌트 숨기기"][lessonHintState(session.game.state).hintLevel]);
 };
 downstackHint.addEventListener("click", event => {
-  if (!hasHintControls(mode) || screen !== "play" || !game?.state.active) return;
-  if (mode.puzzle) togglePuzzleHint();
+  if (!hasHintControls(session.mode) || session.screen !== "play" || !session.game?.state.active) return;
+  if (session.mode.puzzle) togglePuzzleHint();
   else applyLessonHint();
   runs.journal?.action("hint");
   if (event.detail > 0) downstackHint.blur();
 });
 downstackRetry.addEventListener("click", () => {
-  if (hasHintControls(mode) && screen === "play") start(mode, rules);
+  if (hasHintControls(session.mode) && session.screen === "play") start(session.mode, session.rules);
 });
 
 const practiceUI = createPracticeUI({
@@ -1428,7 +1050,7 @@ const expeditionUI = createExpeditionUI({
   onStage: stage => start(stage, stage.rules),
 });
 $("expedition").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(home.row("expedition"));
+  if (session.screen === "menu") returnFocus(home.row("expedition"));
 });
 
 const timeShiftDialog = /** @type {HTMLDialogElement} */ ($("time-shift-stages"));
@@ -1444,8 +1066,8 @@ const timeShiftUI = createTimeShiftUI({
 });
 $("open-time-shift").addEventListener("click", () => timeShiftUI.open());
 timeShiftDialog.addEventListener("close", () => {
-  if (screen === "menu") returnFocus(home.row(TIME_SHIFT_ID));
-  if (screen === "results") returnFocus(panels.results.querySelector('[data-action="export"]:not(:disabled)'));
+  if (session.screen === "menu") returnFocus(home.row(TIME_SHIFT_ID));
+  if (session.screen === "results") returnFocus(panels.results.querySelector('[data-action="export"]:not(:disabled)'));
 });
 
 // ---- 퍼즐 ----
@@ -1467,7 +1089,7 @@ const bindPuzzleOpener = (dialog, id, open) => {
   const opener = $(id);
   opener.addEventListener("click", () => open());
   dialog.addEventListener("close", () => {
-    if (!dialog.open && screen === "menu") returnFocus(opener);
+    if (!dialog.open && session.screen === "menu") returnFocus(opener);
   });
 };
 bindPuzzleOpener(dailyPuzzleDialog, "open-daily-puzzle", () => dailyPuzzleUI.open());
@@ -1518,11 +1140,11 @@ const puzzleUI = createPuzzleUI({
 });
 bindPuzzleOpener(puzzleDialog, "open-puzzles", () => puzzleUI.open());
 puzzleDialog.addEventListener("close", () => {
-  if (!puzzleDialog.open && screen === "results" && mode.trialCode)
+  if (!puzzleDialog.open && session.screen === "results" && session.mode.trialCode)
     /** @type {HTMLElement | null} */ (panels.results.querySelector('[data-action="export"]'))?.focus();
 });
 $("practice").addEventListener("close", () => {
-  if (screen === "menu") returnFocus($("open-practice"));
+  if (session.screen === "menu") returnFocus($("open-practice"));
 });
 
 const versusUI = createVersusUI({
@@ -1533,12 +1155,12 @@ const versusUI = createVersusUI({
   setStyle: style => store.set("versus:style", style),
 });
 $("versus").addEventListener("close", () => {
-  if (screen === "menu") returnFocus(home.row("versus"));
+  if (session.screen === "menu") returnFocus(home.row("versus"));
 });
 
 const statsUI = createStatsUI({ dialog: /** @type {HTMLDialogElement} */ ($("stats")) });
 $("stats").addEventListener("close", () => {
-  if (screen !== "results") return;
+  if (session.screen !== "results") return;
   const stats = /** @type {HTMLDialogElement} */ ($("stats"));
   if (stats.returnValue === "splits") {
     const details = /** @type {HTMLDetailsElement} */ ($("results-more"));
@@ -1557,7 +1179,7 @@ const achievementsUI = createAchievementsUI({
 });
 $("open-achievements").addEventListener("click", () => achievementsUI.open());
 $("achievements").addEventListener("close", () => {
-  if (screen === "menu") returnFocus($("open-achievements"));
+  if (session.screen === "menu") returnFocus($("open-achievements"));
 });
 
 const recordsUI = createRecordsUI({
@@ -1577,59 +1199,26 @@ const recordsUI = createRecordsUI({
     if (ruleSet) startRace(findMode(modeId), ruleSet);
   },
 });
-$("open-records").addEventListener("click", () => recordsUI.open({ modeId: mode.id, rulesId: currentRules().id }));
+$("open-records").addEventListener("click", () =>
+  recordsUI.open({ modeId: session.mode.id, rulesId: currentRules().id })
+);
 $("records").addEventListener("close", () => {
-  if (screen === "menu") returnFocus($("open-records"));
+  if (session.screen === "menu") returnFocus($("open-records"));
 });
 
-/** @param {string} action @param {string} [code] 누른 키 @param {"key" | "touch"} [source] */
-const handleSystem = (action, code = "", source = "key") => {
-  if (runs.restoring) return;
-  if (anyDialogOpen()) return;
-  if (sceneView.current) {
-    if (action === "restart") sceneView.reset();
-    else if (action === "pause" && code !== "Escape") {
-      if (screen === "paused") resume();
-      else pause();
-    }
-    return;
-  }
-  if (screen === "replay") {
-    if (action === "restart") replayView.restart();
-    else if (action === "pause" && code === "Escape") replayView.stop();
-    else if (action === "pause" && replayView.player && !replayView.player.done) replayView.togglePause();
-    return;
-  }
-  // 묻는 중: R은 한 번 더 누르면 다시 시작, Esc는 취소
-  if (confirming) {
-    if (action === "pause") cancelConfirm();
-    else if (action === "restart" && confirming === "restart") acceptConfirm();
-    return;
-  }
-  // 진행 중인 판은 묻고, 끝난 판(결과 화면)은 바로 다시 시작.
-  // 설정 "다시 시작 키: 한 번에"면 키보드·게임패드의 R은 묻지 않는다(5차 검수 G1) — 터치 버튼은 잘못 누르기 쉬워 늘 묻는다
-  if (action === "restart" && inProgress()) {
-    if (settings.access.restart !== "instant" || source === "touch") return askConfirm("restart");
-    keepAbandonedAchievements();
-    return start(mode, rules, race?.target);
-  }
-  if (action === "restart" && screen === "results") return start(mode, rules, race?.target);
-  if (action === "undo") return undoPiece();
-  // 힌트(퍼즐 첫 수 보기·파내기·빌드 연습)와 결과 화면의 다음 단계
-  if (action === "hint") {
-    if (screen === "play" && hasHintControls(mode)) downstackHint.click();
-    return;
-  }
-  if (action === "next") {
-    const next = /** @type {HTMLButtonElement} */ (panels.results.querySelector('[data-action="next-puzzle"]'));
-    if (screen === "results" && !next.hidden) next.click();
-    return;
-  }
-  if (action !== "pause") return;
-  if (screen === "play" || screen === "countdown") pause();
-  else if (screen === "paused") resume();
-  else if (screen === "results") leaveToMenu();
-};
+// 키·터치·패드의 공통 명령(js/app/system-input.js)
+const { handleSystem, handlePadMenu } = createSystemInput({
+  session,
+  runs,
+  run,
+  getSettings: () => settings,
+  panels,
+  timeShiftDialog,
+  anyDialogOpen,
+  undoPiece: () => undoPiece(),
+  replayView: () => replayView,
+  sceneView: () => sceneView,
+});
 
 const keyboard = createKeyboard({ getBindings: () => bindings, onSystem: handleSystem });
 const touch = createTouch({
@@ -1653,7 +1242,8 @@ const gestures = createGestures({
   cellSize: boardCellPx,
 });
 /** 제스처 방식을 쓰는가: 설정이 제스처이고 터치 조작이 보이는 기기 */
-const gestureTrainingOn = () => screen !== "menu" && screen !== "replay" && mode.gestureLesson && isTouchScreen();
+const gestureTrainingOn = () =>
+  session.screen !== "menu" && session.screen !== "replay" && session.mode.gestureLesson && isTouchScreen();
 const gesturesOn = () =>
   gestureTrainingOn() || (settings.touchMode === "gestures" && touchVisible(settings.touch, isTouchScreen()));
 
@@ -1662,10 +1252,14 @@ const undo = createUndo();
  * 한 피스 되돌리기를 쓰는 판: 자유 연습, 그리고 내 퍼즐 시험 플레이(퍼즐 다시 보기 P10 — 만든 사람이 "이 수 대신 저 수"를 비교).
  * 받은 퍼즐·기본 퍼즐 풀이에는 쓰지 않는다. 만든 퍼즐은 리플레이를 남기지 않아(noReplay) 기록이 어긋날 일이 없다
  */
-const canUndoPieces = () => Boolean((mode.practice && !isGuidedPractice()) || mode.trialCode);
+const canUndoPieces = () =>
+  Boolean((session.mode.practice && !isGuidedPractice(session.mode)) || session.mode.trialCode);
 /** 내 퍼즐 시험이 실패로 끝나 결과 화면에 있다(퍼즐은 틀린 수에서 바로 끝나므로, 되돌리기는 여기서 가장 쓸모 있다) */
 const trialFailed = () =>
-  screen === "results" && Boolean(mode.trialCode) && Boolean(game?.state.over) && game?.state.over !== "clear";
+  session.screen === "results" &&
+  Boolean(session.mode.trialCode) &&
+  Boolean(session.game?.state.over) &&
+  session.game?.state.over !== "clear";
 
 // ---- 키 입력 표시 ----
 const inputDisplay = createInputDisplay({ root: $("input-display"), isOn: () => settings.visual.inputs === "on" });
@@ -1673,8 +1267,9 @@ const inputDisplay = createInputDisplay({ root: $("input-display"), isOn: () => 
 /** 바로 앞 피스로 되돌린다(연습·내 퍼즐 시험). 시험이 실패로 끝났으면 그 수를 되돌려 판으로 돌아간다 */
 const undoPiece = () => {
   const fromFailure = trialFailed();
-  if (!game || !canUndoPieces() || (screen !== "play" && screen !== "paused" && !fromFailure)) return;
-  if (!undo.undo(game.state)) {
+  if (!session.game || !canUndoPieces() || (session.screen !== "play" && session.screen !== "paused" && !fromFailure))
+    return;
+  if (!undo.undo(session.game.state)) {
     say(t("더 되돌릴 수 없어요"));
     return;
   }
@@ -1698,15 +1293,17 @@ const isTouchScreen = () =>
 const renderSprintGuide = () => {
   const touch = touchVisible(settings.touch, isTouchScreen());
   const enabled =
-    firstSprint && !sceneView.current && (screen === "play" || screen === "countdown" || screen === "paused");
+    session.firstSprint &&
+    !sceneView.current &&
+    (session.screen === "play" || session.screen === "countdown" || session.screen === "paused");
   document.body.classList.toggle("has-sprint-guide", enabled);
   sprintGuide.render({
     enabled,
-    active: screen === "play",
+    active: session.screen === "play",
     touch,
     gestures: gesturesOn(),
     pad: Boolean(padRef?.connected),
-    hardDrop: rules.hardDrop,
+    hardDrop: session.rules.hardDrop,
     settings,
   });
 };
@@ -1714,41 +1311,11 @@ const applyTouch = () => {
   document.body.classList.toggle("touch-on", touchVisible(settings.touch, isTouchScreen()));
   // 제스처 방식: 보드 아래 버튼 대신 보드를 밀고 두드린다
   document.body.classList.toggle("gestures-mode", gesturesOn());
-  gestures.setEnabled((screen === "play" || screen === "countdown") && gesturesOn());
+  gestures.setEnabled((session.screen === "play" || session.screen === "countdown") && gesturesOn());
   renderSprintGuide();
 };
 coarse?.addEventListener?.("change", applyTouch);
 noHover?.addEventListener?.("change", applyTouch);
-
-/** 메뉴·결과·일시정지 화면에서 게임패드로 버튼 사이를 옮겨 다니고 누른다. */
-const handlePadMenu = action => {
-  if (anyDialogOpen() && !timeShiftDialog.open) return;
-  const panel = timeShiftDialog.open ? timeShiftDialog : Object.values(panels).find(p => !p.hidden);
-  if (!panel || screen === "play" || screen === "countdown" || screen === "replay") return;
-  // 결과의 "자세히"도 누를 수 있는 곳이다. 접힌 <details> 안은 상자가 있어도 보이지 않으니 뺀다
-  const buttons = /** @type {HTMLElement[]} */ ([
-    ...panel.querySelectorAll("button, #more-modes-toggle, #results-more > summary"),
-  ]).filter(
-    b =>
-      !b.matches(":disabled") &&
-      !b.closest("#more-modes:not([open]) #more-mode-list, details:not([open]) > :not(summary)") &&
-      b.getClientRects().length > 0
-  );
-  if (!buttons.length) return;
-  const at = buttons.indexOf(/** @type {any} */ (document.activeElement));
-  // 아직 아무것도 고르지 않았으면 처음 것부터. 결과 화면은 "자세히"를 건너뛰고 주 버튼부터
-  const first = Math.max(
-    0,
-    buttons.findIndex(b => b.closest("#results .actions"))
-  );
-  if (action === "select") {
-    if (at >= 0) buttons[at].click();
-    else buttons[first].focus();
-  } else {
-    const next = at < 0 ? first : (at + (action === "down" ? 1 : -1) + buttons.length) % buttons.length;
-    buttons[next].focus();
-  }
-};
 
 const pad = createGamepad({ onSystem: handleSystem, onMenu: handlePadMenu, getMap: () => padBindings });
 padRef = pad;
@@ -1756,10 +1323,10 @@ padRef = pad;
 // ---- 도움말 · 처음 오신 분 안내 ----
 const helpUI = createHelpUI({
   dialog: /** @type {HTMLDialogElement} */ ($("help")),
-  allows180: () => (game?.rules ?? currentRules()).allow180 !== false,
+  allows180: () => (session.game?.rules ?? currentRules()).allow180 !== false,
   getSettings: () => (gestureTrainingOn() ? { ...settings, touchMode: "gestures" } : settings),
   isTouch: () => Boolean(gestureTrainingOn()) || touchVisible(settings.touch, isTouchScreen()),
-  canStart: () => screen === "menu",
+  canStart: () => session.screen === "menu",
   onStart: () => start(findMode("sprint40"), MODERN),
   onIntro: () => start(INTRO_LESSONS[0], MODERN),
   onOpenSettings: tab => {
@@ -1803,7 +1370,7 @@ for (const id of ["open-help", "pause-help"])
     helpUI.open();
   });
 $("help").addEventListener("close", () => {
-  if (screen === "paused") showPauseAgain();
+  if (session.screen === "paused") showPauseAgain();
 });
 
 for (const id of ["open-settings", "pause-settings"])
@@ -1815,28 +1382,28 @@ for (const id of ["open-settings", "pause-settings"])
 
 const puzzleReviewDialog = /** @type {HTMLDialogElement} */ ($("puzzle-review"));
 const openPuzzleReview = () => {
-  if (screen !== "results" || !mode.puzzle || !failedPuzzleMove) return;
-  const review = failedPuzzleMove;
-  const failedGame = game;
+  if (session.screen !== "results" || !session.mode.puzzle || !session.failedPuzzleMove) return;
+  const review = session.failedPuzzleMove;
+  const failedGame = session.game;
   showPuzzleReview({
     dialog: puzzleReviewDialog,
     review,
-    reason: reviewReason(mode.puzzle, review),
+    reason: reviewReason(session.mode.puzzle, review),
     visual: settings.visual,
-    onReplay: lastReplay
+    onReplay: session.lastReplay
       ? () => {
           puzzleReviewDialog.close();
-          replayView.start(lastReplay, "results", "", true);
+          replayView.start(session.lastReplay, "results", "", true);
         }
       : null,
     onPractice: async () => {
-      const practice = await reconstructPuzzleReview(review, mode, rules);
-      if (!puzzleReviewDialog.open || game !== failedGame) return;
+      const practice = await reconstructPuzzleReview(review, session.mode, session.rules);
+      if (!puzzleReviewDialog.open || session.game !== failedGame) return;
       puzzleReviewDialog.close();
-      game = practice.game;
-      finesse = createFinesseTracker(game, ROTATIONS[rules.rotation]);
-      reviewPractice = true;
-      recorder = null;
+      session.game = practice.game;
+      session.finesse = createFinesseTracker(session.game, ROTATIONS[session.rules.rotation]);
+      session.reviewPractice = true;
+      session.recorder = null;
       undo.reset();
       puzzleReview.reset();
       runs.beginPractice(practice.entry);
@@ -1844,7 +1411,7 @@ const openPuzzleReview = () => {
       runs.journal.action("handling", settings.handling);
       resetLessonHint();
       renderer.clearEffects();
-      acc = 0;
+      session.acc = 0;
       showPanel(null);
       setScreen("play");
       say(t("마지막 수 연습"));
@@ -1852,7 +1419,7 @@ const openPuzzleReview = () => {
   });
 };
 puzzleReviewDialog.addEventListener("close", () => {
-  if (screen === "results") $("results-watch").focus({ preventScroll: true });
+  if (session.screen === "results") $("results-watch").focus({ preventScroll: true });
 });
 
 for (const btn of document.querySelectorAll("[data-action]")) {
@@ -1863,36 +1430,52 @@ for (const btn of document.querySelectorAll("[data-action]")) {
     if (action === "resume") resume();
     if (action === "retry") {
       if (inProgress()) askConfirm("restart");
-      else start(mode, rules, race?.target);
+      else start(session.mode, session.rules, session.race?.target);
     }
     if (
-      lastReplay &&
-      ((action === "retry-seed" && mode.splits) || (action === "survival-retry-seed" && mode.id === "survival"))
+      session.lastReplay &&
+      ((action === "retry-seed" && session.mode.splits) ||
+        (action === "survival-retry-seed" && session.mode.id === "survival"))
     )
-      start(mode, rules, null, lastReplay.seed);
-    if (action === "race-best" && mode.splits) startRace(mode, rules);
-    if (action === "next-puzzle" && screen === "results" && mode.timeShift && game?.state.over === "rewind")
+      start(session.mode, session.rules, null, session.lastReplay.seed);
+    if (action === "race-best" && session.mode.splits) startRace(session.mode, session.rules);
+    if (
+      action === "next-puzzle" &&
+      session.screen === "results" &&
+      session.mode.timeShift &&
+      session.game?.state.over === "rewind"
+    )
       return rewindTimeShift();
-    if (action === "next-puzzle" && !reviewPractice && screen === "results" && game?.state.over === "clear") {
+    if (
+      action === "next-puzzle" &&
+      !session.reviewPractice &&
+      session.screen === "results" &&
+      session.game?.state.over === "clear"
+    ) {
       const next = nextStage();
       if (next) return start(next, next.rules);
-      if (mode.puzzle?.number && mode.puzzle.number < PUZZLES.length)
-        return start(puzzleMode(PUZZLES[mode.puzzle.number]), MODERN);
+      if (session.mode.puzzle?.number && session.mode.puzzle.number < PUZZLES.length)
+        return start(puzzleMode(PUZZLES[session.mode.puzzle.number]), MODERN);
     }
     if (action === "menu") {
-      if (inProgress() && mode !== rulesTrial) askConfirm("menu");
+      if (inProgress() && session.mode !== rulesTrial) askConfirm("menu");
       else leaveToMenu();
     }
     if (action === "watch") {
-      if (failedPuzzleMove) openPuzzleReview();
-      else if (lastReplay) replayView.start(lastReplay, "results", "", true);
+      if (session.failedPuzzleMove) openPuzzleReview();
+      else if (session.lastReplay) replayView.start(session.lastReplay, "results", "", true);
     }
-    if (action === "stats" && game)
-      statsUI.open(game.state, `${mode.name} · ${ruleLabel(rules.name)}`, !!mode.splits && splits.length > 0);
+    if (action === "stats" && session.game)
+      statsUI.open(
+        session.game.state,
+        `${session.mode.name} · ${ruleLabel(session.rules.name)}`,
+        !!session.mode.splits && session.splits.length > 0
+      );
     if (action === "export") {
-      if (mode.trialCode) puzzleEditor.open();
+      if (session.mode.trialCode) puzzleEditor.open();
       else if (timeShiftChallengeMoves()) shareTimeShift();
-      else if (lastReplay && !lastReplay.cpu) shareUI.open(lastReplay, `${mode.name} · ${ruleLabel(rules.name)}`);
+      else if (session.lastReplay && !session.lastReplay.cpu)
+        shareUI.open(session.lastReplay, `${session.mode.name} · ${ruleLabel(session.rules.name)}`);
     }
   });
 }
@@ -1901,64 +1484,15 @@ for (const btn of document.querySelectorAll("[data-action]")) {
 window.addEventListener("blur", pause);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
-  if (screen === "paused") runs.save();
+  if (session.screen === "paused") runs.save();
   else pause();
 });
 window.addEventListener("pagehide", () => runs.save());
 window.addEventListener("storage", () => {
-  if (screen === "menu") runs.renderContinue();
+  if (session.screen === "menu") runs.renderContinue();
 });
 
 // ---- 리플레이: 녹화와 재생 화면(재생 화면은 js/app/replay-player.js) ----
-
-const replays = createReplayStore(store, findMode);
-/** @type {ReturnType<typeof createRecorder> | null} */
-let recorder = null;
-/** 방금 끝난 판의 리플레이 */
-let lastReplay = null;
-
-/** 리플레이 재생기·장면 연습 등 떼어 낸 화면과 함께 쓰는 판 상태 */
-const session = {
-  get game() {
-    return game;
-  },
-  set game(value) {
-    game = value;
-  },
-  get mode() {
-    return mode;
-  },
-  set mode(value) {
-    mode = value;
-  },
-  get rules() {
-    return rules;
-  },
-  set rules(value) {
-    rules = value;
-  },
-  get screen() {
-    return screen;
-  },
-  get versus() {
-    return versus;
-  },
-  /** 게임 시작 "GO" 표시 남은 시간 */
-  get goTimer() {
-    return goTimer;
-  },
-  set goTimer(value) {
-    goTimer = value;
-  },
-  /** 이어서 하기로 판을 되살리는 중 */
-  get restoring() {
-    return runs.restoring;
-  },
-  /** 쌓인 프레임 시간을 비운다(화면이 바뀐 뒤 밀린 프레임을 한꺼번에 돌리지 않게) */
-  resetClock() {
-    acc = 0;
-  },
-};
 
 /** 리플레이 재생 화면(js/app/replay-player.js) */
 const replayView = createReplayPlayer({
@@ -1999,7 +1533,7 @@ const sceneView = createScenePractice({
   inputDisplay,
   input: { keyboard, touch, gestures },
   getSettings: () => settings,
-  getLastReplay: () => lastReplay,
+  getLastReplay: () => session.lastReplay,
   journal: { begin: runs.begin, save: () => runs.save(), clear: runs.clear },
   replacesSavedRun: runs.replacesSaved,
   confirmReplaceRun: runs.confirmReplace,
@@ -2015,7 +1549,7 @@ const sceneView = createScenePractice({
 // 리플레이·장면 연습 중 단축키: 장면 연습은 Esc로 리플레이로 돌아가고, 리플레이는 재생기가 처리한다
 // (R 처음부터·Esc 닫기는 시스템 키로도 처리한다)
 window.addEventListener("keydown", e => {
-  if ((screen !== "replay" && !sceneView.current) || anyDialogOpen()) return;
+  if ((session.screen !== "replay" && !sceneView.current) || anyDialogOpen()) return;
   if (sceneView.current) {
     if (!e.repeat && e.code === "Escape") sceneView.exit();
     return;
@@ -2066,10 +1600,11 @@ fileInput.addEventListener("change", async () => {
   try {
     text = await file.text();
   } catch {
-    if (request === replayFileRequest && screen === "menu") notifyData(t("파일을 읽지 못했어요. 다시 선택해 주세요."));
+    if (request === replayFileRequest && session.screen === "menu")
+      notifyData(t("파일을 읽지 못했어요. 다시 선택해 주세요."));
     return;
   }
-  if (request === replayFileRequest && screen === "menu") openReplayText(text);
+  if (request === replayFileRequest && session.screen === "menu") openReplayText(text);
 });
 
 // ---- 저장 데이터 백업 ----
@@ -2087,8 +1622,8 @@ const reloadFromStore = () => {
   customBody = ruleSlots.active().body;
   const last = store.get("lastRules", null);
   ruleChoice = RULE_CHOICES.includes(last) ? last : "modern";
-  mode = findMode(store.get("lastMode", null));
-  lastReplay = null;
+  session.mode = findMode(store.get("lastMode", null));
+  session.lastReplay = null;
   applyTouch();
   renderKeyHelp();
   toMenu();
@@ -2098,125 +1633,52 @@ const backupActions = setupBackup({
   store,
   findMode,
   fileInput: /** @type {HTMLInputElement} */ ($("backup-file")),
-  canImport: () => screen === "menu",
+  canImport: () => session.screen === "menu",
   confirmImport: message =>
     ask({ title: t("백업을 불러올까요?"), message: message.split("\n"), okLabel: t("불러오기"), okIcon: "folder" }),
   notify: notifyData,
   onRestored: reloadFromStore,
 });
 
-// ---- 루프 ----
+// ---- 루프(js/app/loop.js) ----
 
 const applyRunHandling = handling => {
-  game.setHandling(toEngineHandling(handling));
-  if (!sceneView.current) recorder?.handlingChanged(game.handling);
+  session.game.setHandling(toEngineHandling(handling));
+  if (!sceneView.current) session.recorder?.handlingChanged(session.game.handling);
 };
 
-const advanceRun = (held, pressed, restoredStep = null) => {
-  const reconstructing = restoredStep !== null;
-  if (sceneView.current) return sceneView.step(held, pressed, reconstructing);
-  if (canUndoPieces()) undo.track(game.state);
-  const puzzleStep = restoredStep ?? (runs.journal ? runs.journal.entry.steps - 1 : null);
-  const trackPuzzle = mode.puzzle && puzzleStep !== null;
-  if (trackPuzzle) puzzleReview.track(game.state, puzzleStep);
-  recorder?.input(held, pressed);
-  const hadActive = Boolean(game.state.active);
-  const events = game.step({ held, pressed });
-  if (firstSprint) sprintGuide.observe(events, reconstructing);
-  if (versus) {
-    const cpuInput = versus.bot.input();
-    versus.recorder.input(cpuInput.held, cpuInput.pressed);
-    versus.cpu.step(cpuInput);
-    settleBattleFrame(game, versus.cpu, events);
-  }
-  if (trackPuzzle) puzzleReview.finish(game.state, events);
-  if (hasHintControls(mode) && events.some(event => event.type === "lock")) resetLessonHint();
-  const extra = finesse?.frame(held, pressed, hadActive, events) ?? 0;
-  if (!reconstructing && extra > 0 && mode.finesse) announceText([t("피네스 +{n}", { n: extra })]);
-  if (mode.splits) {
-    const previous = splits;
-    splits = advanceSplits(mode.splits, splits, game.state.stats.lines, game.state.frame);
-    if (!reconstructing && accentEnabled(settings.visual, "record") && tookSplitLead(previous, splits, pbSplits)) {
-      hudView.pulseSplitLead();
-    }
-  }
-  if (race) {
-    if (!race.player.done) race.player.step();
-    if (!reconstructing) hudView.updateRaceProgress();
-  }
-  if (reconstructing) return;
-  inputDisplay.show(held, pressed);
-  for (const e of events) {
-    if (!versus || e.type !== "lock" || !e.lines) announce(e);
-  }
-  renderer.addEvents(events);
-  sfx.events(events);
-  feedback(events);
-  if (events.some(e => e.type === "gameOver" || e.type === "finish")) finish();
-};
-
-const tick = () => {
-  if (screen === "countdown") {
-    keyboard.takePressed(); // 카운트다운 중 누른 키는 버린다(누르고 있는 키는 시작하자마자 반영).
-    touch.takePressed();
-    gestures.takePressed();
-    countdown -= 1;
-    if (countdown <= 0) {
-      setScreen("play");
-      goTimer = GO_FRAMES;
-      countdownEl.dataset.phase = "go";
-      $("countdown-label").textContent = t("시작!");
-      sfx.play("go");
-    }
-    return;
-  }
-  if (screen === "replay") return replayView.tick();
-  if (screen !== "play" || !game) return;
-  if (goTimer > 0 && --goTimer === 0) countdownEl.hidden = true;
-  const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : mode.lesson ? ~BTN.SOFT : -1;
-  const allowed = rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
-  padIgnored &= pad.held;
-  const buttonHeld = keyboard.held | (pad.held & ~padIgnored) | touch.held;
-  const buttonPressed = keyboard.takePressed() | touch.takePressed();
-  const training = gestureTrainingOn();
-  const held = (gestures.held | (training ? 0 : buttonHeld)) & allowed;
-  const pressed = (gestures.takePressed() | (training ? 0 : buttonPressed)) & allowed;
-  runs.journal?.input(held, pressed);
-  advanceRun(held, pressed);
-  runs.save(false);
-};
-
-let padCount = 0;
-const loop = now => {
-  if (runs.restoring) {
-    last = now;
-    requestAnimationFrame(loop);
-
-    return;
-  }
-  pad.poll();
-  // gamepadconnected 이벤트는 버튼을 한 번 눌러야 오는 브라우저가 있어 개수 변화로도 확인한다.
-  if (pad.connected !== padCount) {
-    padCount = pad.connected;
-    renderKeyHelp();
-    renderSprintGuide();
-  }
-  acc += Math.min(now - last, MAX_CATCH_UP_MS);
-  last = now;
-  if (screen !== "play" && screen !== "countdown" && !(screen === "replay" && !replayView.paused)) acc = 0;
-  while (acc >= FRAME_MS) {
-    tick();
-    acc -= FRAME_MS;
-  }
-  renderer.draw(game);
-  if (screen === "replay" && replayView.player?.cpu) replayCpuRenderer.draw(replayView.player.cpu);
-  if (race && !sceneView.current && screen !== "replay" && raceBoardVisible.matches)
-    raceRenderer.draw(race.player.game);
-  if (versus && screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(versus.cpu);
-  hudView.update();
-  inputDisplay.paint();
-  requestAnimationFrame(loop);
-};
+const loop = createLoop({
+  session,
+  runs,
+  getSettings: () => settings,
+  keyboard,
+  touch,
+  gestures,
+  pad,
+  renderer,
+  replayCpuRenderer,
+  raceRenderer,
+  cpuRenderer,
+  raceBoardVisible,
+  hudView,
+  inputDisplay,
+  sfx,
+  sprintGuide,
+  puzzleReview,
+  undo,
+  replayView,
+  sceneView,
+  setScreen,
+  finish,
+  canUndoPieces,
+  gestureTrainingOn,
+  resetLessonHint,
+  renderKeyHelp,
+  renderSprintGuide,
+  announce,
+  announceText,
+  feedback,
+});
 
 // ---- 리플레이 공유 · 그 기록과 달리기 ----
 const shareUI = createShareUI({
@@ -2272,7 +1734,7 @@ importStartupLink({
   customs,
   playCustomPuzzle,
 });
-requestAnimationFrame(loop);
+requestAnimationFrame(loop.frame);
 
 // 설치형 앱(GitHub Pages 배포본): 매니페스트가 걸려 있을 때만 서비스 워커를 등록한다.
 // 한 파일 배포본(파일로 열기)에는 매니페스트가 없어서 등록하지 않는다.
@@ -2290,9 +1752,9 @@ reloadOnLinkHash();
 
 // ---- 브라우저·휴대폰 뒤로가기 ----
 setupBackGuard({
-  screen: () => screen,
+  screen: () => session.screen,
   isRestoring: () => runs.restoring,
-  isConfirming: () => Boolean(confirming),
+  isConfirming: () => Boolean(session.confirming),
   sceneView,
   replayView,
   cancelConfirm,

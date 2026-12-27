@@ -993,12 +993,18 @@ test("모바일 퍼즐 편집판: 스와이프는 스크롤하고 탭과 끌어 
     const cells = () => page.locator('[data-cell][aria-pressed="true"]').count();
     const cdp = await context.newCDPSession(page);
     const scroll = await body.evaluate(el => el.scrollTop);
+    // 관성 스크롤 중의 탭은 스크롤을 멈추는 데 쓰이고 click이 되지 않는다. 이 스와이프의 scrollend까지 기다린다.
+    await body.evaluate(el => {
+      const ended = () => (el.dataset.swipeEnded = "true");
+      el.addEventListener("touchstart", () => el.addEventListener("scrollend", ended, { once: true }), { once: true });
+    });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let i = 1; i <= 8; i++) {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 8 }] });
     }
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.waitForFunction(before => document.querySelector("#puzzles .dialog-body").scrollTop > before, scroll);
+    await page.locator("#puzzles .dialog-body[data-swipe-ended]").waitFor();
+    assert.ok((await body.evaluate(el => el.scrollTop)) > scroll);
     assert.equal(await cells(), 0);
     await tile.tap();
     assert.equal(await cells(), 1);

@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build } from "./build.mjs";
 import { launchOptions } from "../tests/helpers/browser.mjs";
@@ -1040,4 +1041,38 @@ const main = async () => {
   if (failed.length) process.exitCode = 1;
 };
 
-await main();
+// tools/flow-snapshot.mjs가 판 만들기·화면 조작 도우미를 다시 쓴다(직접 실행할 때만 기록한다)
+export {
+  ORIGIN,
+  NOW,
+  PREFIX,
+  journal,
+  botPlayer,
+  botReplay,
+  spam,
+  script,
+  solverInputs,
+  recordOf,
+  prepare,
+  advance,
+  tapCode,
+  lastStep,
+  screenIs,
+  spamToEnd,
+  sprint,
+  sprintClear,
+  stage,
+  custom,
+  received,
+  packCode,
+  dailyPuzzle,
+  versusId,
+  raceTarget,
+  withSplitsBest,
+  playShift,
+  waitVerdict,
+  findMode,
+  TODAY,
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

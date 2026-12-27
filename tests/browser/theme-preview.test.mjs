@@ -211,8 +211,11 @@ test("테마 21종에서 무음으로 재생해도 기본·상황별 연출과 �
   const page = await browser.newPage({ locale: "ko-KR" });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.clock.install();
+  // 연출 시간은 fastForward로만 흘린다. 시계가 실시간으로도 흐르면 rAF를 처리하던 중에 들어온
+  // fastForward를 Playwright(1.48)가 되감아, 예약한 종료 타이머가 끝내 울리지 않을 수 있다.
+  await page.clock.install({ time: 0 });
   await page.goto(url);
+  await page.clock.pauseAt(60_000);
   await page.getByRole("slider", { name: "음량" }).focus();
   await page.keyboard.press("Home");
   const samples = [
