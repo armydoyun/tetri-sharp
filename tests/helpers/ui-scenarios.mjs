@@ -279,6 +279,30 @@ const scenarios = async (page, quick) => {
     await page.click('#pause [data-action="menu"]');
     await page.click('[data-confirm="ok"]');
   }
+  // 터치 화면: 두 조작 방식의 판과 일시정지(좁은 세로의 버튼 방식은 머리글과 일시정지 카드가 다르다)
+  if (await page.evaluate(() => document.body.classList.contains("touch-on"))) {
+    for (const touchMode of ["gestures", "buttons"]) {
+      await page.click("#open-settings");
+      await page.click('#settings .dialog-tabs [data-value="control"]');
+      await page.click(`#set-touch-mode [data-value="${touchMode}"]`);
+      await esc();
+      await clickHomeMode(page, "sprint40");
+      await page.waitForFunction(() => document.body.dataset.screen === "play", null, { timeout: 5000 });
+      await check(`${touchMode} 방식 게임`);
+      await esc();
+      await check(`${touchMode} 방식 일시정지`);
+      if (await page.isVisible("#pause-help")) {
+        await page.click("#pause-help");
+        await check("일시정지 카드의 도움말");
+        await esc();
+        await page.click("#pause-settings");
+        await check("일시정지 카드의 설정");
+        await esc();
+      }
+      await page.click('#pause [data-action="menu"]');
+      await page.click('[data-confirm="ok"]');
+    }
+  }
   return [...new Set(found)];
 };
 

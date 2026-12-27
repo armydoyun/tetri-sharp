@@ -510,6 +510,20 @@ const returnFocus = target => {
   }
 };
 
+/** 일시정지 카드에서 도움말·설정을 연 버튼의 id */
+let toolOpener = "";
+/**
+ * 일시정지 중에 연 도움말·설정을 닫았다: 카드를 다시 보이고, 카드에서 열었으면 연 버튼으로 돌려준다.
+ * 그 사이 조작 방식이 바뀌어 버튼이 사라졌거나 머리글에서 열었으면 카드의 첫 버튼에 둔다.
+ */
+const showPauseAgain = () => {
+  showPanel("pause");
+  // 도움말에서 설정으로 넘어간 사이의 close: 마지막 대화상자를 닫을 때 돌려준다
+  if (!toolOpener || anyDialogOpen()) return;
+  if ($(toolOpener).getClientRects().length) $(toolOpener).focus();
+  toolOpener = "";
+};
+
 $("daily").addEventListener("close", () => {
   if (screen === "menu") returnFocus(home.row("daily"));
 });
@@ -1203,7 +1217,7 @@ const settingsUI = createSettingsUI({
     if (screen === "menu") {
       toMenu(false, true);
       returnFocus($("open-settings"));
-    } else if (screen === "paused") showPanel("pause");
+    } else if (screen === "paused") showPauseAgain();
     else if (screen === "results") showPanel("results");
   },
 });
@@ -1782,18 +1796,22 @@ welcomeSound.addEventListener("click", () => {
   if (settings.volume > 0) sfx.play("clear2");
 });
 renderWelcomeSound();
-$("open-help").addEventListener("click", () => {
-  pause();
-  helpUI.open();
-});
+for (const id of ["open-help", "pause-help"])
+  $(id).addEventListener("click", () => {
+    pause();
+    toolOpener = id.startsWith("pause-") ? id : "";
+    helpUI.open();
+  });
 $("help").addEventListener("close", () => {
-  if (screen === "paused") showPanel("pause");
+  if (screen === "paused") showPauseAgain();
 });
 
-$("open-settings").addEventListener("click", () => {
-  pause();
-  settingsUI.open();
-});
+for (const id of ["open-settings", "pause-settings"])
+  $(id).addEventListener("click", () => {
+    pause();
+    toolOpener = id.startsWith("pause-") ? id : "";
+    settingsUI.open();
+  });
 
 const puzzleReviewDialog = /** @type {HTMLDialogElement} */ ($("puzzle-review"));
 const openPuzzleReview = () => {

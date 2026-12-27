@@ -58,6 +58,15 @@ export const createTouch = ({ root, onSystem, vibrate = () => true }) => {
     if (alreadyHeld) return;
     pending.press(BIT[id]);
   });
+  // 버튼은 누른 순간 동작한다. 일시정지·다시 시작으로 뜬 카드의 버튼이 그 손가락 아래에 오면
+  // 뗄 때 생기는 합성 click이 눌러 버리므로 막는다
+  root.addEventListener(
+    "touchend",
+    e => {
+      if (/** @type {HTMLElement} */ (e.target).closest("[data-touch]") && e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
   root.addEventListener("lostpointercapture", release);
   // 캡처를 지원하지 않는 환경에서도 버튼 밖으로 손을 떼면 해제한다.
   for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, release, true);

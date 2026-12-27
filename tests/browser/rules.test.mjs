@@ -402,7 +402,7 @@ test("규칙 원정: 단계 잠금, 보너스 클리어, 다음 단계, 같은 �
     await play("ArrowUp", "ArrowRight");
     const checkpoint = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("tetrisharp:run:suspended")).fingerprint);
-    await page.click("#pause-game");
+    await page.locator('[data-touch="PAUSE"]').tap();
     const saved = await checkpoint();
     await page.reload();
     await page.click("#continue-run");

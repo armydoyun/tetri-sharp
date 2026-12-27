@@ -112,6 +112,11 @@
   font-size: var(--text-m);
 }
 
+/* 터치 목록: 설명이 길어 이름 열을 밀어낸다(영어 390px의 "Overlapping squares"). 이름은 반까지, 설명이 남은 폭 */
+.help-keys:has(.help-touch) {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+}
+
 .help-keys :is(dt, dd) {
   display: flex;
   align-items: center;
