@@ -146,6 +146,12 @@ export const rects = (page, selectors) =>
     selectors
   );
 
+/** 좁은 화면의 퍼즐 편집기는 판 | 피스 | 정보 탭이다. 탭이 없는 넓은 화면에서는 아무것도 하지 않는다. */
+export const editorTab = async (page, name) => {
+  const tab = page.locator(`#puzzle-editor-tab [data-value="${name}"]`);
+  if (await tab.isVisible()) await tab.click();
+};
+
 /**
  * 퍼즐 만들기의 시작 틀 고르기. 드롭다운은 바깥이 스크롤되면 닫히므로(고정 위치 목록) 열기 단추를 먼저 보이게 하고
  * 스크롤 이벤트가 지나간 뒤 연다.

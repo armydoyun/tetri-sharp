@@ -1,4 +1,22 @@
 /* ---- 업적 대화상자: 묶음 제목(이룬 수) + 목록. 이룬 것은 체크와 날짜, 아직은 흐리게 ---- */
+/* 고른 묶음만 보인다(탭) */
+.achievement-group:not(.is-active) {
+  display: none;
+}
+
+/* 탭 이름이 짧아 좁은 화면에서도 한 줄에 다섯 칸(글자 폭대로 나눠 "CPU 대전"이 혼자 꺾이지 않게) */
+#achievements .dialog-tabs .segmented > button {
+  flex-basis: auto;
+}
+
+/* 낮은 가로 화면: 목록을 두 칸으로 */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  .achievement-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+}
+
 .achievement-group-title {
   display: flex;
   align-items: baseline;

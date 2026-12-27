@@ -263,6 +263,8 @@ export const createEditorCheck = ({
 
   return {
     preview,
+    /** 확인 상태 줄(좁은 화면에서는 탭 아래로 옮긴다) */
+    status,
     root: verification.root,
     /** 퍼즐이 바뀌었으면 찾던 확인은 멈추고, 지난 결과는 쓰지 않는다 */
     dropStale() {

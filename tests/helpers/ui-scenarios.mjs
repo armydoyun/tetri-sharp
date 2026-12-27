@@ -114,6 +114,14 @@ const scenarios = async (page, quick) => {
   const tabs = dialogSel =>
     page.$$eval(`${dialogSel} .dialog-tabs [data-value]`, els => els.map(e => e.getAttribute("data-value")));
 
+  /** 좁은 화면의 편집기 탭을 연다(넓은 화면에는 탭이 없다) */
+  const editorTab = async name => {
+    const tab = page.locator(`#puzzle-editor-tab [data-value="${name}"]`);
+    if (!(await tab.isVisible())) return false;
+    await tab.click();
+    return true;
+  };
+
   // ---- 첫 화면: 세 탭 ----
   for (const tab of ["learn", "records", "play"]) {
     await page.click(`#home-tabs [data-value="${tab}"]`);
@@ -181,6 +189,12 @@ const scenarios = async (page, quick) => {
   await check("기록");
   await dropdowns("기록", "#records");
   await esc();
+  await clickHome(page, "#open-achievements");
+  for (const tab of await tabs("#achievements")) {
+    await page.click(`#achievements .dialog-tabs [data-value="${tab}"]`);
+    await check(`업적 ${tab}`);
+  }
+  await esc();
   await clickHome(page, "#open-practice");
   await check("연습");
   await esc();
@@ -207,10 +221,18 @@ const scenarios = async (page, quick) => {
     await page.click(`#puzzle-height [data-value="${h}"]`);
     await check(`퍼즐 만들기 높이=${h}`);
   }
+  if (await editorTab("pieces")) {
+    await page.click('.puzzle-piece-add[data-piece="T"]');
+    await page.click(".puzzle-seq-chip >> nth=0");
+    await check("퍼즐 만들기 피스 탭");
+    await editorTab("info");
+    await check("퍼즐 만들기 정보 탭");
+  }
   await page.click("#puzzle-advanced > summary");
   await page.click("#puzzle-spin-details > summary");
   await check("퍼즐 만들기 미노별 스핀 펼침");
   await switches("퍼즐 만들기 미노별 스핀", "#puzzle-spin-details");
+  if (await editorTab("board")) await check("퍼즐 만들기 판 탭으로 돌아옴");
   await esc();
   // 퍼즐 목록의 내 퍼즐(방금 편집기가 저장한 퍼즐 한 줄)·받은 퍼즐(빈 목록) 탭
   await clickHome(page, "#open-puzzles");

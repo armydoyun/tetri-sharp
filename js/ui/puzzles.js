@@ -65,6 +65,12 @@ export const createPuzzleUI = ({
   const notice = el("p", { class: "notice-slot", role: "status" });
   /** @type {PuzzleTab} */
   let tab = "stages";
+  /** 탭마다 보던 위치, 마지막에 보던 단계 — 돌아오면 그 자리와 칸에 둔다(이 실행 동안만) */
+  const positions = /** @type {Partial<Record<PuzzleTab, number>>} */ ({});
+  let lastTile = /** @type {number | null} */ (null);
+  const body = () => /** @type {HTMLElement} */ (dialog.querySelector(".dialog-body"));
+  /** 탭 내용이 열린 화면에 놓인 뒤에 불러야 스크롤이 적용된다 */
+  const restorePosition = () => (body().scrollTop = positions[tab] ?? 0);
   /** 링크 복사가 막혔을 때 직접 고르게 보여 주는 칸 */
   const link = textInput({
     id: "custom-puzzle-list-link",
@@ -224,7 +230,9 @@ export const createPuzzleUI = ({
           el("small", { text: t("{n}피스", { n: p.pieces.length }) }),
           ...(done ? [icon("check")] : [])
         );
+        b.addEventListener("focus", () => (lastTile = p.number));
         b.addEventListener("click", () => {
+          lastTile = p.number;
           dialog.close();
           onPick(p);
         });
@@ -315,6 +323,7 @@ export const createPuzzleUI = ({
           onSelect: next => {
             tab = /** @type {PuzzleTab} */ (next);
             render();
+            restorePosition();
             /** @type {HTMLElement | null} */ (dialog.querySelector(`.dialog-tabs [data-value="${next}"]`))?.focus();
           },
         });
@@ -326,12 +335,24 @@ export const createPuzzleUI = ({
           actions: [create],
           closeId: "puzzle-close",
         });
+        const shown = tab;
+        body().addEventListener(
+          "scroll",
+          event => (positions[shown] = /** @type {HTMLElement} */ (event.target).scrollTop),
+          {
+            passive: true,
+          }
+        );
       };
+      // 편집기와 같은 대화상자를 쓴다: 목록은 늘 전체 화면, 편집기는 좁은 화면에서만
+      dialog.classList.add("dialog-screen");
+      dialog.classList.remove("dialog-screen-editor");
       render();
       dialog.showModal();
-      if (tab === "stages")
-        /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-puzzle="${focusNumber ?? next}"]`))?.focus();
-      /** @type {HTMLElement | null} */ else dialog.querySelector(`.dialog-tabs [data-value="${tab}"]`)?.focus();
+      restorePosition();
+      const target =
+        tab === "stages" ? `[data-puzzle="${focusNumber ?? lastTile ?? next}"]` : `.dialog-tabs [data-value="${tab}"]`;
+      /** @type {HTMLElement | null} */ (dialog.querySelector(target))?.focus();
     },
     get isOpen() {
       return dialog.open;

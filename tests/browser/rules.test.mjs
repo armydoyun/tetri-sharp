@@ -6,7 +6,17 @@ import { auditInPage } from "../helpers/ui-audit.mjs";
 import { DEFAULT_RULES, encodePuzzle, PUZZLE_CELLS } from "../../js/modes/custom-puzzle.js";
 import { decodeRules } from "../../js/rules/share.js";
 import { ALL_SPINS, spinBit, spinMask, spinSettings, T_SPIN } from "../../js/rules/spins.js";
-import { url, browser, openPage, choose, text, openList, startMode, runKeys } from "../helpers/app-harness.mjs";
+import {
+  url,
+  browser,
+  openPage,
+  choose,
+  text,
+  openList,
+  startMode,
+  runKeys,
+  editorTab,
+} from "../helpers/app-harness.mjs";
 
 test("규칙 선택: Retro는 하드 드롭이 안 되고, 선택이 새로고침 후에도 남는다", async () => {
   const { context, page, errors } = await openPage();
@@ -149,6 +159,7 @@ test("올스핀: Custom과 퍼즐 편집에서 미노별로 조정하고 O스핀
     await page.click("#rules-close");
     await openList(page, "#open-puzzles");
     await page.click("#puzzle-create");
+    await editorTab(page, "info");
     await page.click("#puzzle-advanced summary");
     await page.click("#puzzle-spin-details summary");
     await page.locator("#puzzle-spin-L").check();

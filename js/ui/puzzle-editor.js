@@ -20,6 +20,7 @@ import { fillDialog } from "./dialog-frame.js";
 import { createEditorBoard } from "./puzzle-editor/board.js";
 import { createEditorCheck } from "./puzzle-editor/check.js";
 import { createEditorInfo } from "./puzzle-editor/info.js";
+import { createEditorTabs } from "./puzzle-editor/layout.js";
 import { contentKey, createCheckState, defaultSettings, settingsOf } from "./puzzle-editor/model.js";
 import { createEditorPieces } from "./puzzle-editor/pieces.js";
 import { createEditorShare } from "./puzzle-editor/share.js";
@@ -76,6 +77,8 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
   let undoKeys = /** @type {null | ((redo: boolean) => void)} */ (null);
   let previewResize = /** @type {ResizeObserver | null} */ (null);
   let lastSaved = "";
+  /** 좁은 화면의 탭 배치(열려 있는 동안) */
+  let layout = /** @type {ReturnType<typeof createEditorTabs> | null} */ (null);
 
   dialog.addEventListener("keydown", event => {
     if (!undoKeys || !dialog.querySelector(".puzzle-editor") || !(event.ctrlKey || event.metaKey) || event.altKey)
@@ -98,6 +101,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
     }
     undoKeys = null;
     previewResize?.disconnect();
+    layout?.dispose();
     checkState.stop();
   });
 
@@ -226,6 +230,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
     },
     open() {
       previewResize?.disconnect();
+      layout?.dispose();
       const notice = el("p", { class: "notice-slot", role: "status" });
       /** 풀이 보기 상태: 판이 읽고 확인 쪽이 바꾼다 */
       const solutionView = /** @type {import("./puzzle-editor/board.js").SolutionView} */ ({
@@ -304,6 +309,17 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
         if (!board.stampKey(event)) pieces.moveKey(event);
       };
 
+      const templateRow = el(
+        "div",
+        { class: "puzzle-editor-row", "data-pane": "board" },
+        el("span", { class: "puzzle-editor-label", text: t("시작 틀") }),
+        board.templates
+      );
+      for (const node of [info.titleRow, info.descRow, info.saved, info.goalRow, info.advanced])
+        node.dataset.pane = "info";
+      // 목록과 같은 대화상자: 편집기는 좁은 화면에서만 전체 화면
+      dialog.classList.remove("dialog-screen");
+      dialog.classList.add("dialog-screen-editor");
       fillDialog(dialog, {
         title: t("퍼즐 만들기"),
         body: el(
@@ -311,17 +327,13 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
           { class: "puzzle-editor" },
           el("p", {
             class: "field-help puzzle-editor-guide",
+            "data-pane": "info",
             text: t("시작 틀을 고르거나 판을 칠하세요. 피스를 추가하면 시험 플레이로 확인할 수 있어요."),
           }),
           info.titleRow,
           info.descRow,
           info.saved,
-          el(
-            "div",
-            { class: "puzzle-editor-row" },
-            el("span", { class: "puzzle-editor-label", text: t("시작 틀") }),
-            board.templates
-          ),
+          templateRow,
           info.goalRow,
           // 판과 피스를 한 화면에(퍼즐 다시 보기 P2): 넓은 창은 [판 | 피스·확인] 두 칸, 좁은 창은 판 바로 아래에 피스
           el(
@@ -330,7 +342,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
             board.section(check.preview),
             el(
               "section",
-              { class: "puzzle-editor-side", "aria-label": t("피스와 확인") },
+              { class: "puzzle-editor-side", "data-pane": "pieces", "aria-label": t("피스와 확인") },
               ...pieces.nodes,
               el("div", { class: "puzzle-editor-check" }, check.root)
             )
@@ -345,6 +357,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
       const editorBody = /** @type {HTMLElement} */ (dialog.querySelector(".puzzle-editor"));
       editorBody.addEventListener("paste", pieces.paste);
       editorBody.addEventListener("keydown", editorShortcuts);
+      layout = createEditorTabs({ dialog, root: editorBody, status: check.status, templateRow });
       previewResize = new ResizeObserver(check.fitPreview);
       previewResize.observe(editorBody);
       previewResize.observe(/** @type {HTMLElement} */ (check.preview.firstElementChild));

@@ -793,6 +793,7 @@ export const EN = {
   레벨: "Level",
   줄: "Lines",
   피스: "Pieces",
+  정보: "Info",
   "연속 / 최고": "Streak / best",
   "피네스 실수": "Finesse faults",
   "피네스 +{n}": "Finesse +{n}",

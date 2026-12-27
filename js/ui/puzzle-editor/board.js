@@ -404,7 +404,7 @@ export const createEditorBoard = ({ doc, notice, solutionView, snapshot, changed
   const section = preview =>
     el(
       "section",
-      { class: "puzzle-editor-canvas", "aria-label": t("판") },
+      { class: "puzzle-editor-canvas", "data-pane": "board", "aria-label": t("판") },
       el(
         "div",
         { class: "puzzle-editor-row puzzle-editor-paint" },
