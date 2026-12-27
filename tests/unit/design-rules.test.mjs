@@ -122,7 +122,8 @@ const HIDDEN_ASSIGNMENTS = {
   "js/main.js": { countdownEl: 5, welcome: 2 },
   "js/ui/clipboard.js": { input: 1 },
   "js/ui/daily.js": { watch: 1 },
-  "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },
+  "js/ui/puzzle-editor/check.js": { stepNav: 1, holdNote: 1 },
+  "js/ui/puzzle-editor/share.js": { link: 1 },
   "js/ui/puzzles.js": { link: 1 },
   "js/ui/results.js": {
     splitsBlock: 1,
@@ -293,11 +294,11 @@ test("컴포넌트: index.html의 버튼은 [아이콘][.btn-label][.btn-meta][k
 test("컴포넌트: 화면 코드는 버튼·입력을 직접 만들지 않는다 — js/ui/components.js를 쓴다", () => {
   // 모양이 따로 정해진 특수 버튼만 예외(색 견본·피스 칩·키 칸·퍼즐 칸·퍼즐 편집 칸·리플레이 표시) — docs/DESIGN_SYSTEM.md "특수 버튼"
   const ALLOWED = new Set([
-    "js/ui/settings.js:color-swatch",
-    "js/ui/settings.js:color-piece",
+    "js/ui/settings/access.js:color-swatch",
+    "js/ui/settings/access.js:color-piece",
     "js/ui/puzzles.js:puzzle-tile",
-    "js/ui/settings.js:key-slot",
-    "js/ui/puzzle-editor.js:puzzle-editor-cell",
+    "js/ui/settings/bindings.js:key-slot",
+    "js/ui/puzzle-editor/board.js:puzzle-editor-cell",
     "js/app/replay-player.js:replay-mark",
   ]);
   const bad = [];
