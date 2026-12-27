@@ -720,7 +720,7 @@ export const EN = {
   배우기: "Learn",
   "퍼즐·연습": "Practice",
   "첫 화면 구역": "Home sections",
-  "{date} · 날마다 새 퍼즐": "{date} · New every day",
+  "{date} · 새 퍼즐": "{date} · New puzzle",
   연습: "Practice",
   기록: "Records",
   리플레이: "Replays",
@@ -886,7 +886,6 @@ export const EN = {
   "오늘의 도전 · {date}": "Daily challenge · {date}",
   "{mode} · 날마다 바뀌는 같은 블록 순서 · 결과를 공유해 겨루기":
     "{mode} with a piece order that changes every day · share your result to compete",
-  "{mode} · 모두 같은 블록 순서": "{mode}, same pieces for everyone",
   "선택한 날 도전하기": "Play selected date",
   "{mode} · 모던 · 모두 같은 블록 순서": "{mode} · Modern · same pieces for everyone",
   "내 결과 공유": "Share my result",

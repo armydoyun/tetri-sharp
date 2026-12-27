@@ -228,6 +228,7 @@ export const createHome = ({
     const wins = Object.values(versusStats()).reduce((sum, s) => sum + (s?.win | 0), 0);
     return menuRow({
       "data-mode": "versus",
+      titleMeta: true,
       title: t("CPU 대전"),
       desc: t("CPU와 쓰레기 줄을 주고받기 · 먼저 막히면 패배"),
       meta: wins ? t("{n}승", { n: wins }) : "",
@@ -243,7 +244,7 @@ export const createHome = ({
     return menuRow({
       "data-mode": "daily",
       title: t("오늘의 도전"),
-      desc: `${key} · ${t("{mode} · 모두 같은 블록 순서", { mode: m.baseName })}`,
+      desc: `${key} · ${m.baseName}`,
       meta: best ? t("최고 기록 {record}", { record: m.formatRecord(best) }) : "",
       onClick: () => onDaily(),
     });
@@ -254,7 +255,7 @@ export const createHome = ({
     const list = $("today-list");
     list.querySelector('[data-mode="daily"]')?.remove();
     list.prepend(dailyRow());
-    $("daily-puzzle-info").textContent = t("{date} · 날마다 새 퍼즐", { date: dateKey() });
+    $("daily-puzzle-info").textContent = t("{date} · 새 퍼즐", { date: dateKey() });
   };
 
   const render = () => {
@@ -280,6 +281,7 @@ export const createHome = ({
       const row = menuRow({
         "data-mode": m.id,
         "aria-description": appliedGravity,
+        titleMeta: true,
         title: m.name,
         desc: m.description,
         meta: best

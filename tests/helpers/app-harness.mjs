@@ -36,9 +36,15 @@ after(async () => {
 export const openPage = async (
   initScript = null,
   initArg = undefined,
-  { locale = "ko-KR", frameClock = false, viewport = { width: 1280, height: 900 }, hasTouch = false } = {}
+  {
+    locale = "ko-KR",
+    frameClock = false,
+    viewport = { width: 1280, height: 900 },
+    hasTouch = false,
+    isMobile = false,
+  } = {}
 ) => {
-  const context = await browser.newContext({ locale, viewport, hasTouch, acceptDownloads: true });
+  const context = await browser.newContext({ locale, viewport, hasTouch, isMobile, acceptDownloads: true });
   if (frameClock) {
     await context.addInitScript(() => {
       let now = 0;

@@ -86,32 +86,34 @@
               <span class="btn-label">이어서 하기</span><small id="continue-run-info" class="btn-meta"></small>
             </button>
 
-            <section class="home-block" aria-labelledby="today-title">
-              <div class="block-head">
-                <h2 id="today-title" class="section-title">오늘</h2>
-              </div>
-              <!-- 오늘의 도전 줄은 js/ui/home.js가 앞에 넣는다 -->
-              <div id="today-list" class="menu-list">
-                <button id="open-daily-puzzle" class="menu-row menu-row-stacked" type="button">
-                  <span class="menu-text"><strong>오늘의 퍼즐</strong><small id="daily-puzzle-info"></small></span><span data-icon="chevron-right"></span>
-                </button>
-              </div>
-            </section>
+            <!-- 낮은 가로 화면에서는 이 묶음이 오른쪽 칸(css/home-responsive.css). 그 밖에는 없는 것처럼 배치한다 -->
+            <div class="play-side">
+              <section class="home-block" aria-labelledby="today-title">
+                <!-- 카드 이름이 이미 "오늘의 …"라 제목은 화면 읽기에만 -->
+                <h2 id="today-title" class="sr-only">오늘</h2>
+                <!-- 오늘의 도전 줄은 js/ui/home.js가 앞에 넣는다 -->
+                <div id="today-list" class="menu-list">
+                  <button id="open-daily-puzzle" class="menu-row menu-row-stacked" type="button">
+                    <span class="menu-text"><strong>오늘의 퍼즐</strong><small id="daily-puzzle-info"></small></span><span data-icon="chevron-right"></span>
+                  </button>
+                </div>
+              </section>
 
-            <!-- 규칙은 영향을 주는 모드 목록 위에 둔다 -->
-            <section class="home-block rule-card" aria-labelledby="rules-title">
-              <div class="block-head">
-                <h2 id="rules-title" class="section-title">규칙</h2>
-                <button id="edit-rules" type="button" class="btn btn-small" title="맞춤 규칙 편집">
-                  <span data-icon="edit"></span><span class="btn-label">편집</span>
-                </button>
-              </div>
-              <div id="rule-tabs" class="segmented rule-tabs" role="group" aria-label="규칙"></div>
-              <!-- 고른 규칙 설명: 탭 바로 아래, 두 줄 자리를 늘 차지한다 -->
-              <p id="rule-desc" class="rule-desc"></p>
-              <!-- Custom일 때: 내 규칙 고르기 + 공유. 다른 규칙일 때는 같은 높이로 Custom 안내(탭을 바꿔도 아래가 움직이지 않고, 빈칸도 없다) -->
-              <div id="rule-slot-row" class="rule-slot-home"></div>
-            </section>
+              <!-- 규칙은 영향을 주는 모드 목록 위에 둔다 -->
+              <section class="home-block rule-card" aria-labelledby="rules-title">
+                <div class="block-head">
+                  <h2 id="rules-title" class="section-title">규칙</h2>
+                  <button id="edit-rules" type="button" class="btn btn-small" title="맞춤 규칙 편집">
+                    <span data-icon="edit"></span><span class="btn-label">편집</span>
+                  </button>
+                </div>
+                <div id="rule-tabs" class="segmented rule-tabs" role="group" aria-label="규칙"></div>
+                <!-- 고른 규칙 설명: 탭 바로 아래, 두 줄 자리를 늘 차지한다 -->
+                <p id="rule-desc" class="rule-desc"></p>
+                <!-- Custom일 때: 내 규칙 고르기 + 공유. 다른 규칙일 때는 같은 높이로 Custom 안내(탭을 바꿔도 아래가 움직이지 않고, 빈칸도 없다) -->
+                <div id="rule-slot-row" class="rule-slot-home"></div>
+              </section>
+            </div>
 
             <section class="home-block home-modes" aria-labelledby="mode-title">
               <div class="block-head">

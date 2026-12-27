@@ -247,6 +247,61 @@ test("휴대폰(390×844): 처음 안내를 닫으면 세 탭 모두 세로 스�
   }
 });
 
+/** 최고 기록·전적이 있고 40줄 스프린트를 이어 할 수 있는 첫 화면 */
+const openFilled = async (locale, viewport) => {
+  // 휴대폰처럼: 스크롤 막대가 폭을 차지하지 않는다
+  const opened = await openPage(null, undefined, { viewport, hasTouch: true, isMobile: true, locale });
+  const { page } = opened;
+  await page.evaluate(() => {
+    const d = new Date();
+    const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("");
+    const rec = { frames: 3600, lines: 40, pieces: 100, score: 12345, level: 5, date: d.toISOString() };
+    const records = Object.fromEntries(["sprint40", "endless", `daily-${day}`].map(id => [`${id}|modern`, [rec]]));
+    localStorage.setItem("tetrisharp:records", JSON.stringify(records));
+    localStorage.setItem("tetrisharp:versus:stats", JSON.stringify({ normal: { win: 2, loss: 1 } }));
+    localStorage.setItem("tetrisharp:welcomeSeen", "true");
+    localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }));
+  });
+  await page.reload();
+  await startMode(page, "sprint40");
+  await page.keyboard.press("Space");
+  await page.reload();
+  await page.locator("#continue-run").waitFor();
+  assert.match(await page.locator('[data-mode="sprint40"] .mode-best').textContent(), /1:00/);
+  return opened;
+};
+
+test("첫 화면: 기록·이어 할 판이 있어도 390×844 플레이 탭은 스크롤이 없고, 낮은 화면에도 첫 모드 줄이 보인다", async () => {
+  const sizes = [
+    { width: 390, height: 844, noScroll: true },
+    { width: 360, height: 640 },
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ];
+  for (const locale of ["ko-KR", "en-US"])
+    for (const { noScroll, ...viewport } of sizes) {
+      const { context, page, errors } = await openFilled(locale, viewport);
+      for (const rules of ["modern", "custom"]) {
+        await page.click(`[data-rules="${rules}"]`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const at = `${locale} ${viewport.width}×${viewport.height} ${rules}`;
+        const state = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollHeight - innerHeight,
+          rowBottom: document.querySelector("#mode-list .menu-row").getBoundingClientRect().bottom,
+          clipped: [...document.querySelectorAll("#rule-tabs > button")]
+            .filter(b => b.scrollWidth > b.clientWidth)
+            .map(b => b.textContent),
+        }));
+        if (noScroll) assert.ok(state.overflow <= 0, `${at}: 스크롤 ${state.overflow}px`);
+        assert.ok(state.rowBottom <= viewport.height, `${at}: 첫 모드 줄 아래 ${state.rowBottom}px`);
+        assert.deepEqual(state.clipped, [], at);
+        assert.deepEqual(await page.evaluate(auditInPage), [], at);
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+});
+
 test("작은 휴대폰: 플레이 탭을 조금 내린 채 짧은 탭으로 바꿔도 탭 줄이 움직이지 않는다", async () => {
   const { context, page, errors } = await openPage(null, undefined, {
     viewport: { width: 360, height: 640 },

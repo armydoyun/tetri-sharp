@@ -1,5 +1,8 @@
 /* 첫 화면의 화면 크기별 배치. 좁으면 한 칸, 넓으면 탭 안을 여러 칸으로. */
 /* 오늘의 도전 | 오늘의 퍼즐: 휴대폰에서도 나란히(아주 좁으면 위아래) */
+/* 좁고 긴 화면에서는 오늘 · 규칙 묶음을 풀어 칸의 차례대로 놓는다 */
+.play-side { display: contents; }
+
 #today-list { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
 
 @media (min-width: 681px) {
@@ -25,6 +28,48 @@
   .rule-card > .block-head { grid-column: 1 / -1; }
   .rule-card > .rule-desc { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
   .rule-card > .rule-slot-home { grid-column: 1; }
+}
+
+/* 낮은 가로 화면(휴대폰을 눕힘): 첫 화면에 모드가 보이게 [이어서 하기 · 모드 | 오늘 · 규칙] 두 칸. 환영 카드는 전체 폭 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-panel[data-panel="play"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--space-4);
+    row-gap: 0;
+  }
+
+  #welcome {
+    grid-area: 1 / 1 / 2 / -1;
+    margin-bottom: var(--space-3);
+  }
+
+  #continue-run {
+    grid-area: 2 / 1;
+    margin-bottom: var(--space-3);
+  }
+
+  .home-modes {
+    grid-area: 3 / 1;
+  }
+
+  .play-side {
+    grid-area: 2 / 2 / 4 / 3;
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  :is(#mode-list, #more-mode-list),
+  .rule-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #mode-list [data-mode="sprint40"],
+  .rule-card > :is(.block-head, .rule-desc, .rule-slot-home) {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 680px) {
