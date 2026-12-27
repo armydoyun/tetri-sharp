@@ -2,6 +2,54 @@
 
 [설계서](REDESIGN_BLUEPRINT.md) §4의 세션마다 적는다.
 
+## R4 판 흐름 구조 (2026-12-27)
+
+기준 커밋: `ef6b956`. 브랜치 `claude/eager-curie-3indns`.
+
+### 한 일
+
+- 안전망 `tools/flow-snapshot.mjs`를 먼저 커밋했다(`e4d2a4b`). 빌드한 앱을 46개 흐름(276개 기록)으로 몰며 body·DOM·보드 그림 해시·
+  포커스·알림·효과음·진동·localStorage를 남긴다. `node tools/flow-snapshot.mjs --out=a.json`(약 2분), `--diff=a.json,b.json`은 첫 다른 곳만.
+  판 만들기 도우미는 `result-snapshot.mjs`에서 가져온다(직접 실행할 때만 기록하게 했다).
+- `js/app/session.js`: 판 상태의 단일 소유자. 리플레이·장면 연습에 넘기던 getter/setter 객체가 이 객체가 됐다.
+- `js/app/run.js`: `setScreen`·`showPanel`·`toMenu`·`start`·`startRace`·`startTimeShift`·일시정지·재개·확인·나가기·중간에 그만둔 판의 업적.
+- `js/app/loop.js`: `advanceRun`·`tick`·`frame`. 매 프레임 경로에 새 할당·DOM 조회 없음.
+- `js/app/system-input.js`: `handleSystem`·`handlePadMenu`.
+- 모드 술어(`hasHintControls` 등)와 대전 상대 이름은 `js/app/mode-views/traits.js`.
+- 화면·동작·문구·저장 형식, 기존 시험의 기대값, 모듈 층 목록은 바꾸지 않았다. `hidden` 대입 목록은 경로만 옮겼다(총 개수 같음).
+
+### main.js에 남긴 것과 이유
+
+- `backList`(돌아갈 목록): 화면 모듈 8개를 연다. 옮기면 그만큼 인자가 는다. `mode-views/`로 옮길 때 함께 정하면 된다.
+- `finish`와 결과 버튼(`data-action`, 시간차 판정·공유·되감기): R2가 나눈 영역이고 저장 대상 인자가 20개를 넘는다.
+- 이어서 하기 hooks(`prepare`·`restored` 등): 루프·흐름·리플레이·장면 연습·편집기를 잇는 조립이다.
+- `blur`·`visibilitychange`·`pagehide` 리스너와 리플레이·장면 연습의 `keydown`: 키보드·터치 모듈 리스너와의 등록 순서를 바꾸지 않았다.
+- 힌트·되돌리기·제스처·터치 적용·첫 스프린트 안내, 규칙 선택, 설정·백업·링크 진입: 이번 범위 밖.
+
+### 설계와 다르게 한 것 · 검토할 점
+
+- `createRun`은 31개, `createLoop`는 30개를 주입받는다. 시작·루프가 실제로 쓰는 것이라 묶음 객체로 감추지 않았다.
+  뒤에 만들어지는 모듈(리플레이·장면 연습·되돌리기 등)은 `createRun`에 "부를 때 찾는" 함수로 넘긴다.
+- `setScreen`·`showPanel`·`toMenu`도 `run.js`에 뒀다(화면 전환을 따로 둘 파일이 설계에 없다).
+
+### 측정
+
+| 항목 | 전 | 후 |
+| --- | --- | --- |
+| `js/main.js` 줄 | 2,305 | 1,767 |
+| `app/session` · `run` · `loop` · `system-input` 줄 | — | 66 · 519 · 191 · 118 |
+| 배포본 | 676.2 KB (JS 544.3) | 682.1 KB (JS 550.3) |
+| 단위 · 브라우저 시험 | — | 382/382 · 189/189 |
+| 흐름(276) · 결과(92) · 홈(18) 스냅숏 | — | 전후 바이트 동일 |
+
+### 남긴 일 · 미검증
+
+- 옮기며 새로 확인한 결함은 없다.
+- CI, 실기기, Safari·Firefox, 화면 읽기, 실제 게임패드, 루프 성능 측정.
+- 흐름 스냅숏은 AudioContext·게임패드·`document.hidden`을 흉내 낸 것이다(효과음은 음높이 순서만). 달리기의 "재현할 수 없어요" 알림,
+  다른 창이 저장된 판을 바꾼 경우, 저장 실패, `#pack=`·`#puzzle=`·`#daily=`·`#rules=` 링크 진입, 밀린 구간 연습의 진행(추천 연습은
+  피네스 장면만), 캔버스 되감기 애니메이션은 덮지 않는다.
+
 ## U3 좁은 세로 플레이 화면 (2026-12-27)
 
 기준 커밋: `26a6f0b`. 브랜치 `claude/eager-curie-3indns`.

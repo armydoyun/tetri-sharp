@@ -1,4 +1,4 @@
-// 진입점: 화면 흐름(메뉴 → 카운트다운 → 플레이 → 결과), 게임 루프, 입력, 설정, 기록을 연결한다.
+// 진입점(조립): 저장소·렌더러·화면 모듈을 만들고 판 흐름(app/session·run·loop·system-input), 설정, 결과, 리플레이를 잇는다.
 // 로직은 고정 60Hz로 진행하고 화면은 모니터 주사율대로 그린다.
 import { createRenderer } from "./render/canvas.js";
 import { accentEnabled } from "./render/gameplay-accents.js";
@@ -436,6 +436,7 @@ $("daily").addEventListener("close", () => {
   if (session.screen === "menu") returnFocus(home.row("daily"));
 });
 const puzzleReview = createPuzzleReview();
+
 // ---- 정보 칸(js/ui/hud.js) ----
 
 const hudView = createHud({
