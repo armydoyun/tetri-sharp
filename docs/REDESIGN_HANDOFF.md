@@ -2,6 +2,48 @@
 
 [설계서](REDESIGN_BLUEPRINT.md) §4의 세션마다 적는다.
 
+## R3 홈·정보 칸 구조 (2026-12-26)
+
+기준 커밋: `31321f5`(`main`). 브랜치 `claude/eager-curie-3indns`.
+
+### 한 일
+
+- 홈·정보 칸 스냅숏 `tools/home-snapshot.mjs`를 먼저 커밋했다(`0df824e`, 브라우저 쪽은 `home-snapshot-page.mjs`).
+  `node tools/home-snapshot.mjs --out=a.json`: 18개 경우의 문서 DOM·속성·포커스·localStorage.
+- `js/ui/home.js`: 모드 목록(모드·CPU 대전·원정·오늘의 도전 줄), 규칙 탭·규칙 칸·설명, 퍼즐·업적·시간차 진행도,
+  알림 줄(`createMenuNotice`), 돌아올 자리의 포커스(`focus`·`row`).
+- `js/ui/hud.js`: 정보 칸 갱신, 목표 문구, `setText`, `showModeHud`, 달리기 진행 막대, 정보 칸 높이 재기, 구간 앞섬 강조.
+- 판·규칙 상태는 `main.js`에 남고, 두 모듈은 읽는 함수와 동작 콜백을 받는다.
+- 화면·동작·문구, 시험 기대값, 모듈 층 목록, `hidden` 대입 목록은 바꾸지 않았다.
+
+### 설계와 다르게 한 것
+
+- 스냅숏 도구는 200줄 안쪽을 두 파일로 나눠 지켰다(192 + 146줄).
+- 환영 카드(`#welcome`)는 설정(소리)을 바꾸므로 `main.js`에 남겼다. "이어서 하기" 버튼은 계속 `run-saver.js`가 그린다.
+
+### 측정
+
+| 항목 | 전 | 후 |
+| --- | --- | --- |
+| `js/main.js` 줄 | 2,608 | 2,284 |
+| `ui/home.js` · `ui/hud.js` 줄 | — | 279 · 201 |
+| 배포본 | 668.9 KB (JS 541.7) | 670.3 KB (JS 543.0) |
+| 단위 · 브라우저 시험 | — | 382/382 · 174/174 |
+| 홈 스냅숏(18) · 결과 스냅숏(92) | — | 전후 바이트 동일 |
+
+### U2가 손댈 곳
+
+- `ui/home.js`의 `render`(탭별 목록), `focus`(고른 탭을 먼저 열고 줄에 포커스), `row`, `index.html`, `css/home.css`.
+  탭 선택은 `createHome` 안에 두면 `main.js`는 그대로다.
+- `main.js`에 남은 홈 관련 연결: `open-*` 버튼과 대화상자 닫힘 포커스(`returnFocus`, id를 유지하면 그대로),
+  `edit-rules`·`active-rules`, 게임패드 이동의 `#more-modes:not([open])` 선택자(`handlePadMenu`),
+  숨은 탭 안의 버튼을 고르지 않는지 확인할 것.
+
+### 남긴 일 · 미검증
+
+- 옮기며 새로 확인한 결함은 없다.
+- CI, 실기기, Safari·Firefox, 화면 읽기. 스냅숏은 캔버스 그림을 비교하지 않는다. 달리기 "재현할 수 없어요" 알림, 장면 연습 구간 진행은 스냅숏에 없다.
+
 ## U1 결과 화면 (2026-12-26)
 
 기준 커밋: `01a94bc`(`main`). 브랜치 `claude/eager-curie-3indns`.
