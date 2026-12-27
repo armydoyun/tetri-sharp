@@ -195,7 +195,7 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
 }
 
 .board {
-  --board-height: calc(100vh - var(--chrome-h) - var(--under-h));
+  --board-height: calc(100vh - var(--chrome-h) - var(--under-h) + var(--chrome-save, 0px));
   /* 상한 880px: 큰 화면에서도 앱 폭(1120px) 안에 정보 칸과 함께 들어간다. 높이가 모자라면 높이에 맞춘다 */
   --board-width: min(880px, calc(100cqi - var(--board-inline-reserve)), max(80px, calc(var(--board-height) * var(--board-ratio))));
   display: block;
@@ -205,7 +205,7 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
 
 @supports (height: 100dvh) {
   .board {
-    --board-height: calc(100dvh - var(--chrome-h) - var(--under-h));
+    --board-height: calc(100dvh - var(--chrome-h) - var(--under-h) + var(--chrome-save, 0px));
   }
 }
 
@@ -216,6 +216,50 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
     /* 홀드·다음 칸을 2칸씩(10 + 2 × 2 = 14칸) — 폭이 모자란 휴대폰 세로에서 판 칸이 약 10% 커진다(5차 검수 G2) */
     --board-ratio: calc(14 / 22);
     --board-inline-reserve: 2px;
+  }
+}
+
+.actions-row.pause-tools {
+  width: 100%;
+  display: none;
+}
+
+/* 좁은 세로 화면의 판(카운트다운·플레이·일시정지): 머리글과 위아래 여백을 줄여 보드에 준다.
+   세 상태가 같은 값이라 일시정지해도 보드가 움직이지 않는다. 첫 화면·결과·리플레이는 그대로다. */
+@media (max-width: 720px) and (orientation: portrait) {
+  /* 줄인 몫은 --chrome-save로 모든 모드의 보드에 그대로 더한다(그 밖의 배치는 전과 같아 새로 넘치지 않는다):
+     머리글 6px(52 → 46) + 위·아래 여백과 머리글 아래 간격 8px씩. :where — 아래 첫 안내 줄 규칙보다 약하게 */
+  body:where([data-screen="play"], [data-screen="countdown"], [data-screen="paused"]) {
+    --chrome-save: 30px;
+  }
+
+  /* 터치 버튼 방식의 첫 스프린트 안내: 안내 몫(208px)이 실제보다 30px 넉넉해 그만큼 보드에 준다(360×640에서 360px) */
+  body.has-sprint-guide.touch-on:not(.gestures-mode):where(
+      [data-screen="play"],
+      [data-screen="countdown"],
+      [data-screen="paused"]
+    ) {
+    --chrome-h: 178px;
+  }
+
+  body:is([data-screen="play"], [data-screen="countdown"], [data-screen="paused"]) .app {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+
+  /* 아래 선(2px)을 뺀 44px: 로고·일시정지의 터치 크기 */
+  body:is([data-screen="play"], [data-screen="countdown"], [data-screen="paused"]) .app-header {
+    height: 46px;
+  }
+
+  /* 터치 버튼 방식: 일시정지는 버튼 묶음에 있고, 도움말·설정은 일시정지 카드로 옮긴다 */
+  body.touch-on:not(.gestures-mode):is([data-screen="play"], [data-screen="countdown"], [data-screen="paused"])
+    .header-actions {
+    display: none;
+  }
+
+  body.touch-on:not(.gestures-mode)[data-screen="paused"] .pause-tools {
+    display: grid;
   }
 }
 

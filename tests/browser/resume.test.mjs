@@ -86,7 +86,7 @@ test("첫 스프린트: 작은 터치 화면에서 안내와 다시 하기·자�
     await practice.tap();
     assert.equal(await page.locator("body").getAttribute("data-screen"), "play");
     assert.match(await text(page, "session-title"), /자유 쌓기/);
-    await page.click("#pause-game");
+    await page.locator('[data-touch="PAUSE"]').tap();
     await page.click('#pause [data-action="menu"]');
     await page.click('[data-confirm="ok"]');
     await page.locator("#practice[open]").waitFor();
