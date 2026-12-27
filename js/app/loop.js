@@ -1,0 +1,191 @@
+// 게임 루프: 고정 60Hz의 논리(tick·advanceRun)와 화면 주사율의 그리기(frame). 판 상태는 session.js가 가진다.
+// 매 프레임 지나는 길이라 여기서는 새 객체를 만들거나 DOM을 찾지 않는다(필요한 것은 만들 때 받아 둔다).
+import { BTN } from "../core/engine.js";
+import { accentEnabled } from "../render/gameplay-accents.js";
+import { advanceSplits, tookSplitLead } from "../modes/splits.js";
+import { settleBattleFrame } from "../modes/versus.js";
+import { t } from "../i18n/index.js";
+import { hasHintControls } from "./mode-views/traits.js";
+
+const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
+const FRAME_MS = 1000 / 60;
+const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
+const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
+
+/**
+ * @param {{
+ *   session: ReturnType<typeof import("./session.js").createSession>,
+ *   runs: ReturnType<typeof import("./run-saver.js").createRunSaver>,
+ *   getSettings: () => any,
+ *   keyboard: any, touch: any, gestures: any, pad: any,
+ *   renderer: any, replayCpuRenderer: any, raceRenderer: any, cpuRenderer: any, raceBoardVisible: MediaQueryList,
+ *   hudView: any, inputDisplay: any, sfx: any, sprintGuide: any, puzzleReview: any, undo: any,
+ *   replayView: any, sceneView: any,
+ *   setScreen: (screen: "menu" | "countdown" | "play" | "paused" | "results" | "replay") => void,
+ *   finish: () => void,
+ *   canUndoPieces: () => any,
+ *   gestureTrainingOn: () => any,
+ *   resetLessonHint: () => void,
+ *   renderKeyHelp: () => void,
+ *   renderSprintGuide: () => void,
+ *   announce: (event: any) => void,
+ *   announceText: (lines: string[]) => void,
+ *   feedback: (events: any[]) => void,
+ * }} deps
+ */
+export const createLoop = ({
+  session,
+  runs,
+  getSettings,
+  keyboard,
+  touch,
+  gestures,
+  pad,
+  renderer,
+  replayCpuRenderer,
+  raceRenderer,
+  cpuRenderer,
+  raceBoardVisible,
+  hudView,
+  inputDisplay,
+  sfx,
+  sprintGuide,
+  puzzleReview,
+  undo,
+  replayView,
+  sceneView,
+  setScreen,
+  finish,
+  canUndoPieces,
+  gestureTrainingOn,
+  resetLessonHint,
+  renderKeyHelp,
+  renderSprintGuide,
+  announce,
+  announceText,
+  feedback,
+}) => {
+  const countdownEl = $("countdown");
+
+  const advanceRun = (held, pressed, restoredStep = null) => {
+    const reconstructing = restoredStep !== null;
+    if (sceneView.current) return sceneView.step(held, pressed, reconstructing);
+    if (canUndoPieces()) undo.track(session.game.state);
+    const puzzleStep = restoredStep ?? (runs.journal ? runs.journal.entry.steps - 1 : null);
+    const trackPuzzle = session.mode.puzzle && puzzleStep !== null;
+    if (trackPuzzle) puzzleReview.track(session.game.state, puzzleStep);
+    session.recorder?.input(held, pressed);
+    const hadActive = Boolean(session.game.state.active);
+    const events = session.game.step({ held, pressed });
+    if (session.firstSprint) sprintGuide.observe(events, reconstructing);
+    if (session.versus) {
+      const cpuInput = session.versus.bot.input();
+      session.versus.recorder.input(cpuInput.held, cpuInput.pressed);
+      session.versus.cpu.step(cpuInput);
+      settleBattleFrame(session.game, session.versus.cpu, events);
+    }
+    if (trackPuzzle) puzzleReview.finish(session.game.state, events);
+    if (hasHintControls(session.mode) && events.some(event => event.type === "lock")) resetLessonHint();
+    const extra = session.finesse?.frame(held, pressed, hadActive, events) ?? 0;
+    if (!reconstructing && extra > 0 && session.mode.finesse) announceText([t("피네스 +{n}", { n: extra })]);
+    if (session.mode.splits) {
+      const previous = session.splits;
+      session.splits = advanceSplits(
+        session.mode.splits,
+        session.splits,
+        session.game.state.stats.lines,
+        session.game.state.frame
+      );
+      if (
+        !reconstructing &&
+        accentEnabled(getSettings().visual, "record") &&
+        tookSplitLead(previous, session.splits, session.pbSplits)
+      ) {
+        hudView.pulseSplitLead();
+      }
+    }
+    if (session.race) {
+      if (!session.race.player.done) session.race.player.step();
+      if (!reconstructing) hudView.updateRaceProgress();
+    }
+    if (reconstructing) return;
+    inputDisplay.show(held, pressed);
+    for (const e of events) {
+      if (!session.versus || e.type !== "lock" || !e.lines) announce(e);
+    }
+    renderer.addEvents(events);
+    sfx.events(events);
+    feedback(events);
+    if (events.some(e => e.type === "gameOver" || e.type === "finish")) finish();
+  };
+
+  const tick = () => {
+    if (session.screen === "countdown") {
+      keyboard.takePressed(); // 카운트다운 중 누른 키는 버린다(누르고 있는 키는 시작하자마자 반영).
+      touch.takePressed();
+      gestures.takePressed();
+      session.countdown -= 1;
+      if (session.countdown <= 0) {
+        setScreen("play");
+        session.goTimer = GO_FRAMES;
+        countdownEl.dataset.phase = "go";
+        $("countdown-label").textContent = t("시작!");
+        sfx.play("go");
+      }
+      return;
+    }
+    if (session.screen === "replay") return replayView.tick();
+    if (session.screen !== "play" || !session.game) return;
+    if (session.goTimer > 0 && --session.goTimer === 0) countdownEl.hidden = true;
+    const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : session.mode.lesson ? ~BTN.SOFT : -1;
+    const allowed = session.rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
+    session.padIgnored &= pad.held;
+    const buttonHeld = keyboard.held | (pad.held & ~session.padIgnored) | touch.held;
+    const buttonPressed = keyboard.takePressed() | touch.takePressed();
+    const training = gestureTrainingOn();
+    const held = (gestures.held | (training ? 0 : buttonHeld)) & allowed;
+    const pressed = (gestures.takePressed() | (training ? 0 : buttonPressed)) & allowed;
+    runs.journal?.input(held, pressed);
+    advanceRun(held, pressed);
+    runs.save(false);
+  };
+
+  let padCount = 0;
+  const frame = now => {
+    if (runs.restoring) {
+      session.last = now;
+      requestAnimationFrame(frame);
+
+      return;
+    }
+    pad.poll();
+    // gamepadconnected 이벤트는 버튼을 한 번 눌러야 오는 브라우저가 있어 개수 변화로도 확인한다.
+    if (pad.connected !== padCount) {
+      padCount = pad.connected;
+      renderKeyHelp();
+      renderSprintGuide();
+    }
+    session.acc += Math.min(now - session.last, MAX_CATCH_UP_MS);
+    session.last = now;
+    if (
+      session.screen !== "play" &&
+      session.screen !== "countdown" &&
+      !(session.screen === "replay" && !replayView.paused)
+    )
+      session.acc = 0;
+    while (session.acc >= FRAME_MS) {
+      tick();
+      session.acc -= FRAME_MS;
+    }
+    renderer.draw(session.game);
+    if (session.screen === "replay" && replayView.player?.cpu) replayCpuRenderer.draw(replayView.player.cpu);
+    if (session.race && !sceneView.current && session.screen !== "replay" && raceBoardVisible.matches)
+      raceRenderer.draw(session.race.player.game);
+    if (session.versus && session.screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(session.versus.cpu);
+    hudView.update();
+    inputDisplay.paint();
+    requestAnimationFrame(frame);
+  };
+
+  return { advanceRun, frame };
+};

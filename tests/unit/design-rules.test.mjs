@@ -103,6 +103,7 @@ const hiddenAssignments = () => {
 // 지금 있는 대입을 그대로 고정한 목록이다. 여기 있다고 옳다는 뜻은 아니다(흐름 안 요소를 끄는 것도 섞여 있다).
 // 새 대입은 실패하니 .is-invisible이나 비활성을 쓰고, 대입을 없애면 목록도 줄인다.
 const HIDDEN_ASSIGNMENTS = {
+  "js/app/loop.js": { countdownEl: 1 },
   "js/app/puzzle-goal-hud.js": { root: 1 },
   "js/app/replay-player.js": {
     replayBattleEvent: 2,
@@ -118,7 +119,7 @@ const HIDDEN_ASSIGNMENTS = {
   "js/app/run-saver.js": { button: 1 },
   "js/app/run.js": { countdownEl: 3, el: 1, racePanel: 2, versusPanel: 2 },
   "js/app/scene-practice.js": { "deps.countdownEl": 1, sceneSplitProgress: 1, sceneControls: 2 },
-  "js/main.js": { countdownEl: 6, welcome: 2 },
+  "js/main.js": { countdownEl: 5, welcome: 2 },
   "js/ui/clipboard.js": { input: 1 },
   "js/ui/daily.js": { watch: 1 },
   "js/ui/puzzle-editor.js": { link: 1, stepNav: 1, holdNote: 1 },

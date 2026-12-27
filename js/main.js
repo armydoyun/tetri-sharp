@@ -1,6 +1,5 @@
 // 진입점: 화면 흐름(메뉴 → 카운트다운 → 플레이 → 결과), 게임 루프, 입력, 설정, 기록을 연결한다.
 // 로직은 고정 60Hz로 진행하고 화면은 모니터 주사율대로 그린다.
-import { BTN } from "./core/engine.js";
 import { createRenderer } from "./render/canvas.js";
 import { accentEnabled } from "./render/gameplay-accents.js";
 import { createKeyboard } from "./input/keyboard.js";
@@ -32,7 +31,7 @@ import { createExpeditionUI } from "./ui/expedition.js";
 import { EXPEDITION_STAGES } from "./modes/expedition.js";
 import { createExpeditionProgress } from "./storage/expedition-progress.js";
 import { practiceMode } from "./modes/practice.js";
-import { advanceSplits, tookSplitLead } from "./modes/splits.js";
+import { advanceSplits } from "./modes/splits.js";
 import { hydrateIcons } from "./ui/icons.js";
 import { createReplayStore, sanitizeReplay, verifyReplay } from "./replay/replay.js";
 import { recordKey } from "./storage/records.js";
@@ -54,9 +53,10 @@ import { createScenePractice } from "./app/scene-practice.js";
 import { createRunSaver } from "./app/run-saver.js";
 import { createSession } from "./app/session.js";
 import { countdownFrames, createRun } from "./app/run.js";
+import { createLoop } from "./app/loop.js";
 import { hasHintControls, isGuidedPractice } from "./app/mode-views/traits.js";
 import { ROTATIONS } from "./rules/rotation/index.js";
-import { settleBattleFrame, versusMode, versusStatKey } from "./modes/versus.js";
+import { versusMode, versusStatKey } from "./modes/versus.js";
 import { createGestures } from "./input/gestures.js";
 import { createUndo } from "./modes/undo.js";
 import { createHelpUI } from "./ui/help.js";
@@ -95,10 +95,7 @@ import { drawResults } from "./ui/results.js";
 import { RULE_CHOICES, createHome, createMenuNotice } from "./ui/home.js";
 import { createHud, setText, showModeHud } from "./ui/hud.js";
 
-const FRAME_MS = 1000 / 60;
-const MAX_CATCH_UP_MS = 250; // 시간이 크게 튀면(탭 복귀 등) 한꺼번에 따라잡지 않는다.
 const SAVE_INTERVAL = 600; // 강제 종료에 대비해 10초마다 저장한다.
-const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const canvas = /** @type {HTMLCanvasElement} */ ($("board"));
@@ -264,7 +261,7 @@ const runs = createRunSaver({
     },
     applyInput(held, pressed) {
       if (session.game.state.over) throw new Error("finished");
-      advanceRun(held, pressed, session.restoredSteps++);
+      loop.advanceRun(held, pressed, session.restoredSteps++);
       if ((session.game.state.over && session.game.state.over !== "rewind") || sceneView.current?.ended)
         throw new Error("finished");
     },
@@ -1707,132 +1704,45 @@ const backupActions = setupBackup({
   onRestored: reloadFromStore,
 });
 
-// ---- 루프 ----
+// ---- 루프(js/app/loop.js) ----
 
 const applyRunHandling = handling => {
   session.game.setHandling(toEngineHandling(handling));
   if (!sceneView.current) session.recorder?.handlingChanged(session.game.handling);
 };
 
-const advanceRun = (held, pressed, restoredStep = null) => {
-  const reconstructing = restoredStep !== null;
-  if (sceneView.current) return sceneView.step(held, pressed, reconstructing);
-  if (canUndoPieces()) undo.track(session.game.state);
-  const puzzleStep = restoredStep ?? (runs.journal ? runs.journal.entry.steps - 1 : null);
-  const trackPuzzle = session.mode.puzzle && puzzleStep !== null;
-  if (trackPuzzle) puzzleReview.track(session.game.state, puzzleStep);
-  session.recorder?.input(held, pressed);
-  const hadActive = Boolean(session.game.state.active);
-  const events = session.game.step({ held, pressed });
-  if (session.firstSprint) sprintGuide.observe(events, reconstructing);
-  if (session.versus) {
-    const cpuInput = session.versus.bot.input();
-    session.versus.recorder.input(cpuInput.held, cpuInput.pressed);
-    session.versus.cpu.step(cpuInput);
-    settleBattleFrame(session.game, session.versus.cpu, events);
-  }
-  if (trackPuzzle) puzzleReview.finish(session.game.state, events);
-  if (hasHintControls(session.mode) && events.some(event => event.type === "lock")) resetLessonHint();
-  const extra = session.finesse?.frame(held, pressed, hadActive, events) ?? 0;
-  if (!reconstructing && extra > 0 && session.mode.finesse) announceText([t("피네스 +{n}", { n: extra })]);
-  if (session.mode.splits) {
-    const previous = session.splits;
-    session.splits = advanceSplits(
-      session.mode.splits,
-      session.splits,
-      session.game.state.stats.lines,
-      session.game.state.frame
-    );
-    if (
-      !reconstructing &&
-      accentEnabled(settings.visual, "record") &&
-      tookSplitLead(previous, session.splits, session.pbSplits)
-    ) {
-      hudView.pulseSplitLead();
-    }
-  }
-  if (session.race) {
-    if (!session.race.player.done) session.race.player.step();
-    if (!reconstructing) hudView.updateRaceProgress();
-  }
-  if (reconstructing) return;
-  inputDisplay.show(held, pressed);
-  for (const e of events) {
-    if (!session.versus || e.type !== "lock" || !e.lines) announce(e);
-  }
-  renderer.addEvents(events);
-  sfx.events(events);
-  feedback(events);
-  if (events.some(e => e.type === "gameOver" || e.type === "finish")) finish();
-};
-
-const tick = () => {
-  if (session.screen === "countdown") {
-    keyboard.takePressed(); // 카운트다운 중 누른 키는 버린다(누르고 있는 키는 시작하자마자 반영).
-    touch.takePressed();
-    gestures.takePressed();
-    session.countdown -= 1;
-    if (session.countdown <= 0) {
-      setScreen("play");
-      session.goTimer = GO_FRAMES;
-      countdownEl.dataset.phase = "go";
-      $("countdown-label").textContent = t("시작!");
-      sfx.play("go");
-    }
-    return;
-  }
-  if (session.screen === "replay") return replayView.tick();
-  if (session.screen !== "play" || !session.game) return;
-  if (session.goTimer > 0 && --session.goTimer === 0) countdownEl.hidden = true;
-  const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : session.mode.lesson ? ~BTN.SOFT : -1;
-  const allowed = session.rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
-  session.padIgnored &= pad.held;
-  const buttonHeld = keyboard.held | (pad.held & ~session.padIgnored) | touch.held;
-  const buttonPressed = keyboard.takePressed() | touch.takePressed();
-  const training = gestureTrainingOn();
-  const held = (gestures.held | (training ? 0 : buttonHeld)) & allowed;
-  const pressed = (gestures.takePressed() | (training ? 0 : buttonPressed)) & allowed;
-  runs.journal?.input(held, pressed);
-  advanceRun(held, pressed);
-  runs.save(false);
-};
-
-let padCount = 0;
-const loop = now => {
-  if (runs.restoring) {
-    session.last = now;
-    requestAnimationFrame(loop);
-
-    return;
-  }
-  pad.poll();
-  // gamepadconnected 이벤트는 버튼을 한 번 눌러야 오는 브라우저가 있어 개수 변화로도 확인한다.
-  if (pad.connected !== padCount) {
-    padCount = pad.connected;
-    renderKeyHelp();
-    renderSprintGuide();
-  }
-  session.acc += Math.min(now - session.last, MAX_CATCH_UP_MS);
-  session.last = now;
-  if (
-    session.screen !== "play" &&
-    session.screen !== "countdown" &&
-    !(session.screen === "replay" && !replayView.paused)
-  )
-    session.acc = 0;
-  while (session.acc >= FRAME_MS) {
-    tick();
-    session.acc -= FRAME_MS;
-  }
-  renderer.draw(session.game);
-  if (session.screen === "replay" && replayView.player?.cpu) replayCpuRenderer.draw(replayView.player.cpu);
-  if (session.race && !sceneView.current && session.screen !== "replay" && raceBoardVisible.matches)
-    raceRenderer.draw(session.race.player.game);
-  if (session.versus && session.screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(session.versus.cpu);
-  hudView.update();
-  inputDisplay.paint();
-  requestAnimationFrame(loop);
-};
+const loop = createLoop({
+  session,
+  runs,
+  getSettings: () => settings,
+  keyboard,
+  touch,
+  gestures,
+  pad,
+  renderer,
+  replayCpuRenderer,
+  raceRenderer,
+  cpuRenderer,
+  raceBoardVisible,
+  hudView,
+  inputDisplay,
+  sfx,
+  sprintGuide,
+  puzzleReview,
+  undo,
+  replayView,
+  sceneView,
+  setScreen,
+  finish,
+  canUndoPieces,
+  gestureTrainingOn,
+  resetLessonHint,
+  renderKeyHelp,
+  renderSprintGuide,
+  announce,
+  announceText,
+  feedback,
+});
 
 // ---- 리플레이 공유 · 그 기록과 달리기 ----
 const shareUI = createShareUI({
@@ -1888,7 +1798,7 @@ importStartupLink({
   customs,
   playCustomPuzzle,
 });
-requestAnimationFrame(loop);
+requestAnimationFrame(loop.frame);
 
 // 설치형 앱(GitHub Pages 배포본): 매니페스트가 걸려 있을 때만 서비스 워커를 등록한다.
 // 한 파일 배포본(파일로 열기)에는 매니페스트가 없어서 등록하지 않는다.
