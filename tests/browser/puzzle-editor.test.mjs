@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { PUZZLES } from "../../js/modes/puzzles.js";
 import {
+  editorTab,
   url,
   browser,
   openPage,
@@ -177,6 +178,7 @@ test("퍼즐 만들기: 피스 50개를 넣어도 추가 버튼은 같은 자리
       await page.click("#puzzle-create");
       const body = page.locator("#puzzles > .puzzle-editor");
       const add = body.getByRole("button", { name: "T 넣기", exact: true });
+      await editorTab(page, "pieces");
       await add.scrollIntoViewIfNeeded();
       const top = await add.evaluate(button => button.getBoundingClientRect().top);
       await add.click();
@@ -586,8 +588,10 @@ test("퍼즐 편집기 풀이 비교: 다른 첫 배치를 나란히 보고 T스
     for (const row of [18, 19]) {
       for (const col of [0, 1, 4, 5, 8, 9]) await page.click(`[data-cell="${row * 10 + col}"]`);
     }
+    await editorTab(page, "pieces");
     await page.click('#puzzles [data-piece="O"]');
     await page.click('#puzzles [data-piece="O"]');
+    await editorTab(page, "board");
     const compare = page.locator("#puzzle-compare");
     await compare.click();
     const dialog = page.locator("#puzzle-comparison");

@@ -1,0 +1,54 @@
+/* ---- 좁은 화면에서 전체를 쓰는 대화상자(docs/REDESIGN_BLUEPRINT.md §3.5) ----
+   <dialog> 그대로라 포커스·Esc·뒤로가기 계약은 같다. 제목·닫기와 발은 스크롤 밖이라 늘 보인다.
+   .dialog-screen(퍼즐 목록·업적·기록·설정): 폭 680px 이하나 낮은 가로에서만 전체 화면, 그보다 넓으면 창.
+   퍼즐 편집기(.dialog-screen-editor)는 자기 탭 배치의 폭 조건을 따라 css/puzzle-editor.css에서 정한다.
+   내용은 --screen-w까지만 넓어지고 가운데 둔다. 여백은 틀(머리·탭·몸통·발)에만 —
+   대화상자에 붙는 드롭다운 목록 등은 건드리지 않는다. */
+@media (max-width: 680px), (orientation: landscape) and (max-height: 520px) {
+  .dialog.dialog-screen[open] {
+    --screen-w: 720px;
+    --screen-px: var(--space-5);
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-width: 4px 0 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .dialog.dialog-screen[open] > :is(.dialog-head, .dialog-tabs, .dialog-body, .dialog-foot) {
+    padding-inline: max(var(--screen-px), env(safe-area-inset-left, 0px), calc((100% - var(--screen-w)) / 2));
+  }
+
+  /* 비워 둔 스크롤바 자리(base.css)도 같은 면색 → 전체 화면 오른쪽에 어두운 띠가 남지 않게 */
+  html:has(.dialog-screen:modal) {
+    background: var(--surface);
+  }
+
+  /* 창일 때의 높이(dialog-compact.css)를 이긴다 */
+  #records.dialog-screen[open] {
+    --screen-w: 800px;
+    height: 100dvh;
+  }
+
+  /* 설정의 넓은 배치는 그대로, 여백은 한 단계 좁게 */
+  #settings.dialog-screen[open] {
+    --screen-w: 100%;
+    --screen-px: var(--space-4);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 탭을 옆에 두는 배치(dialog-landscape.css)도 화면 전체를 쓴다. 탭 칸의 여백은 그대로 */
+  .dialog.dialog-screen.dialog-tabbed[open]:has(> .dialog-tabs > .segmented:only-child) {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .dialog.dialog-screen.dialog-tabbed[open] > .dialog-tabs {
+    padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) var(--space-3);
+  }
+}

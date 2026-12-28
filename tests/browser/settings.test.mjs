@@ -492,11 +492,14 @@ test("모바일 슬라이더: 세로 스와이프는 설정을 스크롤하고 �
     await slider.scrollIntoViewIfNeeded();
     const beforeScroll = await body.evaluate(el => el.scrollTop);
     const beforeValue = await slider.inputValue();
+    // 관성 스크롤 중에 시작한 터치는 스크롤을 멈추는 데 쓰여 드래그가 되지 않는다. 이 스와이프의 scrollend까지 기다린다.
+    await body.evaluate(el => {
+      const ended = () => (el.dataset.swipeEnded = "true");
+      el.addEventListener("touchstart", () => el.addEventListener("scrollend", ended, { once: true }), { once: true });
+    });
     await swipe(4, -140, 0.8);
-    await page.waitForFunction(
-      before => document.querySelector("#settings .dialog-body").scrollTop > before,
-      beforeScroll
-    );
+    await page.locator("#settings .dialog-body[data-swipe-ended]").waitFor();
+    assert.ok((await body.evaluate(el => el.scrollTop)) > beforeScroll);
     assert.equal(await slider.inputValue(), beforeValue);
     await swipe(85, 3, 0.2);
     assert.notEqual(await slider.inputValue(), beforeValue);

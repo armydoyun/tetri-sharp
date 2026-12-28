@@ -342,8 +342,9 @@ test("오늘의 도전: 날마다 바뀌는 모드가 첫 화면·대화상자·
   page.on("pageerror", e => errors.push(e.message));
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
   await page.goto(url);
-  assert.match(await page.locator('[data-mode="daily"]').textContent(), /2026-12-02 · 울트라/);
+  assert.equal(await page.locator('[data-mode="daily"] .menu-text small').textContent(), "울트라");
   await clickHomeMode(page, "daily");
+  assert.equal(await page.locator("#daily-date").getAttribute("data-value"), "2026-12-02", "대화상자의 날짜");
   assert.equal(await text(page, "daily-mode"), "울트라 · 모던 · 모두 같은 블록 순서");
   await choose(page, "daily-date", "2026-11-30");
   assert.equal(await text(page, "daily-mode"), "40줄 스프린트 · 모던 · 모두 같은 블록 순서", "시작일 전은 Sprint");

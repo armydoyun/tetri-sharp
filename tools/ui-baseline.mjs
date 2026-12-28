@@ -32,6 +32,15 @@ const measureHome = () => {
   return { height: document.documentElement.scrollHeight, inView: inView.length, total: controls.length };
 };
 
+/** 편집기를 열자마자 판에서 실제로 보이는 높이 / 판 높이. 브라우저 안에서 실행된다. */
+const measureEditorBoard = () => {
+  const board = document.querySelector(".puzzle-editor-board").getBoundingClientRect();
+  const body = document.querySelector("dialog[open] .dialog-body").getBoundingClientRect();
+  const top = Math.max(board.top, body.top, 0);
+  const bottom = Math.min(board.bottom, body.bottom, window.innerHeight);
+  return { visible: Math.max(0, bottom - top), height: board.height };
+};
+
 /** 열린 대화상자 본문이 안에서 스크롤해야 하는 길이 */
 const dialogScroll = async page => {
   const body = page.locator("dialog[open] .dialog-body");
@@ -73,17 +82,25 @@ const measure = async (browser, { width, height, touch }) => {
   for (const [key, opener] of [
     ["puzzles", "#open-puzzles"],
     ["achievements", "#open-achievements"],
+    ["records", "#open-records"],
     ["settings", "#open-settings"],
   ]) {
     if (opener !== "#open-settings") await openHomeTab(page, opener);
     await page.click(opener);
     scroll[key] = await dialogScroll(page);
+    // 업적은 묶음 탭마다 길이가 다르다 → 가장 긴 탭
+    if (key === "achievements")
+      for (const tab of await page.locator("#achievements .dialog-tabs [data-value]").all()) {
+        await tab.click();
+        scroll[key] = Math.max(scroll[key], await dialogScroll(page));
+      }
     await closeDialog(page);
   }
   await clickHome(page, "#open-puzzles");
   await page.click("#puzzle-create");
-  await page.locator("#puzzle-template").waitFor();
+  await page.locator(".puzzle-editor-board").waitFor();
   scroll.editor = await dialogScroll(page);
+  const editorBoard = await page.evaluate(measureEditorBoard);
   await closeDialog(page);
 
   await clickHome(page, '[data-mode="sprint40"]');
@@ -93,7 +110,7 @@ const measure = async (browser, { width, height, touch }) => {
 
   if (errors.length) throw new Error(`${width}×${height} 페이지 오류: ${errors.join(" / ")}`);
   await context.close();
-  return { home, tabs, scroll, board };
+  return { home, tabs, scroll, board, editorBoard };
 };
 
 if (!fs.existsSync(PAGE)) throw new Error("deploy/index.html이 없습니다. 먼저 npm run build를 실행하세요.");
@@ -120,7 +137,12 @@ console.log(
     row("게임 보드(px)", r => `${Math.round(r.board.width)}×${Math.round(r.board.height)}`),
     row("퍼즐 목록 안쪽 스크롤(px)", r => number(r.scroll.puzzles)),
     row("업적 안쪽 스크롤(px)", r => number(r.scroll.achievements)),
+    row("기록 안쪽 스크롤(px)", r => number(r.scroll.records)),
     row("설정(조작 탭) 안쪽 스크롤(px)", r => number(r.scroll.settings)),
     row("퍼즐 편집기 안쪽 스크롤(px)", r => number(r.scroll.editor)),
+    row(
+      "편집기를 열 때 보이는 판(px) / 판 높이",
+      r => `${number(r.editorBoard.visible)} / ${number(r.editorBoard.height)}`
+    ),
   ].join("\n")
 );

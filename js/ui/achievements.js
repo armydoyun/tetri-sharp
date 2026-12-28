@@ -1,5 +1,6 @@
-// 업적 대화상자: 묶음(플레이 · 모드 · CPU 대전 · 퍼즐)마다 이룬 것은 날짜와 체크, 아직은 흐리게.
+// 업적 대화상자: 묶음(플레이 · 모드 · CPU 대전 · 퍼즐 · 누적)을 탭으로 나누고, 이룬 것은 날짜와 체크, 아직은 흐리게.
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS } from "../storage/achievements.js";
+import { setSegmented, tabBar } from "./components.js";
 import { el } from "./dom.js";
 import { fillDialog } from "./dialog-frame.js";
 import { icon } from "./icons.js";
@@ -12,6 +13,8 @@ const formatDate = iso => iso.slice(0, 10).replace(/-/g, ".");
  */
 export const createAchievementsUI = ({ dialog, achievements }) => {
   const notice = el("p", { class: "notice-slot", role: "status" });
+  /** 고른 묶음(이 실행 동안만 기억) */
+  let tab = ACHIEVEMENT_GROUPS[0][0];
   return {
     open() {
       const done = achievements.unlocked();
@@ -25,7 +28,7 @@ export const createAchievementsUI = ({ dialog, achievements }) => {
           const items = ACHIEVEMENTS.filter(a => a.group === group);
           return el(
             "section",
-            { class: "achievement-group" },
+            { class: `achievement-group${group === tab ? " is-active" : ""}`, "data-group": group },
             el(
               "h3",
               { class: "achievement-group-title" },
@@ -71,7 +74,19 @@ export const createAchievementsUI = ({ dialog, achievements }) => {
         done: count,
         total: ACHIEVEMENTS.length,
       });
-      fillDialog(dialog, { title: t("업적"), body, notice, actions: [], closeId: "achievements-close" });
+      // 안 고른 묶음은 지우지 않고 CSS(.is-active)로만 감춘다
+      const tabs = tabBar({
+        tabs: ACHIEVEMENT_GROUPS,
+        active: tab,
+        onSelect: next => {
+          tab = next;
+          setSegmented(tabs, tab);
+          for (const section of body.querySelectorAll(".achievement-group"))
+            section.classList.toggle("is-active", section.getAttribute("data-group") === tab);
+          body.scrollTop = 0;
+        },
+      });
+      fillDialog(dialog, { title: t("업적"), body, notice, actions: [], closeId: "achievements-close", tabs });
       dialog.showModal();
       /** @type {HTMLElement | null} */ (dialog.querySelector("#achievements-close"))?.focus();
     },

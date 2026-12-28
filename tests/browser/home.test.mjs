@@ -248,10 +248,11 @@ test("휴대폰(390×844): 처음 안내를 닫으면 세 탭 모두 세로 스�
 });
 
 /** 최고 기록·전적이 있고 40줄 스프린트를 이어 할 수 있는 첫 화면 */
-const openFilled = async (locale, viewport) => {
+const openFilled = async (locale, viewport, date) => {
   // 휴대폰처럼: 스크롤 막대가 폭을 차지하지 않는다
   const opened = await openPage(null, undefined, { viewport, hasTouch: true, isMobile: true, locale });
   const { page } = opened;
+  if (date) await page.clock.setFixedTime(date);
   await page.evaluate(() => {
     const d = new Date();
     const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("");
@@ -299,6 +300,37 @@ test("첫 화면: 기록·이어 할 판이 있어도 390×844 플레이 탭은 
       }
       assert.deepEqual(errors, []);
       await context.close();
+    }
+});
+
+test("첫 화면(360×640): 오늘의 모드와 글꼴이 달라도 첫 모드 줄이 보이고 오늘 카드 설명 높이는 날짜와 무관하다", async () => {
+  const viewport = { width: 360, height: 640 };
+  // 순환 모드 셋: Dig · Sprint 40L · Ultra
+  const days = [27, 28, 29].map(day => new Date(2026, 11, day, 12));
+  // CI(리눅스)의 기본 글꼴인 DejaVu Sans는 폭이 넓다
+  for (const locale of ["ko-KR", "en-US"])
+    for (const font of [null, "DejaVu Sans"]) {
+      const heights = {};
+      for (const date of days) {
+        const { context, page, errors } = await openFilled(locale, viewport, date);
+        if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+        for (const rules of ["modern", "custom"]) {
+          await page.click(`[data-rules="${rules}"]`);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const at = `${locale} ${font ?? "기본 글꼴"} ${date.getDate()}일 ${rules}`;
+          const state = await page.evaluate(() => ({
+            rowBottom: document.querySelector("#mode-list .menu-row").getBoundingClientRect().bottom,
+            descs: [...document.querySelectorAll("#today-list .menu-text small")].map(
+              e => e.getBoundingClientRect().height
+            ),
+          }));
+          assert.ok(state.rowBottom <= viewport.height, `${at}: 첫 모드 줄 아래 ${state.rowBottom}px`);
+          // 카드 전체 높이는 재지 않는다: 최고 기록 줄은 점수 기록(Ultra, ko)이면 두 줄이 된다
+          assert.deepEqual(state.descs, (heights[rules] ??= state.descs), `${at}: 오늘 카드 설명 높이`);
+        }
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
     }
 });
 
@@ -351,11 +383,19 @@ test("터치: 첫 화면에서 세로로 밀면 스크롤만 되고 모드·규�
       const box = await page.locator(selector).boundingBox();
       const x = box.x + box.width / 2;
       const y = Math.min(box.y + box.height / 2, 630);
+      // 관성 스크롤이 남으면 다음 스와이프의 터치가 그것을 멈추는 데만 쓰인다. 이 스와이프의 scrollend까지 기다린다.
+      await page.evaluate(() => {
+        delete document.body.dataset.swipeEnded;
+        const ended = () => (document.body.dataset.swipeEnded = "true");
+        document.addEventListener("touchstart", () => document.addEventListener("scrollend", ended, { once: true }), {
+          once: true,
+        });
+      });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
       for (let i = 1; i <= 8; i++)
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 12 }] });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 3000 });
+      await page.waitForFunction(() => document.body.dataset.swipeEnded && window.scrollY > 0, null, { timeout: 3000 });
       assert.deepEqual(await state(), before, selector);
     }
   } finally {

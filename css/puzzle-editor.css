@@ -367,6 +367,163 @@
   color: var(--text-dim);
 }
 
+/* ---- 좁은 화면: 판 | 피스 | 정보 탭(js/ui/puzzle-editor/layout.js의 조건과 같다) ---- */
+.puzzle-editor-tabs {
+  display: none;
+}
+
+.puzzle-editor-board[data-rows="8"] {
+  --rows: 8;
+}
+
+.puzzle-editor-board[data-rows="12"] {
+  --rows: 12;
+}
+
+.puzzle-editor-board[data-rows="20"] {
+  --rows: 20;
+}
+
+@media (max-width: 699px), (orientation: landscape) and (max-height: 520px) {
+  /* 편집기는 화면 전체를 쓴다(dialog-screen.css의 전체 화면과 같은 틀) */
+  .dialog.dialog-screen-editor[open] {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-width: 4px 0 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .dialog.dialog-screen-editor[open] > :is(.dialog-head, .dialog-tabs, .dialog-body, .dialog-foot) {
+    padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px));
+  }
+
+  .puzzle-editor-tabs {
+    display: block;
+    padding-bottom: var(--space-2);
+  }
+
+  .puzzle-editor-tabs > .puzzle-editor-status {
+    margin-top: var(--space-1);
+  }
+
+  /* 판 칸 크기를 남는 높이에 맞춘다 */
+  .puzzle-editor {
+    container-type: size;
+    align-content: start;
+    /* 탭 줄 아래 구분선에 첫 줄이 붙지 않게 */
+    padding-top: var(--space-2);
+  }
+
+  .puzzle-editor[data-tab="board"] [data-pane]:not([data-pane="board"]),
+  .puzzle-editor[data-tab="pieces"] [data-pane]:not([data-pane="pieces"]),
+  .puzzle-editor[data-tab="info"] [data-pane]:not([data-pane="info"]) {
+    display: none;
+  }
+
+  /* 판 탭이 아니면 판·피스를 담은 칸 전체가 빈 자리를 남기지 않게 */
+  .puzzle-editor[data-tab="info"] .puzzle-editor-work {
+    display: none;
+  }
+
+  .puzzle-editor-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 칠하기 이름은 세그먼트의 aria-label로 충분하다 → 판이 그만큼 올라온다 */
+  .puzzle-editor-paint {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .puzzle-editor-paint > .puzzle-editor-label {
+    display: none;
+  }
+
+  .puzzle-editor-board:not(.is-viewing) {
+    width: min(100%, var(--editor-width), max(200px, (100cqh - 112px) * 10 / var(--rows, 8)));
+  }
+
+  .puzzle-editor-preview {
+    min-width: 0;
+  }
+
+  #puzzles.dialog-screen-editor[open] > :is(.dialog-head, .dialog-foot) {
+    padding-block: var(--space-2);
+  }
+}
+
+/* 낮은 가로 화면: [탭·확인 상태 | 머리·몸통·발], 판 탭은 [판 | 조작] 두 칸 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #puzzles.dialog-screen-editor[open]:has(> .puzzle-editor) {
+    display: grid;
+    grid-template-columns: minmax(132px, 22%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tabs head"
+      "tabs body"
+      "tabs foot";
+  }
+
+  #puzzles > .puzzle-editor-tabs {
+    grid-area: tabs;
+    overflow-y: auto;
+    border-bottom: 0;
+    padding-block: var(--space-3);
+  }
+
+  #puzzles > .puzzle-editor-tabs .segmented {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  #puzzles > .puzzle-editor-tabs .segmented > button {
+    flex: none;
+  }
+
+  #puzzles.dialog-screen-editor:has(> .puzzle-editor) > :is(.dialog-head, .puzzle-editor, .dialog-foot) {
+    border-left: var(--border-w) solid var(--border);
+  }
+
+  #puzzles.dialog-screen-editor:has(> .puzzle-editor) > .dialog-head {
+    grid-area: head;
+  }
+
+  #puzzles.dialog-screen-editor > .puzzle-editor {
+    grid-area: body;
+  }
+
+  #puzzles.dialog-screen-editor:has(> .puzzle-editor) > .dialog-foot {
+    grid-area: foot;
+  }
+
+  .puzzle-editor-canvas {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(8, max-content) 1fr;
+    column-gap: var(--space-4);
+  }
+
+  .puzzle-editor-canvas > * {
+    grid-column: 2;
+  }
+
+  .puzzle-editor-canvas > .puzzle-editor-preview {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  .puzzle-editor-canvas > .puzzle-editor-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .puzzle-editor-board:not(.is-viewing) {
+    width: min(var(--editor-width), max(180px, (100cqh - 4px) * 10 / var(--rows, 8)));
+  }
+}
+
 .sprint-history summary {
   cursor: pointer;
   font-weight: 700;
