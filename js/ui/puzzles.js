@@ -344,7 +344,7 @@ export const createPuzzleUI = ({
           }
         );
       };
-      // 편집기와 같은 대화상자를 쓴다: 목록은 늘 전체 화면, 편집기는 좁은 화면에서만
+      // 편집기와 같은 대화상자를 쓴다: 목록도 편집기도 좁은 화면에서만 전체 화면(폭 조건은 서로 다르다)
       dialog.classList.add("dialog-screen");
       dialog.classList.remove("dialog-screen-editor");
       render();

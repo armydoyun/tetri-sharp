@@ -14,6 +14,7 @@
 
 .key-head { color: var(--text-dim); font-size: var(--text-s); }
 .key-head > :not(:first-child) { text-align: center; }
+#records[open] { height: min(810px, calc(100dvh - 16px)); }
 .puzzle-tile small { text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
 
 @media (max-width: 560px) {

@@ -317,7 +317,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
       );
       for (const node of [info.titleRow, info.descRow, info.saved, info.goalRow, info.advanced])
         node.dataset.pane = "info";
-      // 목록과 같은 대화상자: 편집기는 좁은 화면에서만 전체 화면
+      // 목록과 같은 대화상자: 편집기는 자기 폭 조건(699px)으로 전체 화면
       dialog.classList.remove("dialog-screen");
       dialog.classList.add("dialog-screen-editor");
       fillDialog(dialog, {

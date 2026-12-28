@@ -1,4 +1,4 @@
-// 긴 화면과 편집기(docs/REDESIGN_BLUEPRINT.md §3.5): 전체 화면 대화상자, 업적 묶음 탭, 좁은 화면의 편집기 탭.
+// 긴 화면과 편집기(docs/REDESIGN_BLUEPRINT.md §3.5): 좁은 화면의 전체 화면 대화상자, 업적 묶음 탭, 좁은 화면의 편집기 탭.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openPage, clickHome, pickTemplate } from "../helpers/app-harness.mjs";
@@ -130,24 +130,32 @@ const fillsScreen = async (page, id) => {
   return r.left === 0 && r.top === 0 && r.width >= width - 16 && r.height === height;
 };
 
-test("전체 화면 대화상자: 제목·닫기는 스크롤해도 보이고, Esc·뒤로가기로 닫으면 연 조작으로 돌아온다", async () => {
-  for (const [viewport, options] of [[{ width: 1440, height: 900 }], touch(844, 390)]) {
+const DIALOGS = [
+  ["puzzles", "#open-puzzles"],
+  ["achievements", "#open-achievements"],
+  ["records", "#open-records"],
+];
+
+test("긴 대화상자: 좁으면 전체 화면, 넓으면 창이고, 제목·닫기는 스크롤해도 보이며 Esc·뒤로가기로 닫으면 연 조작으로 돌아온다", async () => {
+  for (const [[viewport, options], full] of [
+    [[{ width: 1440, height: 900 }], false],
+    [[{ width: 681, height: 900 }], false],
+    [touch(390, 844), true],
+    [touch(844, 390), true],
+  ]) {
     const { context, page, errors } = await open(viewport, options);
-    for (const [id, opener] of [
-      ["puzzles", "#open-puzzles"],
-      ["achievements", "#open-achievements"],
-      ["records", "#open-records"],
-    ]) {
+    for (const [id, opener] of DIALOGS) {
+      const at = `${id} ${viewport.width}×${viewport.height}`;
       await clickHome(page, opener);
-      assert.equal(await fillsScreen(page, id), true, `${id} 전체 화면`);
+      assert.equal(await fillsScreen(page, id), full, `${at} 전체 화면`);
       // 내용은 늘어지지 않는다
       const widths = await page
         .locator(`#${id} > .dialog-body > *`)
         .evaluateAll(children => children.map(child => child.getBoundingClientRect().width));
-      assert.ok(Math.max(...widths) <= 800, `${id} 내용 폭 ${widths}`);
+      assert.ok(Math.max(...widths) <= 800, `${at} 내용 폭 ${widths}`);
       await page.locator(`#${id} > .dialog-body`).evaluate(el => (el.scrollTop = el.scrollHeight));
       const close = await rect(page, `#${id} .dialog-head .btn`);
-      assert.ok(close.top >= 0 && close.bottom <= viewport.height, `${id} 닫기가 보인다`);
+      assert.ok(close.top >= 0 && close.bottom <= viewport.height, `${at} 닫기가 보인다`);
 
       await page.keyboard.press("Escape");
       await page.waitForFunction(sel => document.activeElement?.matches(sel), opener);
@@ -161,10 +169,35 @@ test("전체 화면 대화상자: 제목·닫기는 스크롤해도 보이고, E
   }
 });
 
-test("설정은 좁은 화면에서만 전체 화면이다", async () => {
+test("업적 창: 묶음 탭을 바꿔도 창의 크기와 닫기·탭 위치가 그대로다", async () => {
+  for (const viewport of [
+    { width: 681, height: 900 },
+    { width: 1440, height: 900 },
+  ]) {
+    const { context, page, errors } = await open(viewport);
+    await clickHome(page, "#open-achievements");
+    const layout = () =>
+      Promise.all(
+        ["", " .dialog-head .btn", " .dialog-tabs", " .dialog-tabs [data-value=play]"].map(part =>
+          rect(page, `#achievements${part}`)
+        )
+      );
+    const first = await layout();
+    for (const name of ["modes", "cpu", "puzzle", "total", "play"]) {
+      await page.click(`#achievements [data-value="${name}"]`);
+      assert.deepEqual(await layout(), first, `${viewport.width} ${name}`);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("설정도 좁은 화면에서만 전체 화면이다", async () => {
   for (const [size, full] of [
     [[{ width: 1280, height: 900 }], false],
     [[{ width: 768, height: 1024 }], false],
+    [[{ width: 681, height: 900 }], false],
+    [[{ width: 680, height: 900 }], true],
     [touch(390, 844), true],
     [touch(844, 390), true],
   ]) {
