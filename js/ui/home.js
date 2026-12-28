@@ -244,18 +244,17 @@ export const createHome = ({
     return menuRow({
       "data-mode": "daily",
       title: t("오늘의 도전"),
-      desc: `${key} · ${m.baseName}`,
+      desc: m.baseName,
       meta: best ? t("최고 기록 {record}", { record: m.formatRecord(best) }) : "",
       onClick: () => onDaily(),
     });
   };
 
-  /** 첫 화면 "오늘": 오늘의 도전 줄(최고 기록)과 오늘의 퍼즐 줄의 날짜 */
+  /** 첫 화면 "오늘": 오늘의 도전 줄(최고 기록). 두 카드 설명에는 날짜를 넣지 않는다(좁은 화면에서 두 줄로 꺾인다) */
   const renderToday = () => {
     const list = $("today-list");
     list.querySelector('[data-mode="daily"]')?.remove();
     list.prepend(dailyRow());
-    $("daily-puzzle-info").textContent = t("{date} · 새 퍼즐", { date: dateKey() });
   };
 
   const render = () => {

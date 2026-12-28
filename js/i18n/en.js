@@ -720,7 +720,7 @@ export const EN = {
   배우기: "Learn",
   "퍼즐·연습": "Practice",
   "첫 화면 구역": "Home sections",
-  "{date} · 새 퍼즐": "{date} · New puzzle",
+  "새 퍼즐": "New puzzle",
   연습: "Practice",
   기록: "Records",
   리플레이: "Replays",
