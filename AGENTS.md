@@ -3,6 +3,10 @@
 브라우저에서 바로 도는 낙하 블록 퍼즐. 런타임 의존성 없는 바닐라 HTML/CSS/JS(ES 모듈)이고, `npm run build`가 파일 하나(`deploy/index.html`)로 묶는다.
 오프라인이 원칙이다: 서버·계정·외부 요청을 더하지 않는다.
 
+고칠 곳은 [`docs/architecture/FEATURE_MAP.md`](docs/architecture/FEATURE_MAP.md)(기능 → 시작 파일 → 시험)에서 찾는다.
+`js/main.js`는 조립, 판 흐름은 `js/app/`, 화면은 `js/ui/`, 모드·규칙·엔진은 `js/modes/` `js/rules/` `js/core/`다.
+층은 `core ← rules ← modes ← storage/replay ← app/ui ← main`: 거스르는 import와 순환은 `tests/unit/module-contracts.test.mjs`가 막는다.
+
 ## UI를 만들거나 고칠 때 — 먼저 `docs/DESIGN_SYSTEM.md` "컴포넌트"를 읽는다
 
 - 버튼·세그먼트·스위치·슬라이더·글자 입력·드롭다운·목록 줄은 **`js/ui/components.js`로만 만든다.** 크기·여백·정렬은 **`css/controls.css`에서만** 정한다.
