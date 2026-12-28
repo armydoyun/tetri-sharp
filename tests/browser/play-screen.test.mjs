@@ -53,6 +53,29 @@ test("좁은 세로 터치 버튼: 보드 360px 이상, 판과 일시정지에�
   await context.close();
 });
 
+// close 이벤트는 다음 프레임에 온다: 도움말에서 설정으로 넘어가자마자 닫으면 도움말의 close가 설정이 닫힌 뒤에 도착한다
+test("일시정지 카드: 도움말에서 설정으로 넘어가자마자 닫아도 도움말 버튼으로 돌아간다", async () => {
+  const { context, page, errors } = await open("buttons");
+  await clickHome(page, '[data-mode="sprint40"]');
+  await screenIs(page, "play");
+  await page.locator('[data-touch="PAUSE"]').tap();
+  await page.locator("#pause-help").tap();
+  await page.locator("#help[open]").waitFor();
+  // 한 작업 안에서 넘어가고 닫아, 두 close가 모두 밀린 순서를 만든다
+  const focused = await page.evaluate(
+    () =>
+      new Promise(resolve => {
+        const settings = /** @type {HTMLDialogElement} */ (document.querySelector("#settings"));
+        settings.addEventListener("close", () => resolve(document.activeElement?.id), { once: true });
+        /** @type {HTMLElement} */ (document.querySelector("#help-to-control")).click();
+        settings.close();
+      })
+  );
+  assert.equal(focused, "pause-help");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("좁은 세로 제스처: 머리글 일시정지가 남고, 일시정지 중 조작 방식을 바꾸면 머리글·카드가 따라간다", async () => {
   const { context, page, errors } = await open("gestures");
   await clickHome(page, '[data-mode="sprint40"]');

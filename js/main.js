@@ -426,10 +426,11 @@ let toolOpener = "";
  */
 const showPauseAgain = () => {
   showPanel("pause");
-  // 도움말에서 설정으로 넘어간 사이의 close: 마지막 대화상자를 닫을 때 돌려준다
+  // 도움말에서 설정으로 넘어간 사이의 close: 마지막 대화상자를 닫을 때 돌려준다.
+  // close는 다음 프레임에 오므로 그 전에 설정까지 닫으면 두 번 다 "모두 닫힘"으로 불린다. 그래서 toolOpener는
+  // 여기서 지우지 않고(대화상자를 열 때마다 새로 정한다) 두 번째에도 같은 버튼으로 돌려준다.
   if (!toolOpener || anyDialogOpen()) return;
   if ($(toolOpener).getClientRects().length) $(toolOpener).focus();
-  toolOpener = "";
 };
 
 $("daily").addEventListener("close", () => {
