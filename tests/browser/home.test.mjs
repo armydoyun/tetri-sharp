@@ -383,11 +383,19 @@ test("터치: 첫 화면에서 세로로 밀면 스크롤만 되고 모드·규�
       const box = await page.locator(selector).boundingBox();
       const x = box.x + box.width / 2;
       const y = Math.min(box.y + box.height / 2, 630);
+      // 관성 스크롤이 남으면 다음 스와이프의 터치가 그것을 멈추는 데만 쓰인다. 이 스와이프의 scrollend까지 기다린다.
+      await page.evaluate(() => {
+        delete document.body.dataset.swipeEnded;
+        const ended = () => (document.body.dataset.swipeEnded = "true");
+        document.addEventListener("touchstart", () => document.addEventListener("scrollend", ended, { once: true }), {
+          once: true,
+        });
+      });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
       for (let i = 1; i <= 8; i++)
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 12 }] });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 3000 });
+      await page.waitForFunction(() => document.body.dataset.swipeEnded && window.scrollY > 0, null, { timeout: 3000 });
       assert.deepEqual(await state(), before, selector);
     }
   } finally {
