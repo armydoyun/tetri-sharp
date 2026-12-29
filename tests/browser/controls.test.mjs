@@ -118,7 +118,7 @@ test("막히면 결과 화면이 뜨고, Space 연타로 건너뛰지 않으며,
 test("Ultra: 남은 시간이 줄어들고 하드 드롭으로 점수가 오른다, 다른 모드에서 시작할 수 있다", async () => {
   const { context, page, errors } = await openPage();
   // 규칙 원정은 퍼즐·연습 탭, 오늘의 도전은 플레이 탭의 "오늘"로 옮겼다
-  assert.equal(await page.locator("#more-mode-list .menu-row").count(), 7);
+  assert.equal(await page.locator("#more-mode-list .menu-row").count(), 9);
   await startMode(page, "ultra");
   assert.equal(await text(page, "hud-time-label"), "남은 시간");
   await page.waitForTimeout(300);

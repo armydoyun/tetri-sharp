@@ -188,7 +188,7 @@ export const createRun = ({
   ) => {
     if (runs.restoring) {
       if (!restored) return;
-    } else if (m !== rulesTrial && !confirmed && runs.replacesSaved()) {
+    } else if (m !== rulesTrial && !m.persistentBoard && !confirmed && runs.replacesSaved()) {
       runs.confirmReplace(() => start(m, selectedRules, target, retrySeed, restored, true));
       return;
     }
@@ -207,13 +207,15 @@ export const createRun = ({
     session.reviewPractice = false;
     if (!runs.restoring && !m.practice && !m.timeShift && m.expedition == null && m.id !== "custom-puzzle")
       store.set("lastMode", m.id);
-    session.rules = m.rulesFor?.(selectedRules) ?? selectedRules;
+    // 끝이 없는 판: 저장해 둔 판이 있으면 그 판의 규칙·생성기 그대로 이어 간다
+    const board = m.persistentBoard ? runs.savedBoard() : null;
+    session.rules = board?.rules ?? m.rulesFor?.(selectedRules) ?? selectedRules;
     // 결과·메뉴에서 이 판을 연 패드 버튼(A 등)이 아직 눌려 있으면 새 판의 조작으로 새지 않게 뗄 때까지 무시한다
     session.padIgnored = padHeld();
     session.recordCheckJob?.cancel();
     session.recordCheckJob = null;
     session.runPlayerName = restored?.name ?? records.playerName;
-    const seed = target?.replay.seed ?? retrySeed ?? m.fixedSeed ?? (Math.random() * 2 ** 32) >>> 0;
+    const seed = board?.seed ?? target?.replay.seed ?? retrySeed ?? m.fixedSeed ?? (Math.random() * 2 ** 32) >>> 0;
     $("race-label").textContent = target?.friend ? t("{name}의 기록", { name: target.friend }) : t("내 최고 기록");
     session.race = target ? { target, player: createPlayer(target.replay, findMode) } : null;
     racePanel.hidden = !session.race;
@@ -223,6 +225,7 @@ export const createRun = ({
       seed,
       mode: m,
     });
+    if (board) session.game.restore(board.snapshot);
     hudView.updateRaceProgress();
     // 대전: CPU도 같은 시드(같은 블록 순서)로 시작한다. 상대와 함께라야 재현되므로 리플레이는 남기지 않는다.
     if (m.versus) {
@@ -389,6 +392,14 @@ export const createRun = ({
 
   const askConfirm = kind => {
     if (!inProgress() || session.confirming) return;
+    // 판이 저장되는 모드는 나가도 잃는 것이 없다 → 묻지 않고 저장하고 나간다
+    if (kind === "menu" && session.mode.persistentBoard) {
+      pause();
+      runs.save();
+      runs.clear();
+      leaveToMenu();
+      return;
+    }
     session.confirmWasPaused = session.screen === "paused";
     pause();
     session.confirming = kind;
@@ -404,13 +415,15 @@ export const createRun = ({
     const back = backList();
     $("confirm-title").textContent = record
       ? t("첫 번째 플레이부터 다시 기록할까요?")
-      : restart
-        ? session.mode.timeShift && session.mode.past
-          ? t("두 번째 플레이를 다시 할까요?")
-          : t("다시 시작할까요?")
-        : back
-          ? t("{list}으로 갈까요?", { list: back.label })
-          : t("첫 화면으로 갈까요?");
+      : restart && session.mode.persistentBoard
+        ? t("판을 지우고 새로 시작할까요?")
+        : restart
+          ? session.mode.timeShift && session.mode.past
+            ? t("두 번째 플레이를 다시 할까요?")
+            : t("다시 시작할까요?")
+          : back
+            ? t("{list}으로 갈까요?", { list: back.label })
+            : t("첫 화면으로 갈까요?");
     const ok = /** @type {HTMLElement} */ (panels.confirm.querySelector('[data-confirm="ok"]'));
     /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-icon")).replaceChildren(
       icon(restart ? "restart" : "menu")
@@ -422,6 +435,10 @@ export const createRun = ({
         : back
           ? t("{list}으로", { list: back.label })
           : t("첫 화면으로");
+    $("confirm-desc").textContent =
+      restart && session.mode.persistentBoard
+        ? t("저장해 둔 판과 줄 수가 지워져요.")
+        : t("진행 중인 판은 저장되지 않고 사라져요.");
     const first = keysOf("RESTART")[0];
     /** @type {HTMLElement} */ (ok.querySelector(".confirm-ok-key")).replaceChildren(
       ...(kind === "restart" && first ? [keycap(first)] : [])
@@ -439,6 +456,7 @@ export const createRun = ({
   /** 업적을 셀 수 있는 판: 메뉴의 실제 모드·오늘의 도전·CPU 대전(연습·퍼즐·장면 연습 제외) */
   const playCounts = () =>
     !sceneView().current &&
+    !session.mode.persistentBoard &&
     (MODES.includes(session.mode) || Boolean(session.mode.daily) || Boolean(session.mode.versus));
 
   /** 업적 판정에 넘길 이번 판 정보 */
@@ -469,7 +487,11 @@ export const createRun = ({
     if (!kind) return;
     session.confirming = null;
     const kept = keepAbandonedAchievements();
-    if (kind === "restart") start(session.mode, session.rules, session.race?.target);
+    if (kind === "restart" && session.mode.persistentBoard) {
+      runs.discardBoard();
+      // 새 판은 지금 고른 규칙으로
+      start(session.mode);
+    } else if (kind === "restart") start(session.mode, session.rules, session.race?.target);
     else if (kind === "record") startTimeShift(session.mode.timeShift);
     else {
       runs.clear();

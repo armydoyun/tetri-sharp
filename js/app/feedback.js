@@ -65,6 +65,8 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
       if (showName && name) lines.push(name);
       if (e.combo >= 1) lines.push(`${e.combo} COMBO`);
       if (lines.length && e.points) lines.push(`+${formatScore(e.points)}`);
+    } else if (e.type === "boardReset") {
+      lines = [t("판 비움")];
     } else if (e.type === "practice" && !e.reset) {
       lines = [e.success ? t("성공") : t("다시")];
     } else if (e.type === "levelUp") {
@@ -130,7 +132,8 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
           buzz(6);
           if (e.spinPiece) say(clearName(e));
         }
-      } else if (e.type === "levelUp") say(t("레벨 {n}", { n: e.level }));
+      } else if (e.type === "boardReset") say(t("막혀서 판을 비웠어요"));
+      else if (e.type === "levelUp") say(t("레벨 {n}", { n: e.level }));
       else if (e.type === "garbage") buzz(20);
       else if (e.type === "gameOver") buzz([60, 40, 90]);
       else if (e.type === "finish") buzz([30, 30, 30]);

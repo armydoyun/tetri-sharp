@@ -2,6 +2,7 @@
 //  - 기록·저장·지우기, 다른 창에서 저장된 판이 바뀌었는지 확인, 새 판이 저장된 판을 지울 때 묻기
 //  - 첫 화면 "이어서 하기" 단추와 되살리는 절차(되살리는 중 표시 → 기록 다시 돌리기 → 체크포인트 대조 → 실패하면 알림)
 // 판을 시작하고 한 프레임 진행하는 일은 게임 쪽(main.js)이 hooks로 맡는다 — 이 모듈은 게임 규칙을 모른다.
+import { createRelaxedBoards } from "../storage/relaxed-board.js";
 import { createRunJournal, readSuspendedRun, replayRunJournal, SUSPENDED_RUN_KEY } from "../storage/suspended-run.js";
 import { sanitizeSettings } from "../storage/settings.js";
 import { decodePuzzle } from "../modes/custom-puzzle.js";
@@ -54,6 +55,10 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
   let savedRunId = null;
   let lastSavedStep = -1;
   let restoring = false;
+  /** 느긋한 무한의 판(이어서 하기 칸과 따로) */
+  const boards = createRelaxedBoards(store);
+  /** 지금 두는 느긋한 무한 판. stamp: 마지막으로 읽거나 쓴 저장 id(다른 창이 바꿨는지 가린다) */
+  let board = /** @type {null | { seed: number, stamp: string | null, frame: number }} */ (null);
   const button = /** @type {HTMLButtonElement} */ ($("continue-run"));
 
   const savedRun = () => readSuspendedRun(store.get(SUSPENDED_RUN_KEY, null));
@@ -112,6 +117,12 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
   const begin = (seed, target, scene = null) => {
     if (restoring) return;
     practice = false;
+    board = null;
+    if (live.journalInfo().mode.persistentBoard) {
+      journal = null;
+      board = { seed, stamp: boards.load()?.id ?? null, frame: -Infinity };
+      return;
+    }
     savedRunId = savedRun()?.id ?? null;
     lastSavedStep = -1;
     const { mode, rules, handling, name, resultPbSplits, pbSplits } = live.journalInfo();
@@ -141,16 +152,32 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
   };
 
   /** 지금 판을 저장한다. force가 아니면 마지막 저장 뒤 saveInterval 걸음이 지났을 때만 */
+  const status = text => {
+    if (live.paused()) $("resume-save-status").textContent = text;
+  };
+
+  const saveBoard = force => {
+    const game = live.game();
+    if (!game) return;
+    const { frame } = game.state;
+    if (!force && frame - board.frame < saveInterval) return;
+    board.frame = frame;
+    if ((boards.load()?.id ?? null) !== board.stamp) return status(t("다른 창에서 저장된 판이 바뀌었어요."));
+    const id = newId();
+    if (boards.save({ id, seed: board.seed, rules: live.journalInfo().rules, snapshot: game.snapshot() })) {
+      board.stamp = id;
+      status(t("창을 닫아도 이 판은 이 기기에 남아요."));
+    } else status(t("저장 공간을 확인해 주세요. 이번 진행을 저장하지 못했어요."));
+  };
+
   const save = (force = true) => {
+    if (board) return saveBoard(force);
     const game = live.game();
     const rewind = game?.state.over === "rewind" && game.state.timeShift;
     if (practice || restoring || !journal || !game || (game.state.over && !rewind) || live.sceneEnded()) return;
     const entry = journal.entry;
     if (!force && entry.steps - lastSavedStep < saveInterval) return;
     const current = savedRun();
-    const status = text => {
-      if (live.paused()) $("resume-save-status").textContent = text;
-    };
     if ((current?.id ?? null) !== savedRunId) {
       lastSavedStep = entry.steps;
       status(t("다른 창에서 저장된 판이 바뀌었어요."));
@@ -176,6 +203,7 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
 
   /** 이 판의 기록을 버린다(끝났거나 다른 판으로 넘어갔다). 저장된 판이 이 판이면 지운다 */
   const clear = () => {
+    board = null;
     if (!practice && journal && savedRun()?.id === journal.entry.id) store.set(SUSPENDED_RUN_KEY, null);
     journal = null;
   };
@@ -249,8 +277,16 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
       return restoring;
     },
     renderContinue,
+    /** 저장해 둔 느긋한 무한의 판(없으면 null) */
+    savedBoard: boards.load,
+    /** 그 판을 버린다(새 판으로 다시 시작) */
+    discardBoard() {
+      board = null;
+      boards.discard();
+    },
     begin,
     beginPractice(entry) {
+      board = null;
       practice = true;
       journal = createRunJournal(null, entry);
     },

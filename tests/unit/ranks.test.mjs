@@ -18,8 +18,8 @@ test("랭크: 기준을 넘을 때마다 D → C → B → A → S → S+", () =
 });
 
 test("랭크는 메뉴의 모든 기본 모드에 있고, 기준은 갈수록 어렵다", () => {
-  // 파내기 5·18·100줄, 콤보 레이스·TSD 도전은 기준을 정할 근거가 없어 랭크를 두지 않는다
-  const unranked = ["dig5", "dig18", "dig100", "combo", "tsd"];
+  // 파내기 5·18·100줄, 콤보 레이스·TSD 도전·퍼펙트 클리어 연속은 기준을 정할 근거가 없고, 느긋한 무한은 기록이 없어 랭크를 두지 않는다
+  const unranked = ["dig5", "dig18", "dig100", "combo", "tsd", "pcstreak", "relaxed"];
   assert.ok(unranked.every(id => !RANK_STEPS[id]));
   for (const m of MODES.filter(m => !unranked.includes(m.id))) {
     const table = RANK_STEPS[m.id];
