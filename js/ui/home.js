@@ -72,6 +72,7 @@ export const createMenuNotice = () => {
  *   read: () => { ruleSet: any, ruleChoice: string, customBody: any },
  *   findMode: (id: string) => any,
  *   amounts: ReturnType<typeof import("../storage/mode-amounts.js").createModeAmounts>,
+ *   savedBoard: () => ReturnType<typeof import("../storage/relaxed-board.js").sanitizeRelaxedBoard>,
  *   records: ReturnType<typeof import("../storage/records.js").createRecords>,
  *   ruleSlots: ReturnType<typeof import("../storage/rule-slots.js").createRuleSlots>,
  *   versusStats: () => Record<string, any>,
@@ -92,6 +93,7 @@ export const createHome = ({
   read,
   findMode,
   amounts,
+  savedBoard,
   records,
   ruleSlots,
   versusStats,
@@ -272,6 +274,8 @@ export const createHome = ({
     const active = t("규칙 · {name}", { name: ruleLabel(ruleSet.name) });
     $("active-rules").textContent = custom ? `${active} · ${gravitySetting}` : active;
     const modeRow = m => {
+      // 저장되는 판: 있으면 줄 수를 보이고, 그 판의 규칙이 지금 고른 것과 다르면 그렇게 적는다
+      const board = m.persistentBoard ? savedBoard() : null;
       // 고른 규칙으로는 성립하지 않는 모드(T-spin 없는 규칙의 TSD 도전)는 실제로 쓸 규칙의 기록을 보인다
       const rules = m.rulesFor?.(ruleSet) ?? ruleSet;
       const best = records.best(m, rules);
@@ -286,10 +290,17 @@ export const createHome = ({
         "aria-description": appliedGravity,
         titleMeta: true,
         title: m.name,
-        desc: rules === ruleSet ? m.description : t("T-spin이 없는 규칙이라 모던 규칙으로 해요"),
-        meta: best
-          ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
-          : "",
+        desc:
+          board && board.rules.id !== ruleSet.id
+            ? t("저장된 판은 {name} 규칙으로 이어요", { name: ruleLabel(board.rules.name) })
+            : rules === ruleSet
+              ? m.description
+              : t("T-spin이 없는 규칙이라 모던 규칙으로 해요"),
+        meta: board
+          ? t("이어서 · {n}줄", { n: board.snapshot.stats.lines })
+          : best
+            ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
+            : "",
         onClick: () => onStart(m),
       });
       if (appliedGravity) row.title = appliedGravity;

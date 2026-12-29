@@ -8,11 +8,12 @@ import { raiseGarbage, receiveGarbage } from "./garbage.js";
 import { findVersus } from "./versus.js";
 
 export { raiseGarbage, receiveGarbage };
-export { COMBO, TSD };
+export { COMBO, TSD, PC_STREAK, RELAXED };
 import { formatScore, formatTime } from "./format.js";
 import { t } from "../i18n/index.js";
 import { elapsed } from "./mode-common.js";
-import { COMBO, TSD } from "./challenges.js";
+import { COMBO, TSD, PC_STREAK } from "./challenges.js";
+import { RELAXED } from "./relaxed.js";
 
 /**
  * @typedef {Object} Mode
@@ -27,7 +28,7 @@ import { COMBO, TSD } from "./challenges.js";
  * @property {(state: any) => { label: string, value: string }} hudLines
  * @property {(state: any) => { label: string, frames: number }} hudTime   경과 또는 남은 시간
  * @property {(state: any) => { title: string, metric?: string, detail?: string }} summary    결과 상태·핵심 기록·상세 안내
- * @property {{ metric: "frames" | "lines" | "score" | "level" | "combo" | "tsd", order: "asc" | "desc" }} record  순위 기준
+ * @property {{ metric: "frames" | "lines" | "score" | "level" | "combo" | "tsd" | "pc", order: "asc" | "desc" }} record  순위 기준
  * @property {(state: any) => string} [hudLevel]  HUD 레벨 칸 (기본: 레벨 숫자)
  * @property {readonly number[]} [splits]  구간 기록을 남길 줄 수
  * @property {readonly string[]} [hud]  정보 칸에 보일 항목(time·score·level·lines·pieces·pps·split)
@@ -35,6 +36,7 @@ import { COMBO, TSD } from "./challenges.js";
  * @property {(state: any) => Record<string, number>} [entryFields]  기록표 항목에 더 적을 값(순위 기준이 공통 항목에 없을 때)
  * @property {(rules: import("../rules/presets.js").RuleSet) => import("../rules/presets.js").RuleSet} [rulesFor]
  *   모드가 성립하지 않는 규칙이면 대신 쓸 규칙을 돌려준다
+ * @property {boolean} [persistentBoard]  끝이 없는 판: 입력 기록 대신 판 상태를 저장해 이어 간다(기록표·리플레이 없음)
  * @property {boolean} [challenge]  한 번 끊기면 끝나는 도전: 이룬 것이 있으면 짧게 끝나도 기록한다
  * @property {string} [objective]  판 위에 보일 한 줄 설명
  * @property {(state: any) => boolean} isRecordable  이번 판을 기록에 남길지
@@ -427,7 +429,11 @@ export const MODES = Object.freeze([
   ENDLESS,
   COMBO,
   TSD,
+  PC_STREAK,
+  RELAXED,
 ]);
+/** 기록표가 있는 모드(기록 화면의 모드 고르기) */
+export const RECORD_MODES = Object.freeze(MODES.filter(m => !m.persistentBoard));
 /** 분량을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 적은 순서가 선택 목록의 순서다 */
 export const AMOUNT_FAMILIES = Object.freeze({
   sprint: Object.freeze([SPRINT_20, SPRINT_40, SPRINT_100]),

@@ -173,6 +173,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       pending,
       hintCells,
       shown,
+      state?.limitRows,
     ];
     if (!compact) for (const type of queue) view.push(type);
     if (
@@ -299,6 +300,21 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       }
       ctx.translate(0, MARGIN_TOP);
       drawPerfectAccent(ctx, feedback.material, ink, side, side + COLS, VISIBLE_ROWS, feedback.perfectAge, false);
+      ctx.restore();
+    }
+
+    // 퍼펙트 클리어 연속: 이번에 쓸 수 있는 높이를 점선으로
+    if (state?.limitRows) {
+      const y = toY(board.height - state.limitRows);
+      ctx.save();
+      ctx.strokeStyle = theme.board.ink;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = Math.max(1, Math.round(cell / 12));
+      ctx.setLineDash([cell / 2, cell / 3]);
+      ctx.beginPath();
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx + COLS * cell, y);
+      ctx.stroke();
       ctx.restore();
     }
 

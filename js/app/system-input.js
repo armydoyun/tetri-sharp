@@ -61,7 +61,9 @@ export const createSystemInput = ({
     // 진행 중인 판은 묻고, 끝난 판(결과 화면)은 바로 다시 시작.
     // 설정 "다시 시작 키: 한 번에"면 키보드·게임패드의 R은 묻지 않는다(5차 검수 G1) — 터치 버튼은 잘못 누르기 쉬워 늘 묻는다
     if (action === "restart" && inProgress()) {
-      if (getSettings().access.restart !== "instant" || source === "touch") return askConfirm("restart");
+      // 저장되는 판(느긋한 무한)을 지우는 일은 한 번에 하지 않는다
+      if (getSettings().access.restart !== "instant" || source === "touch" || session.mode.persistentBoard)
+        return askConfirm("restart");
       keepAbandonedAchievements();
       return start(session.mode, session.rules, session.race?.target);
     }

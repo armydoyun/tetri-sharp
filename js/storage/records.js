@@ -2,7 +2,7 @@
 // 프리셋은 이름(modern·retro·arcade), Custom은 내용 해시가 id라 조합마다 기록표가 따로 생긴다.
 const MAX_ENTRIES = 10;
 
-/** @typedef {{ frames: number, lines: number, pieces: number, score?: number, level?: number, combo?: number, tsd?: number, splits?: number[], playerName?: string, date: string }} RecordEntry */
+/** @typedef {{ frames: number, lines: number, pieces: number, score?: number, level?: number, combo?: number, tsd?: number, pc?: number, splits?: number[], playerName?: string, date: string }} RecordEntry */
 
 /** @param {{ id: string }} rules */
 export const recordKey = (mode, rules) => `${mode.id}|${rules.id}`;
@@ -16,7 +16,7 @@ export const isEntry = e =>
   typeof e === "object" &&
   ["frames", "lines", "pieces"].every(k => nonNegative(e[k])) &&
   (e.score === undefined || nonNegative(e.score)) &&
-  ["level", "combo", "tsd"].every(k => e[k] === undefined || nonNegative(e[k]));
+  ["level", "combo", "tsd", "pc"].every(k => e[k] === undefined || nonNegative(e[k]));
 
 /** @param {ReturnType<typeof import("./store.js").createStore>} store */
 export const createRecords = store => {

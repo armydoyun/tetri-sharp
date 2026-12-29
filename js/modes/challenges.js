@@ -1,5 +1,5 @@
-// 한 번 끊기면 끝나는 도전 모드: 콤보 레이스(가운데 4칸 우물)와 TSD 도전(T-spin 더블만).
-// 둘 다 중력은 규칙의 값 그대로고, 점수는 "몇 번 이었는가"다. 랭크·업적은 없다(비교할 근거가 없다).
+// 한 번 끊기면 끝나는 도전 모드: 콤보 레이스(가운데 4칸 우물), TSD 도전(T-spin 더블만), 퍼펙트 클리어 연속.
+// 모두 중력은 규칙의 값 그대로고, 점수는 "몇 번 이었는가"다. 랭크·업적은 없다(비교할 근거가 없다).
 import { set } from "../core/board.js";
 import { GARBAGE } from "../core/pieces.js";
 import { MODERN } from "../rules/presets.js";
@@ -99,5 +99,54 @@ export const TSD = Object.freeze({
   record: Object.freeze({ metric: "tsd", order: "desc" }),
   entryFields: state => ({ tsd: state.challenge.count }),
   formatRecord: e => t("TSD {n}번", { n: e.tsd ?? 0 }),
+  isRecordable: state => state.challenge.count > 0,
+});
+
+/** 퍼펙트 클리어 한 번에 쓸 수 있는 높이(줄). 4줄 = 40칸 = 피스 10개라, 이 높이 안에서는 10개를 넘길 수 없다 */
+export const PC_ROWS = 4;
+
+/** 쌓인 블록의 높이(바닥에서부터 줄 수) */
+const stackHeight = board => {
+  const first = board.cells.findIndex(v => v !== 0);
+  return first < 0 ? 0 : board.height - Math.floor(first / board.width);
+};
+
+/** @type {import("./index.js").Mode} */
+export const PC_STREAK = Object.freeze({
+  id: "pcstreak",
+  challenge: true,
+  hud: Object.freeze(["time", "lines", "pieces", "pps"]),
+  name: t("퍼펙트 클리어 연속"),
+  description: t("4줄 안에서 판 비우기를 이어 가기"),
+  objective: t("점선 아래 칸만 써서 판을 비워요. 점선을 넘으면 끝."),
+  rules: MODERN,
+  setup: state => {
+    state.challenge = { count: 0, cleared: 0, broken: false };
+    state.limitRows = PC_ROWS;
+  },
+  onLock: (state, ev) => {
+    const c = state.challenge;
+    if (ev.perfect) {
+      c.count += 1;
+      c.cleared = 0;
+    } else {
+      // 지운 줄도 4줄 칸을 쓴 것이다 → 남은 높이가 그만큼 준다
+      c.cleared += ev.lines;
+      if (stackHeight(state.board) > PC_ROWS - c.cleared) c.broken = true;
+    }
+    state.limitRows = Math.max(0, PC_ROWS - c.cleared);
+    return false;
+  },
+  check: state => (state.challenge.broken ? { result: "pcBreak" } : null),
+  hudLines: state => ({ label: "PC", value: String(state.challenge.count) }),
+  hudTime: elapsed,
+  summary: state => ({
+    title: gameOverTitle(state, "pcBreak"),
+    metric: t("PC {n}번", { n: state.challenge.count }),
+    detail: state.over === "pcBreak" ? t("블록이 점선을 넘어 4줄 안에서 비울 수 없게 됐어요.") : "",
+  }),
+  record: Object.freeze({ metric: "pc", order: "desc" }),
+  entryFields: state => ({ pc: state.challenge.count }),
+  formatRecord: e => t("PC {n}번", { n: e.pc ?? 0 }),
   isRecordable: state => state.challenge.count > 0,
 });
