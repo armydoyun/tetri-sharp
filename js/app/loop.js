@@ -20,7 +20,7 @@ const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
  *   getSettings: () => any,
  *   keyboard: any, touch: any, gestures: any, pad: any,
  *   renderer: any, replayCpuRenderer: any, raceRenderer: any, cpuRenderer: any, raceBoardVisible: MediaQueryList,
- *   hudView: any, inputDisplay: any, sfx: any, sprintGuide: any, puzzleReview: any, undo: any,
+ *   hudView: any, meleeView: any, inputDisplay: any, sfx: any, sprintGuide: any, puzzleReview: any, undo: any,
  *   replayView: any, sceneView: any,
  *   setScreen: (screen: "menu" | "countdown" | "play" | "paused" | "results" | "replay") => void,
  *   finish: () => void,
@@ -49,6 +49,7 @@ export const createLoop = ({
   cpuRenderer,
   raceBoardVisible,
   hudView,
+  meleeView,
   inputDisplay,
   sfx,
   sprintGuide,
@@ -89,6 +90,7 @@ export const createLoop = ({
       session.versus.cpu.step(cpuInput);
       settleBattleFrame(session.game, session.versus.cpu, events);
     }
+    if (session.melee) session.melee.match.step(events, session.melee.record);
     if (trackPuzzle) puzzleReview.finish(session.game.state, events);
     if (hasHintControls(session.mode) && events.some(event => event.type === "lock")) resetLessonHint();
     const extra = session.finesse?.frame(held, pressed, hadActive, events) ?? 0;
@@ -161,7 +163,8 @@ export const createLoop = ({
     if (session.goTimer > 0 && --session.goTimer === 0) countdownEl.hidden = true;
     const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : session.mode.lesson ? ~BTN.SOFT : -1;
     const rulesMask = session.rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
-    const allowed = session.mode.burst ? rulesMask : rulesMask & ~BTN.BURST;
+    const burstMask = session.mode.burst ? rulesMask : rulesMask & ~BTN.BURST;
+    const allowed = session.mode.melee ? burstMask : burstMask & ~BTN.TARGET;
     session.padIgnored &= pad.held;
     const buttonHeld = keyboard.held | (pad.held & ~session.padIgnored) | touch.held;
     const buttonPressed = keyboard.takePressed() | touch.takePressed();
@@ -206,6 +209,7 @@ export const createLoop = ({
     if (session.race && !sceneView.current && session.screen !== "replay" && raceBoardVisible.matches)
       raceRenderer.draw(session.race.player.game);
     if (session.versus && session.screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(session.versus.cpu);
+    meleeView.draw();
     hudView.update();
     inputDisplay.paint();
     requestAnimationFrame(frame);

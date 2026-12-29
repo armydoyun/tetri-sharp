@@ -33,6 +33,8 @@ export const BTN = Object.freeze({
   HOLD: 128,
   /** 몰아 지우기 발동(그 모드에서만 뜻이 있다) */
   BURST: 256,
+  /** 대상 바꾸기(생존전에서만 뜻이 있다) */
+  TARGET: 512,
 });
 
 /** 보이는 영역의 맨 윗줄 y */
@@ -89,6 +91,7 @@ export const msToFrames = ms => (ms * 60) / 1000;
  * @property {(state: any, events: any[]) => number | void} [onFrame]  매 프레임 끝에 불린다(Survival의 쓰레기 줄 타이머 등).
  *   바닥 줄을 없애 판이 내려갔으면 그 줄 수를 돌려준다(겹치게 된 피스도 함께 내린다)
  * @property {(state: any, events: any[]) => void} [onBurst]  발동 버튼(BTN.BURST)을 새로 누른 프레임. 없는 모드에서는 그 버튼을 무시한다
+ * @property {(state: any, events: any[]) => void} [onTarget]  대상 바꾸기(BTN.TARGET)를 새로 누른 프레임. 없는 모드에서는 무시한다
  * @property {(state: any) => boolean} [frozen]  중력이 멈춘 동안 true(소프트 드롭·하드 드롭·고정 지연은 그대로)
  * @property {(state: any) => number | null} [keptRows]  꽉 찬 줄을 지우지 않고 바닥에 모으는 중이면 이미 모은 줄 수, 아니면 null
  * @property {(state: any, events: any[]) => boolean} [onBlocked]  막혔을 때(Block Out·Lock Out) 불린다. 판을 치우고 true면 판이 이어진다
@@ -617,6 +620,10 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       held &= ~BTN.BURST;
       pressed &= ~BTN.BURST;
     }
+    if (!mode?.onTarget) {
+      held &= ~BTN.TARGET;
+      pressed &= ~BTN.TARGET;
+    }
     currentHeld = held;
     consumed = 0;
     if (state.frame === 0 && !state.active) spawnNext();
@@ -628,6 +635,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     for (let p = pressed; p; p &= p - 1) state.tally.inputs += 1;
 
     if (pressed & BTN.BURST) mode.onBurst(state, events);
+    if (pressed & BTN.TARGET) mode.onTarget(state, events);
 
     const move = updateDas(held, pressed);
 

@@ -1,0 +1,448 @@
+/* ---- 생존전: 남은 인원·대상·배지와 상대의 작은 판 ----
+   상태(대상·탈락·배지)는 색·투명도·겹친 표시로만 바뀐다 → 판이 밀리지 않는다.
+   --melee-col: 상대 칸 폭, --melee-cols·--melee-rows: 작은 판 배열, --melee-foe-w: 작은 판 하나의 바깥 폭 */
+.melee-panel {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+body.is-melee .melee-panel {
+  display: grid;
+}
+
+.melee-stats {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  font-size: var(--text-s);
+  line-height: 1.35;
+}
+
+.melee-stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 3px 0;
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.melee-stats dt {
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.melee-stats dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* 대상 방식 이름은 길어 두 줄이 될 수 있다: 늘 두 줄 자리를 잡는다 */
+.melee-stat-target dd {
+  min-height: 2.7em;
+  color: var(--accent);
+  word-break: keep-all;
+}
+
+.melee-foes {
+  --melee-gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(var(--melee-cols), var(--melee-foe-w));
+  justify-content: center;
+  align-content: start;
+  gap: var(--melee-gap);
+}
+
+/* 상대 3명이면 넷째 칸부터는 쓰지 않는다 */
+.melee-panel[data-count="3"] .melee-foe:nth-child(n + 4) {
+  display: none;
+}
+
+.melee-panel[data-count="3"] {
+  --melee-cols: 2;
+  --melee-rows: 2;
+}
+
+.melee-panel[data-count="7"] {
+  --melee-cols: 2;
+  --melee-rows: 4;
+}
+
+.melee-foe {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--melee-foe-w);
+  margin: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--game-bg);
+}
+
+.melee-foe.is-target {
+  border-color: var(--accent);
+}
+
+.melee-board {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.melee-foe.is-out .melee-board {
+  opacity: 0.3;
+}
+
+.melee-foe-mark,
+.melee-foe-badges,
+.melee-foe-out {
+  position: absolute;
+  pointer-events: none;
+}
+
+.melee-foe-mark {
+  top: 1px;
+  left: 1px;
+  display: grid;
+  padding: 1px;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-accent);
+  visibility: hidden;
+}
+
+.melee-foe-mark .icon {
+  width: 10px;
+  height: 10px;
+}
+
+.melee-foe.is-target .melee-foe-mark {
+  visibility: visible;
+}
+
+.melee-foe-badges {
+  top: 1px;
+  right: 1px;
+  min-width: 1.4em;
+  padding: 0 2px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--game-accent);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.melee-foe-badges:empty {
+  display: none;
+}
+
+.melee-foe-out {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--game-text);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  visibility: hidden;
+}
+
+.melee-foe.is-out .melee-foe-out {
+  visibility: visible;
+}
+
+/* 난이도 줄의 생존전 전적은 두 줄(최고 순위 / 판 수·KO) */
+#versus .mode-best {
+  white-space: pre-line;
+}
+
+#versus #versus-format {
+  width: 100%;
+}
+
+/* 넓은 화면: [보드 | 정보 칸 | 상대] */
+@media (min-width: 721px) {
+  body.is-melee {
+    --melee-col: 168px;
+    --board-inline-reserve: calc(var(--hud-width) + var(--melee-col) + 2 * var(--space-5) + 2px);
+  }
+
+  body.is-melee .stage {
+    grid-template-columns: auto var(--hud-width) var(--melee-col);
+    grid-template-areas:
+      "board hud foes"
+      "under . .";
+  }
+
+  body.is-melee .stage > .melee-panel {
+    grid-area: foes;
+  }
+
+  .melee-foes {
+    /* 높이에서 머리·여백·아래 조작 줄과 위의 수치 네 줄(약 110px)을 뺀 만큼을 줄 수로 나눈다 */
+    --melee-foe-w: max(
+      22px,
+      min(
+        calc((var(--melee-col) - (var(--melee-cols) - 1) * var(--melee-gap)) / var(--melee-cols)),
+        calc((100dvh - var(--chrome-h) - var(--under-h) - 112px) / var(--melee-rows) * 10 / 22)
+      )
+    );
+  }
+}
+
+/* 휴대폰 세로: 위에 수치 두 줄, 그 아래 [내 보드 | 상대]. 상대를 아래가 아니라 옆에 두어 내 보드 높이를 덜 줄인다 */
+@media (max-width: 720px) {
+  body.is-melee {
+    --melee-col: 84px;
+    --melee-stats-h: 40px;
+    --chrome-h: calc(176px + var(--melee-stats-h) + var(--space-2));
+    --board-inline-reserve: calc(var(--melee-col) + var(--space-2) + 2px);
+  }
+
+  body.is-melee:has(.melee-panel[data-count="3"]) {
+    --melee-col: 62px;
+  }
+
+  body.is-melee .stage {
+    grid-template-columns: auto var(--melee-col);
+    grid-template-areas:
+      "hud hud"
+      "stats stats"
+      "board foes"
+      "under under";
+    justify-content: center;
+    column-gap: var(--space-2);
+  }
+
+  body.is-melee .stage > .melee-panel {
+    display: contents;
+  }
+
+  body.is-melee .melee-stats {
+    grid-area: stats;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    column-gap: var(--space-3);
+    justify-self: stretch;
+    height: var(--melee-stats-h);
+  }
+
+  body.is-melee .melee-stats > div {
+    padding: 0;
+    border-bottom: 0;
+    align-items: center;
+    height: calc(var(--melee-stats-h) / 2);
+  }
+
+  body.is-melee .melee-stats > :nth-child(1) {
+    order: 1;
+  }
+
+  body.is-melee .melee-stat-target {
+    order: 2;
+  }
+
+  body.is-melee .melee-stats > :nth-child(2) {
+    order: 3;
+  }
+
+  body.is-melee .melee-stats > :nth-child(3) {
+    order: 4;
+  }
+
+  body.is-melee .melee-stat-target dd {
+    min-height: 0;
+    line-height: 1.15;
+  }
+
+  body.is-melee .melee-foes {
+    grid-area: foes;
+    align-self: start;
+    --melee-foe-w: max(
+      22px,
+      min(
+        calc((var(--melee-col) - (var(--melee-cols) - 1) * var(--melee-gap)) / var(--melee-cols)),
+        calc(
+          (
+              100dvh - var(--chrome-h) - var(--under-h) + var(--chrome-save, 0px) -
+                (var(--melee-rows) - 1) * var(--melee-gap)
+            ) /
+            var(--melee-rows) * 10 / 22
+        )
+      )
+    );
+  }
+
+  body.is-melee .melee-panel[data-count="3"] {
+    --melee-cols: 1;
+    --melee-rows: 3;
+  }
+}
+
+/* 낮은 휴대폰 세로(360×640 등): 보드가 높이에 묶여 좌우가 남으므로 7명은 세 줄로 넓게 */
+@media (max-width: 720px) and (max-height: 700px) and (orientation: portrait) {
+  body.is-melee:has(.melee-panel[data-count="7"]) {
+    --melee-col: 116px;
+  }
+
+  body.is-melee .melee-panel[data-count="7"] {
+    --melee-cols: 3;
+    --melee-rows: 3;
+  }
+}
+
+/* 휴대폰 가로: [정보·왼손 버튼 | 보드 | 상대·오른손 버튼] */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body.is-melee {
+    --chrome-h: 64px;
+    --board-inline-reserve: calc(2 * 176px + 2 * var(--space-3));
+  }
+
+  body.is-melee .stage {
+    grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr);
+    grid-template-areas:
+      "hud board rside"
+      "lpad board rpad";
+    column-gap: var(--space-3);
+  }
+
+  body.is-melee .stage > .melee-panel {
+    display: grid;
+    grid-area: rside;
+    align-self: start;
+    gap: var(--space-1);
+    min-height: 0;
+  }
+
+  /* 수치는 휴대폰 세로와 같은 두 줄(남은 인원·대상 / KO·배지) */
+  body.is-melee .melee-stats {
+    grid-area: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-2);
+    height: auto;
+  }
+
+  body.is-melee .melee-stats > div {
+    height: auto;
+    min-height: 20px;
+  }
+
+  body.is-melee .melee-foes {
+    grid-area: auto;
+    align-self: start;
+    /* 머리글·여백(52px), 수치 두 줄(약 44px), 아래 조작 두 줄(100px)과 사이 간격을 빼고 남는 높이 */
+    --melee-foe-w: max(
+      22px,
+      min(56px, calc((100dvh - 52px - 44px - 100px - 3 * var(--space-2)) / var(--melee-rows) * 10 / 22))
+    );
+  }
+
+  body.is-melee .melee-panel[data-count="3"] {
+    --melee-cols: 3;
+    --melee-rows: 1;
+  }
+
+  body.is-melee .melee-panel[data-count="7"] {
+    --melee-cols: 4;
+    --melee-rows: 2;
+  }
+}
+
+/* 기록이 남는 판은 일시정지 중 판을 가린다(css/stage.css와 같은 이유). 작은 판은 틀을 남겨 자리가 비어 보이지 않게 */
+body.is-ranked[data-screen="paused"] .melee-board {
+  opacity: 0;
+}
+
+/* ---- 다시 보기: 조작 줄이 더해지므로 배치를 따로 잡는다 ---- */
+
+/* 휴대폰 세로: 플레이와 같은 [내 보드 | 상대] 위에 수치 두 줄 */
+@media (max-width: 720px) and (orientation: portrait) {
+  body.is-melee[data-screen="replay"] {
+    --chrome-h: calc(162px + var(--melee-stats-h) + var(--space-2));
+  }
+}
+
+/* 마우스 넓은 화면: [내 보드 | 정보 칸 / 상대 한 줄 / 조작] */
+@media (pointer: fine) and (min-width: 721px) {
+  body.is-melee[data-screen="replay"] {
+    --board-inline-reserve: calc(var(--replay-side) + var(--space-3) + 2px);
+  }
+
+  body.is-melee[data-screen="replay"] .stage {
+    grid-template-columns: auto var(--replay-side);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "board hud"
+      "board foes"
+      "board under";
+  }
+
+  body.is-melee[data-screen="replay"] .melee-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  body.is-melee[data-screen="replay"] .melee-panel[data-count] {
+    --melee-rows: 1;
+  }
+
+  body.is-melee[data-screen="replay"] .melee-panel[data-count="3"] {
+    --melee-cols: 3;
+  }
+
+  body.is-melee[data-screen="replay"] .melee-panel[data-count="7"] {
+    --melee-cols: 7;
+  }
+
+  body.is-melee[data-screen="replay"] .melee-foes {
+    --melee-foe-w: min(64px, calc((var(--replay-side) - (var(--melee-cols) - 1) * var(--melee-gap)) / var(--melee-cols)));
+  }
+}
+
+/* 휴대폰 가로: [정보 칸 | 내 보드 | 상대 | 조작] */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body.is-melee[data-screen="replay"] {
+    --board-inline-reserve: calc(120px + 112px + 36cqi + 3 * var(--space-3) + 2px);
+  }
+
+  body.is-melee[data-screen="replay"] .stage {
+    grid-template-columns: minmax(100px, 120px) auto 112px minmax(0, 1fr);
+    grid-template-areas:
+      "hud board foes bar"
+      ". board foes bar";
+  }
+
+  body.is-melee[data-screen="replay"] .stage > .melee-panel {
+    grid-area: foes;
+  }
+
+  body.is-melee[data-screen="replay"] .melee-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.is-melee[data-screen="replay"] .melee-foes {
+    --melee-foe-w: max(
+      20px,
+      min(
+        calc((112px - (var(--melee-cols) - 1) * var(--melee-gap)) / var(--melee-cols)),
+        calc((100dvh - 52px - 120px) / var(--melee-rows) * 10 / 22)
+      )
+    );
+  }
+
+  body.is-melee[data-screen="replay"] .melee-panel[data-count="3"] {
+    --melee-cols: 2;
+    --melee-rows: 2;
+  }
+
+  body.is-melee[data-screen="replay"] .melee-panel[data-count="7"] {
+    --melee-cols: 3;
+    --melee-rows: 3;
+  }
+}

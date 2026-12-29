@@ -60,6 +60,9 @@ import { createSystemInput } from "./app/system-input.js";
 import { hasHintControls, isGuidedPractice } from "./app/mode-views/traits.js";
 import { ROTATIONS } from "./rules/rotation/index.js";
 import { versusMode, versusStatKey } from "./modes/versus.js";
+import { meleeMode, meleeStatKey } from "./modes/melee.js";
+import { createMeleeStats, MELEE_STATS_KEY } from "./storage/melee-stats.js";
+import { createMeleeView } from "./ui/melee.js";
 import { createGestures } from "./input/gestures.js";
 import { createUndo } from "./modes/undo.js";
 import { createHelpUI } from "./ui/help.js";
@@ -148,6 +151,9 @@ const raceRenderer = createRenderer(raceBoard, {
   getVisual: () => settings.visual,
 });
 
+// ---- 생존전: 남은 인원·대상·배지와 상대의 작은 판(js/ui/melee.js) ----
+const meleeView = createMeleeView({ panel: $("melee-panel"), getVisual: () => settings.visual });
+
 // ---- CPU 대전: 상대 엔진 + CPU 입력 ----
 const versusPanel = $("versus-panel");
 const cpuRenderer = createRenderer(/** @type {HTMLCanvasElement} */ ($("cpu-board")), {
@@ -174,6 +180,10 @@ const addVersusResult = (levelId, won) => {
   all[levelId] = { win: (s.win | 0) + (won ? 1 : 0), loss: (s.loss | 0) + (won ? 0 : 1) };
   store.set("versus:stats", all);
 };
+
+/** 생존전 전적(상대 수·난이도별) */
+const meleeStats = createMeleeStats(store);
+const addMeleeResult = (key, result) => meleeStats.add(key, result);
 
 // ---- 규칙 선택 (Modern / Retro / Arcade / Custom) ----
 
@@ -226,7 +236,10 @@ const runs = createRunSaver({
     game: () => session.game,
     sceneEnded: () => Boolean(sceneView.current?.ended),
     fingerprint: () =>
-      runFingerprint(session.game, sceneView.current ? null : (session.versus?.cpu ?? session.race?.player.game)),
+      runFingerprint(
+        session.game,
+        sceneView.current ? null : (session.melee?.match.cpus ?? session.versus?.cpu ?? session.race?.player.game)
+      ),
     paused: () => session.screen === "paused",
   },
   hooks: {
@@ -478,6 +491,7 @@ const run = createRun({
   panels,
   home,
   hudView,
+  meleeView,
   renderer,
   sfx,
   sprintGuide,
@@ -728,6 +742,7 @@ const finish = () => {
       playerName: session.runPlayerName,
       reviewPractice: session.reviewPractice,
       versus: session.versus,
+      melee: session.melee,
       recorder: session.recorder,
       guided: Boolean(isGuidedPractice(session.mode)),
       usedHint: lessonHintState(state)?.usedHint,
@@ -740,6 +755,7 @@ const finish = () => {
       expeditionProgress,
       records,
       addVersusResult,
+      addMeleeResult,
       puzzleProgress,
       dailyPuzzleProgress,
       puzzlePacks,
@@ -766,6 +782,10 @@ const finish = () => {
     versus: session.versus,
     versusRecord: session.mode.versus
       ? versusStats()[versusStatKey(session.mode.versus.id, session.mode.versus.style)]
+      : undefined,
+    melee: session.melee,
+    meleeRecord: session.mode.melee
+      ? meleeStats.read()[meleeStatKey(session.mode.melee.count, session.mode.melee.id)]
       : undefined,
     reviewPractice: session.reviewPractice,
     failedPuzzleMove: session.failedPuzzleMove,
@@ -848,6 +868,7 @@ const settingsUI = createSettingsUI({
       store.set("replay:last", null);
       store.set(SPRINT_HISTORY_KEY, null);
       store.set("versus:stats", {});
+      store.set(MELEE_STATS_KEY, {});
       store.set(SECTION_BESTS_KEY, null);
       store.set(PLAY_TOTALS_KEY, null);
       session.lastReplay = null;
@@ -1167,7 +1188,13 @@ $("practice").addEventListener("close", () => {
 const versusUI = createVersusUI({
   dialog: /** @type {HTMLDialogElement} */ ($("versus")),
   getStats: versusStats,
+  getMeleeStats: meleeStats.read,
   onPick: (level, style) => start(versusMode(level, style)),
+  onPickMelee: (level, count) => start(meleeMode(level, count)),
+  getFormat: () => (store.get("versus:format", "duel") === "melee" ? "melee" : "duel"),
+  setFormat: format => store.set("versus:format", format),
+  getCount: () => (store.get("versus:count", 3) === 7 ? 7 : 3),
+  setCount: count => store.set("versus:count", count),
   getStyle: () => String(store.get("versus:style", "balanced")),
   setStyle: style => store.set("versus:style", style),
 });
@@ -1492,7 +1519,7 @@ for (const btn of document.querySelectorAll("[data-action]")) {
     if (action === "export") {
       if (session.mode.trialCode) puzzleEditor.open();
       else if (timeShiftChallengeMoves()) shareTimeShift();
-      else if (session.lastReplay && !session.lastReplay.cpu)
+      else if (session.lastReplay && !session.lastReplay.cpu && !session.lastReplay.cpus)
         shareUI.open(session.lastReplay, `${session.mode.name} · ${ruleLabel(session.rules.name)}`);
     }
   });
@@ -1519,6 +1546,7 @@ const replayView = createReplayPlayer({
   panels,
   renderer,
   cpuRenderer: replayCpuRenderer,
+  meleeView,
   fb,
   sfx,
   inputDisplay,
@@ -1676,6 +1704,7 @@ const loop = createLoop({
   cpuRenderer,
   raceBoardVisible,
   hudView,
+  meleeView,
   inputDisplay,
   sfx,
   sprintGuide,

@@ -3,6 +3,8 @@
 import { sanitizeSettings } from "./settings.js";
 import { PUZZLES } from "../modes/puzzles.js";
 import { STYLES } from "../modes/versus.js";
+import { COUNTS } from "../modes/melee.js";
+import { MELEE_STATS_KEY, sanitizeMeleeStats } from "./melee-stats.js";
 import { PRACTICE_PROGRESS_KEY, sanitizePracticeProgress } from "./practice-progress.js";
 import { EXPEDITION_PROGRESS_KEY, sanitizeExpeditionProgress } from "./expedition-progress.js";
 import { TIME_SHIFT_PROGRESS_KEY, sanitizeTimeShiftProgress } from "./time-shift-progress.js";
@@ -35,6 +37,9 @@ const BACKUP_KEYS = Object.freeze([
   "replay:best",
   "versus:stats",
   "versus:style",
+  "versus:format",
+  "versus:count",
+  MELEE_STATS_KEY,
   "puzzle:cleared",
   DAILY_PUZZLE_CLEARED,
   PRACTICE_PROGRESS_KEY,
@@ -156,6 +161,9 @@ export const parseBackup = (raw, findMode) => {
   }
   // 고른 CPU 성향(아는 이름만)
   if (STYLES.some(style => style.id === src["versus:style"])) data["versus:style"] = src["versus:style"];
+  if (src["versus:format"] === "duel" || src["versus:format"] === "melee") data["versus:format"] = src["versus:format"];
+  if (COUNTS.includes(src["versus:count"])) data["versus:count"] = src["versus:count"];
+  if (isPlainObject(src[MELEE_STATS_KEY])) data[MELEE_STATS_KEY] = sanitizeMeleeStats(src[MELEE_STATS_KEY]);
   return {
     date: typeof raw.date === "string" ? raw.date.slice(0, 40) : "",
     data,
