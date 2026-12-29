@@ -21,6 +21,8 @@ import { createStore } from "./storage/store.js";
 import { runFingerprint } from "./storage/suspended-run.js";
 import { loadSettings, sanitizeSettings, saveSettings, toEngineHandling } from "./storage/settings.js";
 import { createRecords } from "./storage/records.js";
+import { createSectionBests, SECTION_BESTS_KEY } from "./storage/section-bests.js";
+import { createPlayTotals, PLAY_TOTALS_KEY } from "./storage/play-totals.js";
 import { createSettingsUI } from "./ui/settings.js";
 import { createRulesUI, noRuleChanges, ruleChanges } from "./ui/rules.js";
 import { createAsk } from "./ui/ask.js";
@@ -111,6 +113,8 @@ const panels = {
 const countdownEl = $("countdown");
 const store = createStore();
 const records = createRecords(store);
+const sectionBests = createSectionBests(store);
+const playTotals = createPlayTotals(store);
 /** 모드 찾기: 오늘의 도전(날짜별) + 나머지 */
 const findMode = id => findDaily(id) ?? findPuzzle(id) ?? findBaseMode(id);
 const replays = createReplayStore(store, findMode);
@@ -727,6 +731,7 @@ const finish = () => {
       recorder: session.recorder,
       guided: Boolean(isGuidedPractice(session.mode)),
       usedHint: lessonHintState(state)?.usedHint,
+      counted: playCounts(),
     },
     {
       sprintHistory,
@@ -743,6 +748,8 @@ const finish = () => {
       achievements,
       achievementContext,
       replays,
+      sectionBests,
+      playTotals,
     }
   );
   session.finishedSprintHere ||= saved.sprintPlayed;
@@ -834,13 +841,15 @@ const settingsUI = createSettingsUI({
     exportBackup: () => backupActions.exportBackup(),
     importBackup: () => backupActions.importBackup(),
     openReplay: () => /** @type {HTMLInputElement} */ ($("replay-file")).click(),
-    // 기록 지우기(F25): 기록표·리플레이·Sprint 기록 흐름·CPU 전적. 설정·내 규칙·연습·퍼즐 진행도·업적은 남긴다
+    // 기록 지우기(F25): 기록표·리플레이·Sprint 기록 흐름·CPU 전적·최고 구간·누적 통계. 설정·내 규칙·연습·퍼즐 진행도·업적은 남긴다
     clearRecords: () => {
       store.set("records", {});
       store.set("replay:best", {});
       store.set("replay:last", null);
       store.set(SPRINT_HISTORY_KEY, null);
       store.set("versus:stats", {});
+      store.set(SECTION_BESTS_KEY, null);
+      store.set(PLAY_TOTALS_KEY, null);
       session.lastReplay = null;
     },
   },
@@ -1195,6 +1204,7 @@ const recordsUI = createRecordsUI({
   modes: RECORD_MODES,
   records,
   sprintHistory,
+  playTotals,
   replayFor: (key, entry) => replays.forEntry(key, entry),
   onWatch: replay => replayView.start(replay, "menu", "", true),
   // 내 기록과 달리기(첫 화면에서 옮겨 왔다): 프리셋 규칙이나 지금 쓰는 Custom 규칙일 때
@@ -1442,7 +1452,7 @@ for (const btn of document.querySelectorAll("[data-action]")) {
     }
     if (
       session.lastReplay &&
-      ((action === "retry-seed" && session.mode.splits) ||
+      ((action === "retry-seed" && (session.mode.splits || session.mode.sections)) ||
         (action === "survival-retry-seed" && session.mode.id === "survival"))
     )
       start(session.mode, session.rules, null, session.lastReplay.seed);
@@ -1477,7 +1487,7 @@ for (const btn of document.querySelectorAll("[data-action]")) {
       statsUI.open(
         session.game.state,
         `${session.mode.name} · ${ruleLabel(session.rules.name)}`,
-        !!session.mode.splits && session.splits.length > 0
+        !!(session.mode.splits || session.mode.sections) && session.splits.length > 0
       );
     if (action === "export") {
       if (session.mode.trialCode) puzzleEditor.open();
