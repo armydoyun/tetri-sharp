@@ -1,10 +1,10 @@
-// 콤보 레이스 · TSD 도전: "다른 모드"에서 시작 → 끝 → 결과 → 기록 → 리플레이, 이어서 하기·다시 시작, T-spin 없는 규칙.
+// 콤보 레이스 · TSD 도전 · 퍼펙트 클리어 연속: "다른 모드"에서 시작 → 끝 → 결과 → 기록 → 리플레이, 이어서 하기·다시 시작, T-spin 없는 규칙.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { choose, openPage, startMode, text } from "../helpers/app-harness.mjs";
 import { BTN } from "../../js/core/engine.js";
-import { COMBO, TSD } from "../../js/modes/index.js";
-import { COMBO_MOVES, TSD_BREAK_MOVES, TSD_MOVES } from "../helpers/challenge-play.mjs";
+import { COMBO, PC_STREAK, TSD } from "../../js/modes/index.js";
+import { COMBO_MOVES, PC_MOVES, TSD_BREAK_MOVES, TSD_MOVES } from "../helpers/challenge-play.mjs";
 
 const CODES = {
   [BTN.LEFT]: "ArrowLeft",
@@ -58,6 +58,7 @@ const open = async (mode, rules) => {
 for (const [mode, moves, record, other] of [
   [COMBO, COMBO_MOVES, "3콤보", "comboBreak"],
   [TSD, [...TSD_MOVES, ...TSD_BREAK_MOVES], "TSD 1번", "tsdBreak"],
+  [PC_STREAK, PC_MOVES, "PC 1번", "pcBreak"],
 ]) {
   test(`${mode.name}: 시작 → 끝 → 기록 → 리플레이 → 기록 화면`, async () => {
     const { context, page, errors } = await open(mode);
@@ -110,7 +111,7 @@ for (const [mode, moves, record, other] of [
     try {
       await startMode(page, mode.id);
       await page.evaluate(() => window.advanceFrame());
-      await press(page, mode === COMBO ? COMBO_MOVES : TSD_MOVES);
+      await press(page, mode === COMBO ? COMBO_MOVES : mode === TSD ? TSD_MOVES : PC_MOVES);
       const done = mode === COMBO ? "3" : "1";
       assert.equal(await text(page, "hud-lines"), done);
       const pieces = await text(page, "hud-pieces");

@@ -9,7 +9,7 @@ import { compileKeymap } from "./input/keymap.js";
 import { createRuleSlots } from "./storage/rule-slots.js";
 import { createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
-import { ENDLESS, MODES, findMode as findBaseMode } from "./modes/index.js";
+import { ENDLESS, RECORD_MODES, findMode as findBaseMode } from "./modes/index.js";
 import { dailyMode, findDaily } from "./modes/daily.js";
 import { recentDailyKeys } from "./modes/daily-calendar.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "./replay/share.js";
@@ -335,6 +335,7 @@ const rulesTrial = {
 
 const home = createHome({
   amounts: createModeAmounts(store),
+  savedBoard: () => runs.savedBoard(),
   read: () => ({ ruleSet: currentRules(), ruleChoice, customBody }),
   findMode,
   records,
@@ -1184,7 +1185,7 @@ $("achievements").addEventListener("close", () => {
 
 const recordsUI = createRecordsUI({
   dialog: /** @type {HTMLDialogElement} */ ($("records")),
-  modes: MODES,
+  modes: RECORD_MODES,
   records,
   sprintHistory,
   replayFor: (key, entry) => replays.forEntry(key, entry),

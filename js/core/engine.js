@@ -78,6 +78,7 @@ export const msToFrames = ms => (ms * 60) / 1000;
  * @property {readonly string[]} [sequence]  정해진 피스 순서를 반복(연습 모드). 있으면 규칙의 생성기 대신 쓴다
  * @property {(state: any, lockEvent: any, events: any[], active: Active) => boolean | void} [onLock]  고정·줄 삭제 직후, 다음 피스 전에 불린다. 보드를 되돌렸으면 true
  * @property {(state: any, events: any[]) => void} [onFrame]  매 프레임 끝에 불린다(Survival의 쓰레기 줄 타이머 등)
+ * @property {(state: any, events: any[]) => boolean} [onBlocked]  막혔을 때(Block Out·Lock Out) 불린다. 판을 치우고 true면 판이 이어진다
  */
 
 /**
@@ -110,13 +111,19 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     : makeRandomizer(createRng(seed));
   const board = createBoard();
   const queueSize = Math.max(1, rules.previewCount);
+  /** 생성기에서 꺼낸 피스 수 — 저장한 판을 되살릴 때 생성기를 같은 자리까지 돌린다 */
+  let draws = 0;
+  const draw = () => {
+    draws += 1;
+    return randomizer.next();
+  };
 
   const state = {
     board,
     /** @type {Active | null} */
     active: null,
     /** @type {import("./pieces.js").PieceType[]} */
-    queue: Array.from({ length: queueSize }, () => randomizer.next()),
+    queue: Array.from({ length: queueSize }, draw),
     /** @type {import("./pieces.js").PieceType | null} */
     hold: null,
     holdUsed: false,
@@ -182,7 +189,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
 
   const takeNext = () => {
     const type = /** @type {import("./pieces.js").PieceType} */ (state.queue.shift());
-    state.queue.push(randomizer.next());
+    state.queue.push(draw());
     return type;
   };
 
@@ -214,7 +221,8 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
         }
       }
     }
-    if (!fits(a, 0, 0)) {
+    // 모드가 판을 치워 주면(느긋한 무한) 빈 판에 다시 나온다
+    if (!fits(a, 0, 0) && !(mode?.onBlocked?.(state, events) && fits(a, 0, 0))) {
       state.active = null;
       state.over = "blockOut";
       events.push({ type: "gameOver", reason: "blockOut" });
@@ -321,7 +329,12 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       : false;
 
     // 줄이 지워지지 않았고 모든 칸이 보이는 영역 위에 있으면 Lock Out.
-    if (!reset && !cleared.length && shape.every(([, cy]) => a.y + cy < VISIBLE_TOP)) {
+    if (
+      !reset &&
+      !cleared.length &&
+      shape.every(([, cy]) => a.y + cy < VISIBLE_TOP) &&
+      !mode?.onBlocked?.(state, events)
+    ) {
       state.over = "lockOut";
       events.push({ type: "gameOver", reason: "lockOut" });
       return;
@@ -576,8 +589,46 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     return a.y + dy;
   };
 
+  /**
+   * 지금 판 전체. 입력 기록 없이 이어서 할 수 있게 저장한다(크기가 판 길이와 상관없이 같다).
+   * 모드가 state에 더한 값은 state.persist만 담는다. 프레임 사이에 부른다.
+   */
+  const snapshot = () =>
+    structuredClone({
+      cells: board.cells.join(""),
+      active: state.active,
+      queue: state.queue,
+      hold: state.hold,
+      holdUsed: state.holdUsed,
+      frame: state.frame,
+      are: state.are,
+      gravityAcc: state.gravityAcc,
+      lock: state.lock,
+      das: state.das,
+      prevHeld: state.prevHeld,
+      stats: state.stats,
+      tally: state.tally,
+      pieceId: state.pieceId,
+      score: state.score,
+      level: state.level,
+      b2b: state.b2b,
+      combo: state.combo,
+      draws,
+      persist: state.persist,
+    });
+
+  /** 같은 규칙·시드로 막 만든 판에 snapshot()의 값을 되돌린다(검사는 부르는 쪽이 한다) */
+  const restore = saved => {
+    const { cells: boardCells, draws: drawn, ...rest } = structuredClone(saved);
+    while (draws < drawn) draw();
+    for (let i = 0; i < board.cells.length; i++) board.cells[i] = Number(boardCells[i]);
+    Object.assign(state, rest);
+  };
+
   return {
     step,
+    snapshot,
+    restore,
     state,
     rules,
     get handling() {
