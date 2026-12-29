@@ -33,6 +33,14 @@
 
 ## 확인
 
+고치는 동안에는 관련 시험만 돌린다. 이름(정규식)과 파일로 고른다:
+
+```bash
+node --test --test-name-pattern="휴대폰: 일시정지" tests/browser/layout.test.mjs
+```
+
+끝낼 때 아래 다섯 가지를 전체로 한 번 돌린다.
+
 ```bash
 npx eslint . --max-warnings=0
 npx tsc -p tsconfig.json
