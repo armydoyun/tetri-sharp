@@ -42,17 +42,9 @@ export const EN = {
   받침대: "The platform",
   "한 턴에 두 번": "Two clears, one turn",
   "빈 판으로 돌아가기": "Back to empty",
-  "첫 O를 왼쪽 끝에 놓고 6수를 기록하세요.": "Place the first O on the far left and record six moves.",
-  "첫 O를 회색 칸 위에 놓고 6수를 기록하세요.": "Place the first O over the gray blocks and record six moves.",
-  "첫 I를 왼쪽 틈에 가로로 놓고 6수를 기록하세요.": "Place the first I flat in the left gap and record six moves.",
-  "첫 I를 오른쪽 통로에 가로로 놓고 6수를 기록하세요.":
-    "Place the first I flat in the right lane and record six moves.",
   "두 플레이의 12개 블록으로 빈칸을 채울 계획을 세우세요.":
     "Plan how to fill the gaps with all 12 pieces from both passes.",
-  "과거 블록으로 한 줄을 완성하세요.": "Clear a line with a past piece.",
   "먼저 줄을 지워 과거 블록을 더 아래에 떨어뜨리세요.": "Clear a line first so a past piece can fall farther.",
-  "현재 블록을 받침으로 놓아 위쪽 줄을 과거 블록으로 채우세요.":
-    "Use a present piece as a platform so a past piece can fill the upper row.",
   "한 턴에 현재 블록과 과거 블록으로 각각 줄을 지우세요.":
     "Clear a line with each of the present and past pieces on the same turn.",
   "여섯 번째 과거 블록까지 놓아 판을 완전히 비우세요.": "Empty the board after the sixth past piece lands.",
@@ -62,11 +54,8 @@ export const EN = {
   "{n}수를 기록했어요": "{n} moves recorded",
   "되감으면 시작 판으로 돌아가요. 현재 블록을 놓을 때마다 과거 블록 하나가 떨어져요.":
     "Rewind to reset the board. One past piece drops each time you place a present piece.",
-  "과거 블록이 한 줄을 완성했어요!": "A past piece completed a line!",
   "현재 블록이 길을 열어 과거 블록이 더 아래에 닿았어요!":
     "The present piece cleared a path for the past piece to fall farther!",
-  "과거 블록이 받침 위에 내려앉아 위쪽 줄을 채웠어요!":
-    "The past piece landed on the platform and filled the upper row!",
   "같은 턴에 현재 블록과 과거 블록이 각각 줄을 지웠어요!":
     "The present and past pieces each cleared a line on the same turn!",
   "여섯 번째 과거 블록까지 놓아 판을 비웠어요!": "The sixth past piece landed and emptied the board!",
@@ -74,10 +63,7 @@ export const EN = {
     "Past piece {n} was blocked at the top in columns {columns}.",
   "{n}번째 현재 블록을 놓을 공간이 부족해요.": "Present piece {n} ran out of space.",
   "{n}턴 종료 · {reason}": "{n} turns played · {reason}",
-  "과거 블록이 줄을 완성하지 못했어요.": "No past piece completed a line.",
   "과거 블록이 줄 삭제로 더 아래에 떨어진 수가 없었어요.": "No past piece fell farther because of a line clear.",
-  "과거 블록을 받침 위에 놓아 위쪽 줄을 완성하지 못했어요.":
-    "A past piece on the platform did not complete the upper row.",
   "현재 블록과 과거 블록이 같은 턴에 각각 줄을 지우지 못했어요.":
     "The present and past pieces did not each clear a line on the same turn.",
   "마지막 과거 블록이 떨어진 뒤 판에 블록이 남았어요.": "Blocks remained after the last past piece landed.",
@@ -87,12 +73,8 @@ export const EN = {
   "지금 놓으면 목표를 달성해요.": "This drop will solve the stage.",
   "지금 놓으면 과거 블록이 들어올 자리가 없어요.": "Placing here leaves no room for the past piece.",
   "{n}번째 과거 블록이 보이는 판 위에 걸렸어요.": "Past piece {n} landed above the visible board.",
-  "두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요.":
-    "Your recorded pieces fall again in the same columns. Leave room to fill together.",
   "현재 블록이 줄을 지운 뒤에야 과거 블록이 더 깊이 내려갈 수 있게 기록하세요.":
     "Record so a past piece can only reach deeper after a present piece clears a line.",
-  "과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요.":
-    "The upper row fills only if a past piece rests high. Record with a platform in mind.",
   "한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요.":
     "You need two lines in one turn. Leave one for the present piece and one for the past piece.",
   "두 플레이 순서": "Order of both passes",
@@ -767,9 +749,7 @@ export const EN = {
   "레벨 999까지 · 500부터 20G": "Up to level 999 · 20G from 500",
   "쓰레기 {n}줄을 가장 빨리 파내기": "Dig out {n} garbage lines as fast as you can",
   "올라오는 쓰레기 줄 버티기 · 줄을 지우면 막아요": "Survive rising garbage · clearing lines blocks it",
-  "무한 (이전 규칙)": "Endless (old rules)",
   "10줄마다 빨라지며 막힐 때까지": "Speeds up every 10 lines until you top out",
-  "막힐 때까지 끝없이": "Play until you top out",
   "남은 줄": "Lines left",
   "남은 시간": "Time left",
   "남은 쓰레기": "Garbage left",
@@ -1198,12 +1178,10 @@ export const EN = {
     "The backup{when} has {records} records and {replays} replays.",
   "퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 스프린트 시도 {attempts}개":
     "Puzzles cleared {puzzles} · Practice stages cleared {practice} · Sprint runs {attempts}",
-  "설정·기록·리플레이는 교체돼요. 백업에 없으면 설정은 기본값으로, 기록과 리플레이는 빈 상태로 돌아가요.":
-    "Settings, records and replays are replaced. If missing from the backup, settings reset to defaults and records and replays are cleared.",
+  "설정·기록·리플레이·진행도·업적·내 규칙은 교체돼요. 백업에 없으면 설정은 기본값으로, 나머지는 빈 상태로 돌아가요.":
+    "Settings, records, replays, progress, achievements and custom rules are replaced. If missing from the backup, settings reset to defaults and the rest is cleared.",
   "내 퍼즐, 받은 퍼즐, 퍼즐 팩은 이 기기의 목록과 합쳐요.":
     "Created and received puzzles and puzzle packs are merged with those on this device.",
-  "연습·기본 퍼즐·스프린트·규칙 원정·시간차 진행도, 달성한 업적과 내 규칙은 백업에 있을 때만 바뀌어요.":
-    "Practice, built-in puzzle, Sprint, Expedition, and Time Shift progress, unlocked achievements, and saved rules change only if present in the backup.",
   "백업을 저장하지 못했어요. 기존 데이터는 그대로예요.": "Could not save the backup. Your existing data is intact.",
   "백업을 불러왔어요 · 기록 {records}개, 리플레이 {replays}개": "Backup loaded · {records} records, {replays} replays",
 

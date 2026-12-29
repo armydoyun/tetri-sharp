@@ -139,11 +139,10 @@ const journal = ({
       handling: toEngineHandling(HANDLING),
       seed: actualSeed,
       mode,
-      legacyArsSpin: true,
     });
     const versus = mode.versus
       ? (() => {
-          const cpu = createGame({ rules, seed: actualSeed, mode, legacyArsSpin: true });
+          const cpu = createGame({ rules, seed: actualSeed, mode });
           return {
             cpu,
             bot: createBot({ game: cpu, rotation: ROTATIONS[rules.rotation], level: mode.versus, seed: actualSeed }),
@@ -698,11 +697,6 @@ const CASES = {
   }),
   "sprint40-clear-new-best": fromRun(() => sprintClear(), { storage: withSplitsBest([20, 40, 60, 90]), probes: true }),
   "sprint40-clear-all-ahead": fromRun(() => sprintClear(), { storage: withSplitsBest([120, 240, 360, 480]) }),
-  "sprint40-clear-best-without-splits": fromRun(() => sprintClear(), {
-    storage: run => ({
-      records: { "sprint40|modern": [recordOf(run, { frames: run.frames + 50, splits: undefined })] },
-    }),
-  }),
   "sprint40-clear-outside-top10": fromRun(() => sprintClear(), { storage: fasterList }),
   "sprint40-clear-race-buttons": fromRun(() => sprintClear(), {
     after: async (page, snap) => {
@@ -762,7 +756,6 @@ const CASES = {
     await snap("결과");
   }),
   "endless-over": fromRun(() => journal({ id: "endless", player: botPlayer({ dropAfter: 900 }) }), { probes: true }),
-  "zen-over": fromRun(() => journal({ id: "zen", player: botPlayer({ dropAfter: 900 }) })),
   "master-over": fromRun(() => journal({ id: "master", player: botPlayer({ dropAfter: 900 }) })),
   "survival-over-short": fromRun(() => journal({ id: "survival", player: spam() }), { probes: true }),
   "survival-over-long": fromRun(() => journal({ id: "survival", player: botPlayer({ dropAfter: 2400 }) }), {

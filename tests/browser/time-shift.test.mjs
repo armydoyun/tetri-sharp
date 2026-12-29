@@ -204,14 +204,8 @@ test("시간차: 다섯 단계를 완주하고 이어하기와 백업으로 같�
       for (let turn = 0; turn < turns; turn++) {
         await placeAt(solution.record[turn]);
         if (index === 0 && turn === 0) {
-          // PR #101 형식에는 버전 필드가 없었다.
+          // 첫 플레이 도중에도 이어서 할 수 있다.
           await page.click("#pause-game");
-          await page.evaluate(() => {
-            const key = "tetrisharp:run:suspended";
-            const entry = JSON.parse(localStorage.getItem(key));
-            delete entry.timeShiftVersion;
-            localStorage.setItem(key, JSON.stringify(entry));
-          });
           await restore("play");
           assert.equal(await text(page, "hud-lines"), "1 / 2");
         }

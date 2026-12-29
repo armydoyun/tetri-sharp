@@ -141,9 +141,8 @@ test("샤프 묶음은 스튜디오 묶음을 반음 올린 것이다", () => {
   assert.ok(Math.abs(ratio - Math.pow(2, 1 / 12)) < 1e-9);
 });
 
-test("효과음 설정: 예전 묶음 이름은 그 소리를 쓰던 테마로 옮긴다", () => {
-  assert.equal(sanitizeSettings({ sound: "wood" }).sound, "forest");
-  assert.equal(sanitizeSettings({ sound: "quiet" }).sound, "graphite");
+test("효과음 설정: 테마 키만 받고 나머지는 테마 따라가기", () => {
+  assert.equal(sanitizeSettings({ sound: "wood" }).sound, "theme");
   assert.equal(sanitizeSettings({ sound: "retro" }).sound, "retro");
   assert.equal(sanitizeSettings({ sound: "없음" }).sound, "theme");
 });

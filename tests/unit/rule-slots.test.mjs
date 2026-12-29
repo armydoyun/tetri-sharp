@@ -16,25 +16,23 @@ import { findMode } from "../../js/modes/index.js";
 const retro = sanitizeRuleBody(PRESETS.retro);
 const arcade = sanitizeRuleBody(PRESETS.arcade);
 
-test("내 규칙: 처음에는 기존 Custom 규칙을 '내 규칙 1'로 옮긴다", () => {
-  const store = createStore(memoryBackend());
-  store.set("customRules", retro);
-  const slots = createRuleSlots(store);
+test("내 규칙: 처음에는 Modern 바탕의 '내 규칙 1' 한 칸이다", () => {
+  const slots = createRuleSlots(createStore(memoryBackend()));
   assert.equal(slots.read().slots.length, 1);
   assert.equal(slots.active().name, "내 규칙 1");
-  assert.deepEqual(slots.active().body, retro);
+  assert.deepEqual(slots.active().body, sanitizeRuleBody(PRESETS.modern));
 });
 
-test("내 규칙: 새 칸은 고른 칸이 되고, 지금 고른 규칙은 이전 키(customRules)에도 같이 적힌다", () => {
+test("내 규칙: 새 칸은 고른 칸이 되고, 이름·내용을 고치고 지운다", () => {
   const store = createStore(memoryBackend());
   const slots = createRuleSlots(store);
   assert.equal(slots.add("받은 규칙", arcade), true);
   assert.equal(slots.read().active, 1);
-  assert.deepEqual(store.get("customRules", null), arcade, "이전 버전·백업이 읽는 키");
+  assert.deepEqual(slots.active().body, arcade);
   assert.equal(slots.add("받은 규칙", retro), true);
   assert.equal(slots.active().name, "받은 규칙 2", "이름이 겹치면 번호");
   slots.select(0);
-  assert.deepEqual(store.get("customRules", null), slots.read().slots[0].body);
+  assert.deepEqual(slots.active().body, slots.read().slots[0].body);
   slots.rename("  내   대회 규칙  ");
   assert.equal(slots.active().name, "내 대회 규칙");
   slots.update(retro);

@@ -1,7 +1,5 @@
 // 내 규칙: 이름을 붙인 Custom 규칙 여러 개(최대 10개)와 지금 고른 하나.
 // 저장 형식: { slots: [{ name, body }], active: 번호 }.
-// 이전 버전과 백업은 "customRules"(규칙 하나)만 안다 → 지금 고른 규칙을 그 키에도 늘 같이 적는다.
-// 처음 읽을 때 이 키가 없으면 기존 "customRules"를 "내 규칙 1"로 옮긴다.
 import { MODERN } from "../rules/presets.js";
 import { sanitizeRuleBody } from "../rules/sanitize.js";
 import { t } from "../i18n/index.js";
@@ -34,12 +32,11 @@ export const sanitizeRuleSlots = raw => {
 export const createRuleSlots = store => {
   const read = () =>
     sanitizeRuleSlots(store.get(RULE_SLOTS_KEY, null)) ?? {
-      slots: [{ name: t("내 규칙 {n}", { n: 1 }), body: sanitizeRuleBody(store.get("customRules", MODERN) ?? MODERN) }],
+      slots: [{ name: t("내 규칙 {n}", { n: 1 }), body: sanitizeRuleBody(MODERN) }],
       active: 0,
     };
   const write = state => {
     store.set(RULE_SLOTS_KEY, state);
-    store.set("customRules", state.slots[state.active].body);
     return state;
   };
   /** 이름이 겹치면 뒤에 번호를 붙인다("받은 규칙", "받은 규칙 2") */

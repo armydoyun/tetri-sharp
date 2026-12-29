@@ -14,7 +14,7 @@ const APP = "tetri-sharp";
 const MAX_INPUTS = 500000;
 
 /** JSON에는 Infinity가 없으므로 SDF ∞는 -1로 적는다. */
-// dcd는 켰을 때만 적는다 → 끈 판의 리플레이는 예전 모양 그대로다
+// dcd는 켰을 때만 적는다(0 = 끄기)
 const encodeHandling = h => ({
   das: h.das,
   arr: h.arr,
@@ -44,9 +44,9 @@ const resultOf = state => ({
 
 /**
  * 한 판을 기록한다. 게임 루프가 step() 직전에 input()을 부른다.
- * @param {{ seed: number, mode: { id: string }, rules: any, handling: any, legacyArsSpin?: boolean }} options
+ * @param {{ seed: number, mode: { id: string }, rules: any, handling: any }} options
  */
-export const createRecorder = ({ seed, mode, rules, handling, legacyArsSpin = false }) => {
+export const createRecorder = ({ seed, mode, rules, handling }) => {
   /** @type {number[][]} */
   const inputs = [];
   /** @type {any[][]} */
@@ -73,7 +73,6 @@ export const createRecorder = ({ seed, mode, rules, handling, legacyArsSpin = fa
         seed,
         mode: mode.id,
         rules: { ...rules },
-        ...(rules.rotation === "ars" && rules.tspin === "threeCorner" && !legacyArsSpin ? { arsSpinFacing: true } : {}),
         handling: encodeHandling(handling),
         inputs,
         changes,
@@ -97,7 +96,6 @@ export const createPlayer = (replay, findMode, onSpawn) => {
     seed: replay.seed,
     mode,
     onSpawn,
-    legacyArsSpin: replay.arsSpinFacing !== true,
   });
   // 결과 화면에서만 사용하는 대전 기록은 CPU가 실제로 누른 입력도 저장한다.
   const opponent = replay.cpu ? createPlayer(replay.cpu, findMode) : null;
@@ -208,7 +206,6 @@ export const sanitizeReplay = (raw, findMode) => {
     seed,
     mode: mode.id,
     rules,
-    ...(raw.arsSpinFacing === true ? { arsSpinFacing: true } : {}),
     handling: decodeHandling(raw.handling),
     inputs,
     changes,
@@ -235,8 +232,7 @@ export const replayMatches = (replay, entry) =>
   replay.result.pieces === entry.pieces &&
   replay.result.score === (entry.score ?? replay.result.score);
 
-/** 예전 형식(기록표마다 리플레이 하나)도 목록으로 읽는다. */
-const toList = value => (Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
+const toList = value => (Array.isArray(value) ? value : []);
 const newest = list => list.reduce((d, r) => (String(r?.date) > d ? String(r?.date) : d), "");
 
 /** @param {ReturnType<typeof import("../storage/store.js").createStore>} store */
@@ -274,10 +270,6 @@ export const createReplayStore = (store, findMode) => {
       }
       map[key] = map[key].slice(0, 1);
       return store.set("replay:best", map);
-    },
-    /** 예전 방식: 1위 리플레이만 바꾼다 */
-    saveBest(key, replay) {
-      return this.saveRanked(key, replay, [replay.result]);
     },
     ranked,
     best: key => ranked(key)[0] ?? null,

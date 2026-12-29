@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RANK_ORDER, RANK_STEPS, nextRankStep, rankOf } from "../../js/modes/ranks.js";
-import { MODES, ZEN, findMode } from "../../js/modes/index.js";
+import { MODES, findMode } from "../../js/modes/index.js";
 
 test("랭크: 기준을 넘을 때마다 D → C → B → A → S → S+", () => {
   const sprint = findMode("sprint40");
@@ -30,9 +30,9 @@ test("랭크는 메뉴의 모든 기본 모드에 있고, 기준은 갈수록 �
   }
 });
 
-test("랭크가 없는 경우: 기록 없음, 이전 규칙 모드", () => {
+test("랭크가 없는 경우: 기록 없음, 연습", () => {
   assert.equal(rankOf(findMode("sprint40"), null), null);
-  assert.equal(rankOf(ZEN, { lines: 500 }), null, "이전 규칙 Endless는 랭크를 매기지 않는다");
+  assert.equal(rankOf(findMode("practice-free"), { lines: 500 }), null, "랭크 기준이 없는 모드는 매기지 않는다");
 });
 
 test("다음 랭크 기준: 지금 랭크의 바로 위, S+면 없다", () => {

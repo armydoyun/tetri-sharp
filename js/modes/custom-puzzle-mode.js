@@ -14,7 +14,7 @@ export const goalLabel = goal =>
   goal.kind === "lines" ? t("{n}줄 지우기", { n: goal.lines ?? 1 }) : (KIND_NAMES[goal.kind] ?? KIND_NAMES.pc);
 
 /**
- * 처음 형식(Modern·홀드 없음·중력 없음)과 다른 규칙을 짧게: "20G · 홀드 · ARS 회전"
+ * 새 퍼즐의 기본(Modern·홀드 없음·중력 없음)과 다른 규칙을 짧게: "20G · 홀드 · ARS 회전"
  * @param {CustomPuzzle} puzzle
  */
 export const ruleSummary = puzzle => {

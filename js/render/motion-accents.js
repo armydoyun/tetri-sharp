@@ -9,10 +9,10 @@ import { drawTSpin } from "./tspin-effects.js";
 const MATERIALS = {
   modern: ["rule", 0.065, 290],
   retro: ["paper", 0.075, 230],
-  minimal: ["measure", 0.048, 355],
+  blueprint: ["measure", 0.048, 355],
   graphite: ["rule", 0.04, 215],
   frame: ["double", 0.06, 260],
-  stone: ["grain", 0.09, 290],
+  sand: ["grain", 0.09, 290],
   midnight: ["double", 0.046, 390],
   forest: ["brush", 0.092, 350],
   white: ["rule", 0.05, 245],

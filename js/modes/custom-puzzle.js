@@ -1,7 +1,6 @@
 // 만든 퍼즐: 판·피스 순서·목표·규칙·중력·처음 홀드 피스·제목. 링크 코드로 오가고, 같은 코드면 같은 퍼즐이다.
 //
 // 링크 코드
-//   1.<보드 hex 50자>.<피스>                          처음 형식. Modern·홀드 없음·중력 없음·판 비우기로 연다
 //   2.<설정>.<높이 + 보드 hex>.<피스>[.<제목·설명>]   설정은 "_"로 이은 짧은 기호, 규칙은 바탕 규칙과 다른 것만
 // 계획: docs/PUZZLE_MAKER.md "링크 형식 2."
 import { fromBase64Url, toBase64Url } from "../core/base64url.js";
@@ -53,7 +52,7 @@ export const CHECKED_TRIED = 2;
  */
 export const baseRules = base => sanitizeRuleBody({ ...(PRESETS[base] ?? MODERN), hold: { enabled: false } });
 
-/** 처음 형식(1.)과 새 퍼즐의 규칙: Modern에서 홀드만 끈 것 */
+/** 새 퍼즐의 규칙: Modern에서 홀드만 끈 것 */
 export const DEFAULT_RULES = Object.freeze(baseRules("modern"));
 
 /** 빠진 값은 기본값으로, 규칙은 허용된 값으로 @param {CustomPuzzle} p @returns {FullPuzzle} */
@@ -220,15 +219,6 @@ export const encodePuzzle = (puzzle, { checked = false } = {}) => {
   return ["2", tokens.join("_") || "-", encodeBoard(p.cells), p.pieces, ...(text ? [text] : [])].join(".");
 };
 
-/** 처음 형식(1.) */
-const decodeV1 = (board, pieces) => {
-  if (board?.length !== PUZZLE_CELLS / 4 || /[^0-9a-f]/.test(board)) return null;
-  const cells = Uint8Array.from(
-    board.split("").flatMap(digit => [3, 2, 1, 0].map(b => (Number.parseInt(digit, 16) >> b) & 1))
-  );
-  return normalizePuzzle({ cells, pieces: pieces ?? "" });
-};
-
 /**
  * 링크 코드 → 퍼즐. 읽을 수 없으면 null. 모르는 설정 기호는 건너뛴다(나중 형식과 섞여도 열리게).
  * @param {unknown} code
@@ -238,8 +228,7 @@ export const decodePuzzle = code => {
   if (typeof code !== "string" || code.length > MAX_CODE) return null;
   const parts = code.split(".");
   let p = null;
-  if (parts[0] === "1" && parts.length === 3) p = decodeV1(parts[1], parts[2]);
-  else if (parts[0] === "2" && (parts.length === 4 || parts.length === 5)) {
+  if (parts[0] === "2" && (parts.length === 4 || parts.length === 5)) {
     const [, settings, board, pieces, text] = parts;
     const cells = decodeBoard(board);
     if (!cells || !/^[\w~-]*$/.test(settings) || (text !== undefined && !/^[\w-]+$/.test(text))) return null;

@@ -235,7 +235,7 @@ test("이어서 하기: 날짜 도전, 최고 기록과 달리기, 리플레이 
       localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }));
       localStorage.setItem("tetrisharp:replay:last", JSON.stringify(replay));
       localStorage.setItem("tetrisharp:records", JSON.stringify({ "sprint40|modern": [record] }));
-      localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ "sprint40|modern": replay }));
+      localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ "sprint40|modern": [replay] }));
     },
     fixture,
     { frameClock: true }
