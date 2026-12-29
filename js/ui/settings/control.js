@@ -61,6 +61,20 @@ const TOUCH_MODE_HINTS = {
     "좌우로 밀어 이동, 한 손가락 탭으로 90도·두 손가락 탭으로 180도 회전, 아래로 튕겨 하드 드롭, 위로 밀어 홀드",
 };
 
+/** @type {ReadonlyArray<[string, string]>} */
+const FINESSE_OPTIONS = [
+  ["off", t("끄기")],
+  ["show", t("표시")],
+  ["sound", t("소리")],
+  ["restart", t("재시작")],
+];
+const FINESSE_HINTS = {
+  off: "판 중에는 알리지 않아요. 피네스 자유 연습은 늘 표시해요",
+  show: "필요한 것보다 키를 더 눌러 하드 드롭하면 바로 알려요",
+  sound: "표시와 함께 효과음을 내요. 효과음 크기가 0이면 소리는 나지 않아요",
+  restart: "실수하면 새 판을 시작해요. 그만둔 판은 기록에 남지 않아요. 자유 연습·느긋한 무한은 알리기만 해요",
+};
+
 const formatValue = (key, v) => (key === "sdf" ? (v >= SDF_INFINITE ? t("즉시") : t("{n}배", { n: v })) : `${v} ms`);
 
 /** @type {ReadonlyArray<[string, string]>} */
@@ -173,6 +187,22 @@ export const createControlSection = ({ dialog, getSettings, update, render, setA
           value: getSettings().touchMode,
           onChange: v => {
             update({ touchMode: v });
+            render();
+          },
+        }),
+      }),
+      fieldRow({
+        id: "set-finesse",
+        label: t("피네스 실수 알림"),
+        hint: t(FINESSE_HINTS[getSettings().finesseAlert]),
+        control: segmented({
+          wrap: true,
+          id: "set-finesse",
+          label: t("피네스 실수 알림"),
+          options: FINESSE_OPTIONS,
+          value: getSettings().finesseAlert,
+          onChange: v => {
+            update({ finesseAlert: v });
             render();
           },
         }),

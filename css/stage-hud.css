@@ -94,6 +94,48 @@
   }
 }
 
+/* 휴대폰(한 줄 정보 칸)에서 고른 실시간 수치(.is-extra)는 둘째 줄에 둔다. 첫 줄은 전과 같고, 늘어난 높이만큼
+   보드를 줄인다. 낮은 마우스 창의 CPU 대전은 정보 칸이 보드 옆이라(versus-layout.css) 여기 들지 않는다 */
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 521px), (max-width: 479px) {
+  .hud > [data-hud="pps"].is-extra {
+    display: block;
+  }
+
+  body.has-live-stats {
+    --live-h: 40px;
+  }
+
+  body.has-live-stats .hud {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  body.has-live-stats .hud > div {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+
+  body.has-live-stats .hud > .is-off {
+    display: none;
+  }
+
+  body.has-live-stats .hud > [data-hud="time"] {
+    flex-grow: 2;
+  }
+
+  /* 줄 바꿈 */
+  body.has-live-stats .hud::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  body.has-live-stats .hud > .is-extra {
+    order: 2;
+    border-top: var(--border-w) solid var(--border);
+  }
+}
+
 /* PB 대비: 앞서면 강조색, 뒤처지면 보조색(부호로도 구분된다) */
 .hud-split[data-ahead="true"] {
   color: var(--accent);

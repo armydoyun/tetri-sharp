@@ -51,13 +51,23 @@ export function modeObjective(m) {
   return instruction ? t(instruction) : t("T 하나로 {kind} 만들기", { kind: m.description });
 }
 
-/** 모드가 쓰는 수치 칸만 남긴다(끈 칸도 자리는 CSS가 정한다) */
-export const showModeHud = (m, replay = false) => {
+/**
+ * 모드가 쓰는 수치 칸만 남긴다(끈 칸도 자리는 CSS가 정한다).
+ * stats(설정 hudStats)는 초당 피스를 보이는 모드의 판에만 적용한다: 끈 초당 피스는 빼고, 고른 수치를 더한다.
+ * 더한 칸(.is-extra)은 휴대폰 세로에서 둘째 줄로 간다.
+ * @param {any} m @param {boolean} [replay] @param {{ pps: boolean, kpp: boolean, finesse: boolean }} [stats]
+ */
+export const showModeHud = (m, replay = false, stats) => {
   const items = m.hud ?? ["time", "score", "level", "lines", "pieces", "pps"];
+  const live = !replay && stats && items.includes("pps") ? stats : null;
+  const added = live ? ["kpp", "finesse"].filter(key => live[key] && !items.includes(key)) : [];
   for (const cell of document.querySelectorAll(".hud [data-hud]")) {
     const item = cell.getAttribute("data-hud");
-    cell.classList.toggle("is-off", !items.includes(item) || (replay && (item === "split" || item === "time")));
+    const shown = (items.includes(item) || added.includes(item)) && !(item === "pps" && live && !live.pps);
+    cell.classList.toggle("is-off", !shown || (replay && (item === "split" || item === "time")));
+    cell.classList.toggle("is-extra", shown && (added.includes(item) || (item === "pps" && added.length > 0)));
   }
+  document.body.classList.toggle("has-live-stats", added.length > 0);
 };
 
 /**
@@ -81,6 +91,7 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     lines: $("hud-lines"),
     pieces: $("hud-pieces"),
     pps: $("hud-pps"),
+    kpp: $("hud-kpp"),
     split: $("hud-split"),
     streak: $("hud-streak"),
     finesse: $("hud-finesse"),
@@ -162,7 +173,11 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     setText(cells.finesse, fin ? `${fin.faults} / ${fin.judged}` : "0 / 0");
     // 너무 일찍 끝난 판: 결과 카드처럼 정보 칸도 —(피스 몇 개의 초당 속도는 뜻이 없다)
     const pps = frame ? (stats.pieces / (frame / 60)).toFixed(2) : "0.00";
-    setText(cells.pps, screen === "results" && game && isShortGame(mode, game.state) ? "—" : pps);
+    const short = screen === "results" && game && isShortGame(mode, game.state);
+    setText(cells.pps, short ? "—" : pps);
+    // 판 통계(ui/stats.js)의 KPP와 같은 셈
+    const kpp = stats.pieces ? (game.state.tally.inputs / stats.pieces).toFixed(2) : "0.00";
+    setText(cells.kpp, short ? "—" : kpp);
     const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
     setText(cells.split, formatSplitComparison(delta));
     const ahead = delta === null ? undefined : String(delta < 0);

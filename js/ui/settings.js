@@ -114,6 +114,8 @@ export const createSettingsUI = ({
         gameSurface: DEFAULT_SETTINGS.gameSurface,
         access: defaultAccess(),
         touchMode: DEFAULT_SETTINGS.touchMode,
+        finesseAlert: DEFAULT_SETTINGS.finesseAlert,
+        hudStats: { ...DEFAULT_SETTINGS.hudStats },
       });
       notice.textContent = t("설정을 기본값으로 되돌렸어요. 기록은 그대로예요.");
       render();
