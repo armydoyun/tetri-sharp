@@ -6,6 +6,7 @@ import { advanceSplits, tookSplitLead } from "../modes/splits.js";
 import { settleBattleFrame } from "../modes/versus.js";
 import { t } from "../i18n/index.js";
 import { hasHintControls } from "./mode-views/traits.js";
+import { finesseAlertFor } from "../modes/finesse-alert.js";
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const FRAME_MS = 1000 / 60;
@@ -31,6 +32,7 @@ const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
  *   announce: (event: any) => void,
  *   announceText: (lines: string[]) => void,
  *   feedback: (events: any[]) => void,
+ *   restartForFinesse: () => void,
  * }} deps
  */
 export const createLoop = ({
@@ -64,6 +66,7 @@ export const createLoop = ({
   announce,
   announceText,
   feedback,
+  restartForFinesse,
 }) => {
   const countdownEl = $("countdown");
 
@@ -76,6 +79,8 @@ export const createLoop = ({
     if (trackPuzzle) puzzleReview.track(session.game.state, puzzleStep);
     session.recorder?.input(held, pressed);
     const hadActive = Boolean(session.game.state.active);
+    // 고정하면 레벨(중력)이 오를 수 있어 step() 전에 잰다
+    const instantGravity = session.game.gravity === Infinity;
     const events = session.game.step({ held, pressed });
     if (session.firstSprint) sprintGuide.observe(events, reconstructing);
     if (session.versus) {
@@ -87,7 +92,17 @@ export const createLoop = ({
     if (trackPuzzle) puzzleReview.finish(session.game.state, events);
     if (hasHintControls(session.mode) && events.some(event => event.type === "lock")) resetLessonHint();
     const extra = session.finesse?.frame(held, pressed, hadActive, events) ?? 0;
-    if (!reconstructing && extra > 0 && session.mode.finesse) announceText([t("피네스 +{n}", { n: extra })]);
+    const alert =
+      !reconstructing && extra > 0 && !instantGravity
+        ? finesseAlertFor(session.mode, getSettings().finesseAlert)
+        : "off";
+    // 끝난 판(마지막 피스의 실수)은 결과를 남긴다. 새 판이 시작되므로 이번 프레임의 나머지는 버린다
+    if (alert === "restart" && !session.game.state.over) {
+      restartForFinesse();
+      announceText([t("피네스 +{n}", { n: extra }), t("다시 시작")]);
+      sfx.play("miss");
+      return;
+    }
     if (session.mode.splits) {
       const previous = session.splits;
       session.splits = advanceSplits(
@@ -113,8 +128,11 @@ export const createLoop = ({
     for (const e of events) {
       if (!session.versus || e.type !== "lock" || !e.lines) announce(e);
     }
+    // 같은 고정의 줄 삭제 글씨에 덮이지 않게 그다음에 띄운다
+    if (alert !== "off") announceText([t("피네스 +{n}", { n: extra })]);
     renderer.addEvents(events);
     sfx.events(events);
+    if (alert === "sound" || alert === "restart") sfx.play("miss");
     feedback(events);
     if (events.some(e => e.type === "gameOver" || e.type === "finish")) finish();
   };

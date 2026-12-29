@@ -195,7 +195,8 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
 }
 
 .board {
-  --board-height: calc(100vh - var(--chrome-h) - var(--under-h) + var(--chrome-save, 0px));
+  /* --live-h: 휴대폰에서 고른 실시간 수치의 둘째 줄(css/stage-hud.css) */
+  --board-height: calc(100vh - var(--chrome-h) - var(--under-h) - var(--live-h, 0px) + var(--chrome-save, 0px));
   /* 상한 880px: 큰 화면에서도 앱 폭(1120px) 안에 정보 칸과 함께 들어간다. 높이가 모자라면 높이에 맞춘다 */
   --board-width: min(880px, calc(100cqi - var(--board-inline-reserve)), max(80px, calc(var(--board-height) * var(--board-ratio))));
   display: block;
@@ -205,7 +206,7 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
 
 @supports (height: 100dvh) {
   .board {
-    --board-height: calc(100dvh - var(--chrome-h) - var(--under-h) + var(--chrome-save, 0px));
+    --board-height: calc(100dvh - var(--chrome-h) - var(--under-h) - var(--live-h, 0px) + var(--chrome-save, 0px));
   }
 }
 

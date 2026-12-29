@@ -487,6 +487,11 @@ const run = createRun({
     touch.setEnabled(on);
   },
   padHeld: () => padRef?.held ?? 0,
+  releaseInput: () => {
+    keyboard.releaseAll();
+    touch.releaseAll();
+    gestures.releaseAll();
+  },
   resetLessonHint: () => resetLessonHint(),
   backList: () => backList(),
   replayView: () => replayView,
@@ -810,6 +815,8 @@ const settingsUI = createSettingsUI({
     applyTouch();
     applyScheme();
     if (session.game && session.screen !== "replay") {
+      // 정보 칸에 고른 수치는 지금 판에도 바로 반영한다
+      if (!sceneView.current) showModeHud(session.mode, false, settings.hudStats);
       applyRunHandling(settings.handling);
       runs.journal?.action("handling", settings.handling);
       runs.save();
@@ -1676,6 +1683,7 @@ const loop = createLoop({
   announce,
   announceText,
   feedback,
+  restartForFinesse: run.restartForFinesse,
 });
 
 // ---- 리플레이 공유 · 그 기록과 달리기 ----

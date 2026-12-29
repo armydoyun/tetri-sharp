@@ -69,6 +69,17 @@ export const sanitizeAccess = raw => {
   return out;
 };
 
+/** 판 중 피네스 실수 알림: 끔 · 표시 · 표시+소리 · 실수하면 다시 시작(성립하는 판은 js/modes/finesse-alert.js) */
+export const FINESSE_ALERT_OPTIONS = Object.freeze(["off", "show", "sound", "restart"]);
+/** 정보 칸에 골라 보는 실시간 수치와 처음 값(처음 값 = 고르기 전 화면) */
+export const DEFAULT_HUD_STATS = Object.freeze({ pps: true, kpp: false, finesse: false });
+const sanitizeHudStats = raw =>
+  /** @type {typeof DEFAULT_HUD_STATS} */ (
+    Object.fromEntries(
+      Object.entries(DEFAULT_HUD_STATS).map(([key, on]) => [key, typeof raw?.[key] === "boolean" ? raw[key] : on])
+    )
+  );
+
 /** 터치 조작 방식: buttons(보드 아래 버튼) · gestures(보드를 밀고 두드리기) */
 const TOUCH_MODE_OPTIONS = Object.freeze(["buttons", "gestures"]);
 
@@ -125,6 +136,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gameSurface: "dark",
   access: Object.freeze(defaultAccess()),
   touchMode: "buttons",
+  finesseAlert: "off",
+  hudStats: DEFAULT_HUD_STATS,
 });
 
 export const VOLUME_LIMITS = Object.freeze({ min: 0, max: 100, step: 5, default: 0 });
@@ -193,6 +206,8 @@ export const sanitizeSettings = raw => {
     gameSurface: GAME_SURFACE_OPTIONS.includes(s.gameSurface) ? s.gameSurface : "dark",
     access: sanitizeAccess(s.access),
     touchMode: TOUCH_MODE_OPTIONS.includes(s.touchMode) ? s.touchMode : "buttons",
+    finesseAlert: FINESSE_ALERT_OPTIONS.includes(s.finesseAlert) ? s.finesseAlert : "off",
+    hudStats: sanitizeHudStats(s.hudStats),
   };
 };
 

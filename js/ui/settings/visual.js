@@ -31,6 +31,13 @@ const GAME_SURFACE_HINTS = {
   scheme: "게임 중 보드 둘레도 위의 화면 색을 따라요. 보드 색은 게임 테마가 정하고, 아래 미리보기에 그대로 보여요",
 };
 
+/** 정보 칸에 골라 보는 실시간 수치 */
+const HUD_STAT_ROWS = [
+  ["pps", t("정보 칸: 초당 피스"), t("휴대폰 세로에서는 아래 두 수치 중 하나를 켰을 때만 함께 보여요")],
+  ["kpp", t("정보 칸: 피스당 입력"), t("놓은 피스 하나에 누른 키 수(KPP)")],
+  ["finesse", t("정보 칸: 피네스 실수"), t("실수한 피스 / 판정한 피스. 하드 드롭으로 바로 놓은 피스만 세요")],
+];
+
 /**
  * 미리보기 재생 상태도 여기서 갖는다(대화상자를 다시 그리거나 닫을 때 stopPreview·syncPreview).
  * @param {{
@@ -221,6 +228,19 @@ export const createVisualSection = ({
           value: visual.inputs,
           onChange: v => setVisual("inputs", v),
         }),
+      }),
+      ...HUD_STAT_ROWS.map(([key, label, hint]) => {
+        const id = `set-hud-${key}`;
+        return fieldRow({
+          id,
+          label,
+          hint,
+          control: toggle({
+            id,
+            checked: getSettings().hudStats[key],
+            onChange: on => update({ hudStats: { ...getSettings().hudStats, [key]: on } }),
+          }),
+        });
       }),
       fieldRow({
         id: "set-lang",

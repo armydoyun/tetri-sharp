@@ -701,6 +701,10 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       handling = withRules(next);
     },
     ghostY,
+    /** 지금 낙하 속도(프레임당 칸, 20G 이상은 Infinity) */
+    get gravity() {
+      return currentGravity();
+    },
     /**
      * 바깥 사정으로 판을 끝낸다(대전에서 상대가 먼저 막혔을 때 등). 이미 끝났으면 아무것도 하지 않는다.
      * @returns {any[]} 이벤트(finish)

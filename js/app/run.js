@@ -55,6 +55,7 @@ export const countdownFrames = settings => COUNTDOWN_FRAMES[settings.access.coun
  *   applyTouch: () => void,
  *   setInputEnabled: (on: boolean) => void,
  *   padHeld: () => number,
+ *   releaseInput: () => void,
  *   resetLessonHint: () => void,
  *   backList: () => null | { label: string, open: () => void },
  *   replayView: () => any,
@@ -89,6 +90,7 @@ export const createRun = ({
   applyTouch,
   setInputEnabled,
   padHeld,
+  releaseInput,
   resetLessonHint,
   backList,
   replayView,
@@ -244,7 +246,7 @@ export const createRun = ({
       : createRecorder({ seed, mode: m, rules: session.rules, handling: session.game.handling });
     session.finesse = createFinesseTracker(session.game, ROTATIONS[session.rules.rotation]);
     session.splits = [];
-    showModeHud(m);
+    showModeHud(m, false, getSettings().hudStats);
     session.resultPbSplits = m.splits ? records.best(m, session.rules)?.splits : undefined;
     session.pbSplits = target?.splits ?? session.resultPbSplits;
     if (restored) {
@@ -510,7 +512,19 @@ export const createRun = ({
     );
   }
 
+  /**
+   * 피네스 실수로 다시 시작(설정 finesseAlert). 직접 "다시 시작"한 것과 같다: 그만둔 판은 기록표·리플레이·스프린트
+   * 최근 판에 남지 않고, 이미 이룬 플레이 업적만 남는다.
+   */
+  const restartForFinesse = () => {
+    keepAbandonedAchievements();
+    // 방금 누른 하드 드롭·방향키가 새 판으로 새지 않게 뗀 것으로 친다(패드는 start가 padIgnored로 거른다)
+    releaseInput();
+    start(session.mode, session.rules, session.race?.target, undefined, null, true);
+  };
+
   return {
+    restartForFinesse,
     showPanel,
     setScreen,
     toMenu,
