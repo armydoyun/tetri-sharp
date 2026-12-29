@@ -272,8 +272,10 @@ export const createHome = ({
     const active = t("규칙 · {name}", { name: ruleLabel(ruleSet.name) });
     $("active-rules").textContent = custom ? `${active} · ${gravitySetting}` : active;
     const modeRow = m => {
-      const best = records.best(m, ruleSet);
-      const rank = rankOf(m, best, ruleSet);
+      // 고른 규칙으로는 성립하지 않는 모드(T-spin 없는 규칙의 TSD 도전)는 실제로 쓸 규칙의 기록을 보인다
+      const rules = m.rulesFor?.(ruleSet) ?? ruleSet;
+      const best = records.best(m, rules);
+      const rank = rankOf(m, best, rules);
       const appliedGravity = custom
         ? m.gravityFor && ruleSet.gravityMode !== "fixed"
           ? t("모드별 중력")
@@ -284,7 +286,7 @@ export const createHome = ({
         "aria-description": appliedGravity,
         titleMeta: true,
         title: m.name,
-        desc: m.description,
+        desc: rules === ruleSet ? m.description : t("T-spin이 없는 규칙이라 모던 규칙으로 해요"),
         meta: best
           ? t("최고 기록 {record}", { record: m.formatRecord(best) }) + (rank ? ` · ${rankLabel(rank)}` : "")
           : "",

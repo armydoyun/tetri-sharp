@@ -46,6 +46,7 @@ export const saveResult = (run, stores) => {
       pieces: state.stats.pieces,
       score: state.score,
       level: state.level,
+      ...mode.entryFields?.(state),
       ...(mode.splits ? { splits: run.splits } : {}),
       playerName: run.playerName,
       date: new Date().toISOString(),
