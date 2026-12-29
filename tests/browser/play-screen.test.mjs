@@ -83,29 +83,91 @@ test("좁은 세로 제스처: 머리글 일시정지가 남고, 일시정지 �
   assert.equal(await shown(page, "#pause-game"), true);
   await page.locator("#pause-game").tap();
   await screenIs(page, "paused");
-  assert.equal(await shown(page, "#pause-settings"), false, "제스처 방식의 카드에는 없다");
+  assert.equal(await shown(page, "#pause-settings"), true);
   await page.locator('#pause [data-action="resume"]').tap();
   await screenIs(page, "play");
 
-  /** 설정의 조작 탭에서 방식을 바꾸고 닫는다 */
-  const switchTo = async (opener, value) => {
-    await page.locator(opener).tap();
+  /** 일시정지 카드의 설정에서 조작 방식을 바꾸고 닫는다 */
+  const switchTo = async value => {
+    await page.locator("#pause-settings").tap();
     await page.locator("#settings[open]").waitFor();
+    await page.locator('#settings .dialog-tabs [data-value="control"]').tap();
     await page.locator(`#set-touch-mode [data-value="${value}"]`).tap();
     await page.keyboard.press("Escape");
     await page.locator("#settings").waitFor({ state: "hidden" });
     await screenIs(page, "paused");
+    await page.waitForFunction(() => document.activeElement?.id === "pause-settings");
   };
-  await switchTo("#open-settings", "buttons");
-  assert.equal(await shown(page, "#open-settings"), false);
-  assert.equal(await shown(page, "#pause-settings"), true);
-  await switchTo("#pause-settings", "gestures");
-  assert.equal(await shown(page, "#pause-settings"), false);
-  assert.equal(await shown(page, "#pause-game"), false, "일시정지 중에는 머리글 일시정지가 없다");
-  assert.equal(await shown(page, "#open-settings"), true);
-  await page.waitForFunction(() => document.activeElement?.getAttribute("data-action") === "resume");
+  await page.locator("#pause-game").tap();
+  await screenIs(page, "paused");
+  for (const value of ["buttons", "gestures"]) {
+    await switchTo(value);
+    assert.equal(await shown(page, "#pause-settings"), true, value);
+    assert.equal(await shown(page, "#pause-game"), false, "일시정지 중에는 머리글 일시정지가 없다");
+    assert.equal(await shown(page, "#open-settings"), value === "gestures", value);
+  }
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+/** 일시정지 막과 카드가 넘치지 않고, 모든 버튼이 화면 안에서 눌리는가 */
+const pauseProblems = page =>
+  page.evaluate(() => {
+    const out = [];
+    const panel = document.querySelector("#pause");
+    if (panel.scrollHeight > panel.clientHeight + 1) out.push(`막 ${panel.scrollHeight} > ${panel.clientHeight}`);
+    if (panel.scrollWidth > panel.clientWidth + 1) out.push("막 가로 넘침");
+    for (const el of panel.querySelectorAll(".btn, .btn-label, .panel-card")) {
+      if (!el.getClientRects().length) continue;
+      const name = el.id || el.textContent.trim().slice(0, 20);
+      const r = el.getBoundingClientRect();
+      if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${name} 밖`);
+      if (el.scrollWidth > el.clientWidth + 1) out.push(`${name} 잘림`);
+      if (el.matches(".btn") && !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))
+        out.push(`${name} 가림`);
+    }
+    return out;
+  });
+
+test("좁거나 낮은 터치 화면: 두 조작 방식 모두 일시정지 카드에서 도움말·설정을 열고 돌아온다(ko·en, 두 글꼴)", async () => {
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 568, height: 320 },
+  ])
+    for (const locale of ["ko-KR", "en-US"])
+      for (const touchMode of ["gestures", "buttons"]) {
+        const { context, page, errors } = await openPage(
+          touchMode =>
+            localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" }, touchMode })),
+          touchMode,
+          { viewport, locale, hasTouch: true, isMobile: true }
+        );
+        await clickHome(page, '[data-mode="sprint40"]');
+        await screenIs(page, "play");
+        await page.locator(touchMode === "buttons" ? '[data-touch="PAUSE"]' : "#pause-game").tap();
+        await screenIs(page, "paused");
+        for (const font of [null, "DejaVu Sans"]) {
+          if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+          const at = `${viewport.width}×${viewport.height} ${locale} ${touchMode} ${font ?? "기본 글꼴"}`;
+          assert.deepEqual(await pauseProblems(page), [], at);
+          for (const [opener, dialog, close] of [
+            ["pause-help", "#help", "#help-close"],
+            ["pause-settings", "#settings", "#settings-close"],
+          ]) {
+            await page.locator(`#${opener}`).tap();
+            await page.locator(`${dialog}[open]`).waitFor();
+            await page.locator(close).tap();
+            await page.waitForFunction(id => document.activeElement?.id === id, opener);
+            assert.equal(await page.locator("body").getAttribute("data-screen"), "paused", at);
+          }
+        }
+        await page.locator('#pause [data-action="resume"]').tap();
+        await screenIs(page, "play");
+        assert.deepEqual(errors, [], `${viewport.width}×${viewport.height} ${locale} ${touchMode}`);
+        await context.close();
+      }
 });
 
 test("좁은 세로 터치 버튼: 조작을 되풀이하고 세로로 밀어도 판 배치가 그대로고, 설정을 거쳐 계속한다", async () => {
@@ -140,20 +202,15 @@ test("좁은 세로 터치 버튼: 조작을 되풀이하고 세로로 밀어도
   await context.close();
 });
 
-test("낮은 가로 화면·데스크톱: 일시정지 카드에 도움말·설정을 더하지 않는다", async () => {
-  for (const viewport of [
-    { width: 844, height: 390 },
-    { width: 1440, height: 900 },
-  ]) {
-    const { context, page, errors } = await open("buttons", viewport);
-    await clickHome(page, '[data-mode="sprint40"]');
-    await screenIs(page, "play");
-    await page.keyboard.press("Escape");
-    await screenIs(page, "paused");
-    assert.equal(await shown(page, "#pause-help"), false);
-    assert.equal(await shown(page, "#open-help"), true);
-    assert.equal((await box(page, ".app-header")).height === 46, false);
-    assert.deepEqual(errors, []);
-    await context.close();
-  }
+test("데스크톱: 일시정지 카드에 도움말·설정을 더하지 않는다", async () => {
+  const { context, page, errors } = await open("buttons", { width: 1440, height: 900 });
+  await clickHome(page, '[data-mode="sprint40"]');
+  await screenIs(page, "play");
+  await page.keyboard.press("Escape");
+  await screenIs(page, "paused");
+  assert.equal(await shown(page, "#pause-help"), false);
+  assert.equal(await shown(page, "#open-help"), true);
+  assert.equal((await box(page, ".app-header")).height === 46, false);
+  assert.deepEqual(errors, []);
+  await context.close();
 });

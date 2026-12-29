@@ -11,16 +11,18 @@ import { comparePuzzleFingerprints, puzzleFingerprint, rateDailyPuzzle } from ".
 const DAY = 86_400_000;
 const EPOCH = Date.UTC(2026, 10, 26);
 const MAX_ATTEMPTS = 24;
-const CHALLENGE_START = Date.UTC(2026, 10, 29);
-// 홀드 요일도 어려움을 먼저 시도한다(주 1회였던 어려움을 주 2회로). 이전 날짜의 퍼즐은 바꾸지 않는다.
-const HOLD_CHALLENGE_START = Date.UTC(2026, 11, 5);
+// 함정·홀드 요일의 조합을 주마다 돌리는 기준일
+const RECIPE_ANCHOR = Date.UTC(2026, 10, 29);
 const CHALLENGE_ATTEMPTS = 16;
 // 홀드 요일은 홀드가 꼭 필요한 판만 받으므로 후보가 더 필요하다
 const HOLD_CHALLENGE_ATTEMPTS = 24;
-const VARIETY_START = Date.UTC(2026, 10, 27);
+// 앞 주의 퍼즐을 참고하는 주 묶음의 기준일
+const VARIETY_ANCHOR = Date.UTC(2026, 10, 27);
 // 같은 유형이 다섯 번 돌아오는 구간만 살펴보므로, 먼 미래의 날짜도 그 기간만 계산하면 된다.
 const VARIETY_WEEKS = 5;
 const pick = (rng, values) => values[rng.int(values.length)];
+// 기준일보다 앞선 날짜에서도 0 이상인 나머지
+const mod = (n, size) => ((n % size) + size) % size;
 
 const complete = (board, pieces, kind, hold = false) => ({
   cells: board.cells.slice(-PUZZLE_CELLS).map(Boolean),
@@ -56,7 +58,7 @@ const quad = rng => {
   return complete(board, [...front, "I"].join(""), "quad");
 };
 
-const combo = (rng, varied = false) => {
+const combo = rng => {
   const board = createBoard();
   const count = 3 + rng.int(2);
   const well = rng.int(WIDTH - 3);
@@ -69,20 +71,18 @@ const combo = (rng, varied = false) => {
     }
   }
   if (rng.int(3) !== 0) board.cells[(HEIGHT - 2) * WIDTH + well + notch] = GARBAGE;
-  if (varied) {
-    const variant = rng.int(3);
-    if (variant === 1) {
-      // 아래쪽 개구부가 한 칸 꺾인 콤보. 지우는 순서에 따라 다음 피스가 들어가는 쪽이 달라진다.
-      const side = well === 0 ? 1 : well === WIDTH - 4 ? -1 : rng.int(2) ? 1 : -1;
-      const row = HEIGHT - 3;
-      for (let x = 0; x < WIDTH; x++)
-        board.cells[row * WIDTH + x] = x >= well + side && x < well + side + 4 ? 0 : GARBAGE;
-    } else if (variant === 2) {
-      // 위에 남겨 둔 받침을 어느 줄과 함께 내릴지 결정하는 콤보.
-      const side = rng.int(2) ? well : well + 3;
-      board.cells[(HEIGHT - 3) * WIDTH + side] = GARBAGE;
-      board.cells[(HEIGHT - 4) * WIDTH + side] = GARBAGE;
-    }
+  const variant = rng.int(3);
+  if (variant === 1) {
+    // 아래쪽 개구부가 한 칸 꺾인 콤보. 지우는 순서에 따라 다음 피스가 들어가는 쪽이 달라진다.
+    const side = well === 0 ? 1 : well === WIDTH - 4 ? -1 : rng.int(2) ? 1 : -1;
+    const row = HEIGHT - 3;
+    for (let x = 0; x < WIDTH; x++)
+      board.cells[row * WIDTH + x] = x >= well + side && x < well + side + 4 ? 0 : GARBAGE;
+  } else if (variant === 2) {
+    // 위에 남겨 둔 받침을 어느 줄과 함께 내릴지 결정하는 콤보.
+    const side = rng.int(2) ? well : well + 3;
+    board.cells[(HEIGHT - 3) * WIDTH + side] = GARBAGE;
+    board.cells[(HEIGHT - 4) * WIDTH + side] = GARBAGE;
   }
   const order = Array.from({ length: count }, () => pick(rng, PIECE_TYPES));
   return complete(board, order.join(""), "combo");
@@ -116,7 +116,7 @@ const spinSetup = rng => {
   return complete(board, type + "T", triple ? "tst" : "tsd");
 };
 
-const tuck = (rng, varied = false) => {
+const tuck = rng => {
   const board = createBoard();
   const type = pick(rng, ["I", "J", "L", "O", "S", "T", "Z"]);
   const shape = ROTATIONS.srs.cells(type, rng.int(4));
@@ -132,7 +132,7 @@ const tuck = (rng, varied = false) => {
   const edge = rng.int(2) === 0 ? column : column + w - 1;
   board.cells[roofY * WIDTH + edge] = GARBAGE;
   board.cells[roofY * WIDTH + (edge > 0 ? edge - 1 : edge + 1)] = GARBAGE;
-  if (varied && rng.int(3) !== 0) {
+  if (rng.int(3) !== 0) {
     const prep = pick(rng, PIECE_TYPES);
     if (removePiece(board, prep, rng)) return complete(board, prep + type, "lines");
   }
@@ -176,15 +176,16 @@ const assessed = (puzzle, stats) => {
   return { controls, ...rateDailyPuzzle({ stats, controls }) };
 };
 
-const generateFor = (date, recent, varied) => {
+/** 후보 하나를 만들기 전마다 양보한다(Worker가 없는 화면에서 나눠 돌릴 수 있게). 고르는 결과는 양보와 상관없다. */
+function* generateFor(date, recent) {
   const key = dayKey(date);
   const offset = Math.round((date - EPOCH) / DAY);
-  const planned = WEEK[((offset % WEEK.length) + WEEK.length) % WEEK.length];
+  const planned = WEEK[mod(offset, WEEK.length)];
   const seed = dailyPuzzleSeed(key);
   const rng = createRng(seed);
-  const holdChallenge = date >= HOLD_CHALLENGE_START && planned === "hold";
-  const advanced = (date >= CHALLENGE_START && planned === "trap") || holdChallenge;
-  const recipeOffset = Math.floor((date - CHALLENGE_START) / (WEEK.length * DAY));
+  const holdChallenge = planned === "hold";
+  const advanced = planned === "trap" || holdChallenge;
+  const recipeOffset = Math.floor((date - RECIPE_ANCHOR) / (WEEK.length * DAY));
   const passes = advanced ? ["challenge", planned, "fill"] : [planned, "fill"];
   for (const [passIndex, pass] of passes.entries()) {
     const hard = pass === "challenge";
@@ -194,16 +195,17 @@ const generateFor = (date, recent, varied) => {
     let nearest = null;
     let bestPenalty = Infinity;
     for (let attempt = 1; attempt <= attempts; attempt++) {
+      yield;
       // 같은 조합에 막히면 다른 홀드 조건으로 넘어가고, 기준을 만족하는 판만 어려움으로 내보낸다.
       // 홀드 요일은 홀드가 필요한 두 조합(1: 유인 피스, 2: 앞 두 피스 순서 바꾸기)만 번갈아 쓴다.
       const recipe = holdChallenge
-        ? 1 + ((recipeOffset + Math.floor((attempt - 1) / 8)) % 2)
-        : (recipeOffset + Math.floor((attempt - 1) / 6)) % 3;
+        ? 1 + mod(recipeOffset + Math.floor((attempt - 1) / 8), 2)
+        : mod(recipeOffset + Math.floor((attempt - 1) / 6), 3);
       const puzzle = hard
         ? challenge(candidateRng, recipe)
         : passIndex === passes.length - 1 && attempt === attempts
           ? fallback(candidateRng)
-          : FAMILIES[family].make(candidateRng, varied);
+          : FAMILIES[family].make(candidateRng);
       if (!puzzle) continue;
       // 어려움만 받는 후보는 떨어질 것이 정해지면 분석을 멈춘다(홀드 요일은 홀드 없는 완주가 나와도)
       const stats = analyzeDailyPuzzle(
@@ -240,25 +242,22 @@ const generateFor = (date, recent, varied) => {
     if (nearest) return nearest;
   }
   throw new Error(`오늘의 퍼즐 생성 실패 (${key})`);
-};
+}
 
 /** 캐시는 같은 구간을 뽑을 때 계산을 줄인다. 선택은 날과 직전 같은 유형으로만 정해진다. */
-const generateWith = (date, cache) => {
+function* generateWith(date, cache) {
   if (cache.has(date)) return cache.get(date);
-  const varied = date >= VARIETY_START;
   const recent = [];
-  if (varied) {
-    const week = Math.floor((date - VARIETY_START) / (WEEK.length * DAY));
-    const weeksBack = week % VARIETY_WEEKS;
-    for (let n = weeksBack; n >= 1; n--) {
-      recent.push(puzzleFingerprint(generateWith(date - n * WEEK.length * DAY, cache)));
-    }
+  const week = Math.floor((date - VARIETY_ANCHOR) / (WEEK.length * DAY));
+  const weeksBack = mod(week, VARIETY_WEEKS);
+  for (let n = weeksBack; n >= 1; n--) {
+    recent.push(puzzleFingerprint(yield* generateWith(date - n * WEEK.length * DAY, cache)));
   }
-  const selected = generateFor(date, recent, varied);
+  const selected = yield* generateFor(date, recent);
   const result = selected.controls ? selected : { ...selected, ...assessed(selected, selected.stats) };
   cache.set(date, result);
   return result;
-};
+}
 
 /**
  * 서로 참고하는 날짜의 묶음. 날짜는 같은 요일의 앞선 날만, VARIETY_WEEKS주 단위로 끊어 참고한다(generateWith).
@@ -266,22 +265,29 @@ const generateWith = (date, cache) => {
  * @param {string} key
  */
 export const generationGroup = key => {
-  const date = Date.parse(key);
-  if (date < VARIETY_START) return key;
-  const days = Math.round((date - VARIETY_START) / DAY);
-  return `${days % WEEK.length}:${Math.floor(Math.floor(days / WEEK.length) / VARIETY_WEEKS)}`;
+  const days = Math.round((Date.parse(key) - VARIETY_ANCHOR) / DAY);
+  return `${mod(days, WEEK.length)}:${Math.floor(Math.floor(days / WEEK.length) / VARIETY_WEEKS)}`;
+};
+
+const finish = steps => {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
 };
 
 const recentDays = new Map();
-export const generateDay = key => {
-  const day = generateWith(Date.parse(key), recentDays);
+/** 날짜의 퍼즐을 조금씩 만든다. 끝까지 돌린 값이 그 날의 퍼즐이다. @param {string} key */
+export function* generateDaySteps(key) {
+  const day = yield* generateWith(Date.parse(key), recentDays);
   // 지난 퍼즐을 둘러볼 때 앞 주의 후보를 다시 만들지 않는다. 오래 떨어진 날짜는 제한한다.
   while (recentDays.size > 64) recentDays.delete(recentDays.keys().next().value);
   return day;
-};
+}
+/** @param {string} key */
+export const generateDay = key => finish(generateDaySteps(key));
 
 export const SAMPLE_START = "2026-11-26";
 export const generateSample = (start = SAMPLE_START, count = 90) => {
   const cache = new Map();
-  return Array.from({ length: count }, (_, i) => generateWith(Date.parse(start) + i * DAY, cache));
+  return Array.from({ length: count }, (_, i) => finish(generateWith(Date.parse(start) + i * DAY, cache)));
 };

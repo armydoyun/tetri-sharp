@@ -37,6 +37,18 @@ export const dailyPuzzleInfo = (family, goal) => {
   };
 };
 
+/** 화면이 가장 긴 문구만큼 자리를 잡을 때 쓰는, 나올 수 있는 모든 이름·유형·설명 */
+export const dailyPuzzleTexts = () => {
+  const infos = Object.keys(DAILY_PUZZLE_FAMILIES).map(family => dailyPuzzleInfo(family, "tsd"));
+  return {
+    names: Object.values(PUZZLE_TITLES)
+      .flat()
+      .map(name => t(name)),
+    types: infos.map(info => info.title),
+    goals: [...infos, dailyPuzzleInfo("spin", "tst")].map(info => info.description),
+  };
+};
+
 /** 지붕과 우물을 포함한 시작판의 분포로 유형별 이름을 고른다. */
 export const dailyPuzzleTitle = (family, key, cells) => {
   const choices = PUZZLE_TITLES[family];
