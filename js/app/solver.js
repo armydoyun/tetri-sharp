@@ -1,4 +1,7 @@
 // 배포본은 내장 Blob Worker를, 개발 서버는 같은 출처의 모듈 Worker를 쓴다.
+// 오늘의 퍼즐은 Worker를 못 써도 만든다: 화면 스레드에서 후보 하나씩 나눠 돌린다.
+import { dailyPuzzleSteps } from "../modes/puzzle-task.js";
+
 export const SOLVER_GLOBAL = "__TETRISHARP_SOLVER__";
 export const SOLVER_UNAVAILABLE = Symbol("solver unavailable");
 
@@ -9,6 +12,29 @@ export const SOLVER_UNAVAILABLE = Symbol("solver unavailable");
 /** @typedef {ReturnType<typeof import("../modes/puzzle-solver.js").runSolverTask>} SolverResult */
 /** @typedef {Extract<Result, { key: string }>} DailyResult */
 /** @template T @typedef {{ promise: Promise<T | typeof SOLVER_UNAVAILABLE | undefined>, cancel: () => void }} Job */
+
+/** 첫 조각 전에 "만드는 중" 화면이 그려질 틈(ms) */
+const PAINT_DELAY = 30;
+
+/** 생성 단계를 작업 사이사이에 나눠 돌린다. @returns {{ promise: Promise<any>, cancel: () => void }} */
+const runInSlices = (/** @type {Generator<unknown, any>} */ steps) => {
+  /** @type {(value: any) => void} */
+  let resolve = () => {};
+  const promise = new Promise(done => (resolve = done));
+  const tick = () => {
+    const step = steps.next();
+    if (step.done) resolve(step.value);
+    else timer = setTimeout(tick);
+  };
+  let timer = setTimeout(tick, PAINT_DELAY);
+  return {
+    promise,
+    cancel: () => {
+      clearTimeout(timer);
+      resolve(undefined);
+    },
+  };
+};
 
 export const createSolver = () => {
   /** @type {Worker | null} */
@@ -94,8 +120,28 @@ export const createSolver = () => {
   return {
     /** @param {SolverTask} task */
     run: task => /** @type {Job<SolverResult>} */ (dispatch(task)),
-    /** @param {string} key */
-    generateDaily: key => /** @type {Job<DailyResult | null>} */ (dispatch({ type: "daily", key })),
+    /**
+     * @param {string} key
+     * @returns {{ promise: Promise<DailyResult | null | undefined>, cancel: () => void }} 취소하면 undefined
+     */
+    generateDaily: key => {
+      const job = dispatch({ type: "daily", key });
+      /** @type {ReturnType<typeof runInSlices> | null} */
+      let local = null;
+      let cancelled = false;
+      const promise = job.promise.then(result => {
+        if (result !== SOLVER_UNAVAILABLE) return /** @type {any} */ (result);
+        if (cancelled) return undefined;
+        local = runInSlices(dailyPuzzleSteps(key));
+        return local.promise;
+      });
+      const cancel = () => {
+        cancelled = true;
+        job.cancel();
+        local?.cancel();
+      };
+      return { promise, cancel };
+    },
     /**
      * 시간차 기록으로 풀 수 있는가(true · false · 모름 null)
      * @param {{ id: string, version: number }} stage @param {any[]} past @param {number} limit

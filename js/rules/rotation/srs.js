@@ -142,6 +142,11 @@ const HALF = Object.freeze([
 /** @type {ReadonlyArray<Offset>} */
 const NONE = Object.freeze([[0, 0]]);
 
+// 풀이 탐색이 자주 부르므로 부를 때마다 문자열 키를 만들지 않게 from × 4 + to 자리에 펴 둔다
+const byTurn = table => Array.from({ length: 16 }, (_, i) => table[`${i >> 2}>${i & 3}`]);
+const JLSTZ_TABLE = byTurn(JLSTZ);
+const I_TABLE = byTurn(I);
+
 export default Object.freeze({
   id: "srs",
   cells: cellsOf,
@@ -153,6 +158,6 @@ export default Object.freeze({
   kicks(type, from, to) {
     if (type === "O") return NONE;
     if ((from + 2) % 4 === to) return HALF;
-    return (type === "I" ? I : JLSTZ)[`${from}>${to}`];
+    return (type === "I" ? I_TABLE : JLSTZ_TABLE)[from * 4 + to];
   },
 });

@@ -7,6 +7,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { build } from "../../tools/build.mjs";
 import { launchOptions } from "../helpers/browser.mjs";
+import { openPage } from "../helpers/app-harness.mjs";
 import { dailyPuzzleTitle } from "../../js/modes/daily-puzzle.js";
 import { generateDay } from "../../js/modes/daily-puzzle-generation.js";
 
@@ -142,3 +143,66 @@ test("본편 오늘의 퍼즐: 날짜 시드로 플레이하고 새로고침 뒤
   await page.locator("#downstack-status").filter({ hasText: "첫 수 · 홀드한 뒤" }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+// 2026-12-26은 만들기 가장 오래 걸리는 날 가운데 하나라, 생성 중에 조작할 틈이 있다
+for (const [name, breakWorker] of [
+  ["Worker", null],
+  [
+    "Worker를 띄운 뒤 오류(화면 스레드에서 생성)",
+    () => {
+      window.Worker = class {
+        postMessage() {
+          setTimeout(() => this.onerror?.(new Event("error", { cancelable: true })), 0);
+        }
+        terminate() {}
+      };
+    },
+  ],
+]) {
+  test(`오늘의 퍼즐 생성 중 터치로 닫고 날짜를 바꿔도 크기가 그대로다 · ${name}`, { timeout: 60_000 }, async () => {
+    const { context, page, errors, blocked } = await openPage(breakWorker, undefined, {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await page.clock.setFixedTime(new Date("2026-12-26T03:00:00Z"));
+    const play = page.locator("#daily-puzzle-play");
+    const status = page.locator("#daily-puzzle-status");
+    const size = async () => {
+      const [dialog, button] = await Promise.all([page.locator("#daily-puzzle").boundingBox(), play.boundingBox()]);
+      return { height: dialog.height, playY: button.y };
+    };
+
+    await page.tap("#open-daily-puzzle");
+    await status.filter({ hasText: "퍼즐을 만드는 중이에요…" }).waitFor();
+    await page.tap("#daily-puzzle-close");
+    await page.locator("#daily-puzzle").waitFor({ state: "hidden" });
+
+    await page.tap("#open-daily-puzzle");
+    await status.filter({ hasText: "퍼즐을 만드는 중이에요…" }).waitFor();
+    const loading = await size();
+    // 아직 만드는 중에 날짜를 바꾼다
+    await page.tap("#daily-puzzle-date");
+    await page.getByRole("option", { name: "2026-12-25", exact: true }).tap();
+    await play.and(page.locator(":enabled")).waitFor({ timeout: 30_000 });
+    assert.deepEqual(await size(), loading);
+    assert.equal(await status.textContent(), "");
+    const shownName = await page.locator("#daily-puzzle-name").textContent();
+    const expected = generateDay("2026-12-25");
+    assert.equal(shownName, dailyPuzzleTitle(expected.family, expected.key, expected.cells));
+
+    // 그만둔 날짜를 다시 고르면 처음부터 만들어 보여 준다
+    await page.tap("#daily-puzzle-date");
+    await page.getByRole("option", { name: "오늘 · 2026-12-26", exact: true }).tap();
+    // 화면 스레드 생성은 조각 사이에만 터치를 받아, 날짜를 바꾸기 전에 이미 끝났을 수 있다
+    if (!breakWorker) assert.equal(await play.isDisabled(), true, "그만둔 날짜는 캐시에 없다");
+    assert.deepEqual(await size(), loading);
+    await play.and(page.locator(":enabled")).waitFor({ timeout: 30_000 });
+    assert.deepEqual(await size(), loading);
+    const today = generateDay("2026-12-26");
+    assert.equal(await page.locator("#daily-puzzle-pieces").textContent(), [...today.pieces].join(" · "));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(blocked, []);
+    await context.close();
+  });
+}

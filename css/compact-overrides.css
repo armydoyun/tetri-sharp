@@ -11,6 +11,28 @@
     padding: var(--space-2);
   }
 
+  /* 막이 머리글까지 덮어 도움말·설정을 누를 수 없으므로 일시정지 카드에 둔다(조작 방식과 상관없이) */
+  body[data-screen="paused"] .pause-tools {
+    display: grid;
+  }
+}
+
+/* 낮은 화면: 도구 줄까지 넣은 일시정지 카드가 넘치지 않게 간격을 줄인다 */
+@media (max-height: 500px) {
+  #pause .panel-card {
+    width: min(420px, 100%);
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  /* 계속만 한 줄, 다시 시작·첫 화면으로는 나란히 */
+  #pause .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #pause .actions > :is([data-action="resume"], .pause-tools) {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 420px) {

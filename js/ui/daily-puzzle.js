@@ -1,9 +1,8 @@
 import { PUZZLE_CELLS } from "../modes/custom-puzzle.js";
-import { SOLVER_UNAVAILABLE } from "../app/solver.js";
 import { GARBAGE } from "../core/pieces.js";
 import { t } from "../i18n/index.js";
 import { recentDailyKeys } from "../modes/daily-calendar.js";
-import { dailyPuzzleInfo, dailyPuzzleLevel, dailyPuzzleTitle } from "../modes/daily-puzzle.js";
+import { dailyPuzzleInfo, dailyPuzzleLevel, dailyPuzzleTexts, dailyPuzzleTitle } from "../modes/daily-puzzle.js";
 import { createDailyPuzzleBoard } from "../render/daily-puzzle-board.js";
 import { findTheme, paletteFor } from "../render/themes.js";
 import { button } from "./components.js";
@@ -11,6 +10,13 @@ import { dropdown } from "./select.js";
 import { createDailyPuzzleArchive } from "./daily-puzzle-archive.js";
 import { el } from "./dom.js";
 import { fillDialog } from "./dialog-frame.js";
+
+// 가장 많은 피스 수(홀드 유인 피스 1 + 어려움 6). 가장 넓은 글자로 자리를 잡는다
+const LONGEST_PIECES = Array(7).fill("O").join(" · ");
+
+/** 한 자리에 나올 수 있는 문구를 겹쳐, 가장 큰 것만큼의 크기를 갖는다 */
+const stack = (tag, className, texts) =>
+  el("div", { class: "daily-puzzle-slot" }, ...texts.map(text => el(tag, { class: className, text })));
 
 /**
  * @param {{
@@ -40,7 +46,7 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
     const day = await job.promise;
     if (pending !== job) return;
     pending = null;
-    if (day && day !== SOLVER_UNAVAILABLE) cache.set(date, day);
+    if (day) cache.set(date, day);
     return day;
   };
 
@@ -101,6 +107,25 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
         onPlay(day);
       },
     });
+    const texts = dailyPuzzleTexts();
+    const levels = [1, 2, 3].map(dailyPuzzleLevel);
+    const difficultyText = (planning, execution) => t("판단 {planning} · 조작 {execution}", { planning, execution });
+    const piecesLabel = () => el("p", { class: "field-help", text: t("피스 순서") });
+    // 생성 중·날짜를 바꿀 때 대화상자 크기가 그대로이게, 가장 긴 문구로 채운 보이지 않는 정보 칸을 겹쳐 둔다
+    const sizer = el(
+      "div",
+      { class: "daily-puzzle-info is-invisible", "aria-hidden": "true" },
+      stack("h3", "", texts.names),
+      stack("p", "field-help", levels),
+      stack(
+        "p",
+        "field-help",
+        levels.flatMap(planning => levels.map(execution => difficultyText(planning, execution)))
+      ),
+      stack("p", "field-help", texts.types),
+      stack("p", "field-help", texts.goals),
+      el("div", {}, piecesLabel(), el("p", { class: "num", text: LONGEST_PIECES }))
+    );
     const body = el(
       "div",
       { class: "daily-puzzle-body" },
@@ -111,13 +136,18 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
         canvas,
         el(
           "div",
-          { class: "daily-puzzle-info" },
-          title,
-          level,
-          difficulty,
-          detail,
-          objective,
-          el("div", {}, el("p", { class: "field-help", text: t("피스 순서") }), pieces)
+          { class: "daily-puzzle-slot" },
+          sizer,
+          el(
+            "div",
+            { class: "daily-puzzle-info" },
+            title,
+            level,
+            difficulty,
+            detail,
+            objective,
+            el("div", {}, piecesLabel(), pieces)
+          )
         )
       )
     );
@@ -142,10 +172,7 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
       title.textContent = dailyPuzzleTitle(day.family, day.key, day.cells);
       detail.textContent = info.title;
       level.textContent = dailyPuzzleLevel(day.level);
-      difficulty.textContent = t("판단 {planning} · 조작 {execution}", {
-        planning: dailyPuzzleLevel(day.planning),
-        execution: dailyPuzzleLevel(day.execution),
-      });
+      difficulty.textContent = difficultyText(levels[day.planning - 1], levels[day.execution - 1]);
       objective.textContent = info.description;
       pieces.textContent = [...day.pieces].join(" · ");
       paint(day.cells.map(value => value * GARBAGE));
@@ -167,7 +194,7 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
       status.textContent = t("퍼즐을 만드는 중이에요…");
       const day = await fetchDay(date);
       if (!dialog.open || !title.isConnected || selected !== date || day === undefined) return;
-      if (!day || day === SOLVER_UNAVAILABLE) {
+      if (!day) {
         status.textContent = t("퍼즐을 만들지 못했어요. 창을 닫고 다시 열어 주세요.");
         return;
       }

@@ -25,6 +25,37 @@ const BUDGET = 1500000;
  * @typedef {{ sonic?: boolean, irs?: boolean, lockNone?: boolean, tspin?: "threeCorner" | "none", spinPieces?: number, hold?: boolean, allow180?: boolean, ceilingRows?: number, looseRows?: number, perfectClear?: boolean }} SearchOptions
  */
 
+// 탐색은 오늘의 퍼즐 생성에서 가장 자주 도는 곳이라, 상태를 숫자 하나로 적고 충돌은 줄마다의 비트로 본다.
+// 상태 번호: y(64) × x(16) × 회전(4) × 마지막 동작(32: 이동·내리기 0, 돌려서 모양이 바뀜 1, 그 밖의 회전 2 + 킥 번호)
+const OFFSET = 4;
+const STATE_COUNT = 64 * 16 * 4 * 32;
+/** 이번 탐색에서 본 상태. 탐색마다 번호(visit)를 올려 다시 쓴다(지우지 않는다). reachable은 안에서 자신을 부르지 않는다. */
+const seen = new Uint32Array(STATE_COUNT);
+let visit = 0;
+
+const stateKey = (x, y, rot, code) => (((y + OFFSET) * 16 + x + OFFSET) * 4 + rot) * 32 + code;
+/** 마지막 동작의 번호(상태 번호의 마지막 자리) */
+const actionCode = (last, kick, spinMoved) => (last === "rotate" ? (spinMoved ? 1 : 2 + kick) : 0);
+
+/** 고정 자리를 가르는 스핀 번호(상태 번호의 마지막 자리에 쓴다) */
+const SPIN_CODE = { none: 0, mini: 1, full: 2, I: 3, J: 4, L: 5, O: 6, S: 7, T: 8, Z: 9 };
+
+/** 모양의 테두리와 줄마다의 비트(왼쪽 끝 minX 기준) */
+const shapes = new WeakMap();
+const shapeOf = cells => {
+  let shape = shapes.get(cells);
+  if (shape) return shape;
+  const xs = cells.map(([x]) => x);
+  const ys = cells.map(([, y]) => y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const masks = Array(Math.max(...ys) - minY + 1).fill(0);
+  for (const [x, y] of cells) masks[y - minY] |= 1 << (x - minX);
+  shape = { minX, maxX: Math.max(...xs), minY, maxY: Math.max(...ys), masks };
+  shapes.set(cells, shape);
+  return shape;
+};
+
 /**
  * 피스 하나로 닿을 수 있는 고정 자리(이동·한 칸 내리기·회전, 엔진과 같은 벽 차기).
  * @param {{ cells: Uint8Array, width: number, height: number }} board
@@ -48,65 +79,78 @@ export const reachable = (
     minY = -Infinity,
   } = {}
 ) => {
-  const fits = (x, y, rot) => !collides(board, rotation.cells(type, rot), x, y);
+  const { width, height } = board;
+  const rows = new Int32Array(height);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) if (board.cells[i] !== 0) rows[y] |= 1 << x;
+  const rotations = [0, 1, 2, 3].map(rot => shapeOf(rotation.cells(type, rot)));
+  const fits = (x, y, rot) => {
+    const { minX, maxX, minY: low, maxY, masks } = rotations[rot];
+    if (x + minX < 0 || x + maxX >= width || y + low < 0 || y + maxY >= height) return false;
+    for (let i = 0; i < masks.length; i++) if (rows[y + low + i] & (masks[i] << (x + minX))) return false;
+    return true;
+  };
   const piece = /** @type {import("../core/pieces.js").PieceType} */ (type);
   const canSpin = type !== "T" && spins & spinBit(piece);
-  const key = s => `${s.x},${s.y},${s.rot},${s.last === "rotate" ? (s.spinMoved ? "s" : s.kick) : "m"}`;
-  /** 20G: 바닥까지 떨어뜨린다(떨어졌으면 마지막 동작은 내려가기) */
-  const fall = s => {
-    if (!sonic) return s;
-    let y = s.y;
-    while (fits(s.x, y + 1, s.rot)) y++;
-    return y === s.y ? s : { ...s, y, last: "drop" };
-  };
-  /** @type {Map<string, any>} */
-  const prev = new Map();
+  visit++;
   const queue = [];
-  for (const start of starts) {
-    const s = fall({ ...start, last: start.lastAction ?? null, kick: start.kick ?? 0 });
-    const k = key(s);
-    if (prev.has(k)) continue;
-    prev.set(k, start.first ? ["", start.first] : null);
-    queue.push(s);
-  }
+  /**
+   * 상태를 처음 봤으면 줄에 세운다. 이미 본 상태는 객체를 만들기 전에 거른다.
+   * 20G면 먼저 바닥까지 떨어뜨린다(떨어졌으면 마지막 동작은 내려가기). parent·action은 시작에서 온 길(withPath일 때만)
+   */
+  const enqueue = (x, y, rot, last, kick, spinMoved, parent, action) => {
+    if (sonic) {
+      const from = y;
+      while (fits(x, y + 1, rot)) y++;
+      if (y !== from) last = "drop";
+    }
+    const k = stateKey(x, y, rot, actionCode(last, kick, spinMoved));
+    if (seen[k] === visit) return;
+    seen[k] = visit;
+    queue.push({ x, y, rot, last, kick, spinMoved, parent, action });
+  };
+  for (const s of starts)
+    enqueue(s.x, s.y, s.rot, s.lastAction ?? null, s.kick ?? 0, s.spinMoved, null, s.first ?? null);
   /** 시작에서 그 상태까지 누를 순서 */
   const pathTo = target => {
     const steps = [];
-    for (let k = target.key; prev.get(k) && prev.get(k) !== true; k = prev.get(k)[0]) steps.unshift(prev.get(k)[1]);
-    return steps;
+    for (let s = target; s; s = s.parent) if (s.action) steps.push(s.action);
+    return steps.reverse();
   };
-  /** @type {Map<string, any>} */
+  /** @type {Map<number, any>} 고정 자리마다 하나(자리 · 스핀) */
   const out = new Map();
   for (let i = 0; i < queue.length && budget.left > 0; i++, budget.left--) {
     const s = queue[i];
+    const from = withPath ? s : null;
     if (!fits(s.x, s.y + 1, s.rot)) {
-      const { tspin, spinPiece } = detectSpin(
-        board,
-        rotation,
-        { type: piece, x: s.x, y: s.y, rot: s.rot, lastAction: s.last, kick: s.kick, spinMoved: s.spinMoved },
-        spins
-      );
-      const k = `${s.x},${s.y},${s.rot},${spinPiece ?? tspin}`;
-      const found = { ...s, tspin, spinPiece, key: key(s) };
+      // 스핀은 돌린 직후에만 붙는다
+      const spin =
+        s.last === "rotate"
+          ? detectSpin(
+              board,
+              rotation,
+              { type: piece, x: s.x, y: s.y, rot: s.rot, lastAction: s.last, kick: s.kick, spinMoved: s.spinMoved },
+              spins
+            )
+          : null;
+      const tspin = spin ? spin.tspin : "none";
+      const spinPiece = spin?.spinPiece;
+      const k = stateKey(s.x, s.y, s.rot, SPIN_CODE[spinPiece ?? tspin]);
+      const { x, y, rot, last, kick, spinMoved, parent, action } = s;
+      const found = { x, y, rot, last, kick, spinMoved, parent, action, tspin, spinPiece };
       // 같은 자리에 가는 길이 여럿이면(이동 뒤 내리기 · 내린 뒤 회전 등) 누를 것이 적은 길을 남긴다(첫 수 보기 안내가 짧게)
       if (!out.has(k) || (withPath && pressCost(pathTo(found)) < pressCost(pathTo(out.get(k))))) out.set(k, found);
       // 20G에 고정 지연이 없으면 바닥에 닿는 순간 고정된다: 더 움직일 수 없다
       if (sonic && lockNone) continue;
     }
-    const push = (n, action) => {
-      if (n.y < minY) return;
-      n = fall(n);
-      const k = key(n);
-      if (prev.has(k)) return;
-      prev.set(k, withPath ? [key(s), action] : true);
-      queue.push(n);
-    };
     for (const dx of [-1, 1])
-      if (fits(s.x + dx, s.y, s.rot)) push({ ...s, x: s.x + dx, last: "move" }, dx < 0 ? "L" : "R");
-    if (!sonic && fits(s.x, s.y + 1, s.rot)) push({ ...s, y: s.y + 1, last: "drop" }, "D");
+      if (s.y >= minY && fits(s.x + dx, s.y, s.rot))
+        enqueue(s.x + dx, s.y, s.rot, "move", s.kick, s.spinMoved, from, withPath ? (dx < 0 ? "L" : "R") : null);
+    if (!sonic && s.y + 1 >= minY && fits(s.x, s.y + 1, s.rot))
+      enqueue(s.x, s.y + 1, s.rot, "drop", s.kick, s.spinMoved, from, withPath ? "D" : null);
+    const blocked = (cx, cy) => !inBounds(board, s.x + cx, s.y + cy) || get(board, s.x + cx, s.y + cy) !== 0;
     for (const d of half ? [1, 3, 2] : [1, 3]) {
       const to = (s.rot + d) % 4;
-      const blocked = (cx, cy) => !inBounds(board, s.x + cx, s.y + cy) || get(board, s.x + cx, s.y + cy) !== 0;
       const kicks =
         type === "O" && canSpin
           ? spinKicks(board, rotation, { type: piece, x: s.x, y: s.y, rot: s.rot }, to, spins, blocked)
@@ -114,18 +158,17 @@ export const reachable = (
       for (let k = 0; k < kicks.length; k++) {
         const [dx, dy] = kicks[k];
         if (fits(s.x + dx, s.y + dy, to)) {
-          push(
-            {
-              ...s,
-              x: s.x + dx,
-              y: s.y + dy,
-              rot: to,
-              last: "rotate",
-              kick: type === "O" && dx ? 1 : k,
-              ...(canSpin ? { spinMoved: movedByRotation(rotation, type, s.rot, to, dx, dy) } : {}),
-            },
-            d === 1 ? "CW" : d === 3 ? "CCW" : "180"
-          );
+          if (s.y + dy >= minY)
+            enqueue(
+              s.x + dx,
+              s.y + dy,
+              to,
+              "rotate",
+              type === "O" && dx ? 1 : k,
+              canSpin ? movedByRotation(rotation, type, s.rot, to, dx, dy) : s.spinMoved,
+              from,
+              withPath ? (d === 1 ? "CW" : d === 3 ? "CCW" : "180") : null
+            );
           break;
         }
       }

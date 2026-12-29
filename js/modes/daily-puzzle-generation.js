@@ -176,7 +176,8 @@ const assessed = (puzzle, stats) => {
   return { controls, ...rateDailyPuzzle({ stats, controls }) };
 };
 
-const generateFor = (date, recent) => {
+/** 후보 하나를 만들기 전마다 양보한다(Worker가 없는 화면에서 나눠 돌릴 수 있게). 고르는 결과는 양보와 상관없다. */
+function* generateFor(date, recent) {
   const key = dayKey(date);
   const offset = Math.round((date - EPOCH) / DAY);
   const planned = WEEK[mod(offset, WEEK.length)];
@@ -194,6 +195,7 @@ const generateFor = (date, recent) => {
     let nearest = null;
     let bestPenalty = Infinity;
     for (let attempt = 1; attempt <= attempts; attempt++) {
+      yield;
       // 같은 조합에 막히면 다른 홀드 조건으로 넘어가고, 기준을 만족하는 판만 어려움으로 내보낸다.
       // 홀드 요일은 홀드가 필요한 두 조합(1: 유인 피스, 2: 앞 두 피스 순서 바꾸기)만 번갈아 쓴다.
       const recipe = holdChallenge
@@ -240,22 +242,22 @@ const generateFor = (date, recent) => {
     if (nearest) return nearest;
   }
   throw new Error(`오늘의 퍼즐 생성 실패 (${key})`);
-};
+}
 
 /** 캐시는 같은 구간을 뽑을 때 계산을 줄인다. 선택은 날과 직전 같은 유형으로만 정해진다. */
-const generateWith = (date, cache) => {
+function* generateWith(date, cache) {
   if (cache.has(date)) return cache.get(date);
   const recent = [];
   const week = Math.floor((date - VARIETY_ANCHOR) / (WEEK.length * DAY));
   const weeksBack = mod(week, VARIETY_WEEKS);
   for (let n = weeksBack; n >= 1; n--) {
-    recent.push(puzzleFingerprint(generateWith(date - n * WEEK.length * DAY, cache)));
+    recent.push(puzzleFingerprint(yield* generateWith(date - n * WEEK.length * DAY, cache)));
   }
-  const selected = generateFor(date, recent);
+  const selected = yield* generateFor(date, recent);
   const result = selected.controls ? selected : { ...selected, ...assessed(selected, selected.stats) };
   cache.set(date, result);
   return result;
-};
+}
 
 /**
  * 서로 참고하는 날짜의 묶음. 날짜는 같은 요일의 앞선 날만, VARIETY_WEEKS주 단위로 끊어 참고한다(generateWith).
@@ -267,16 +269,25 @@ export const generationGroup = key => {
   return `${mod(days, WEEK.length)}:${Math.floor(Math.floor(days / WEEK.length) / VARIETY_WEEKS)}`;
 };
 
+const finish = steps => {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+};
+
 const recentDays = new Map();
-export const generateDay = key => {
-  const day = generateWith(Date.parse(key), recentDays);
+/** 날짜의 퍼즐을 조금씩 만든다. 끝까지 돌린 값이 그 날의 퍼즐이다. @param {string} key */
+export function* generateDaySteps(key) {
+  const day = yield* generateWith(Date.parse(key), recentDays);
   // 지난 퍼즐을 둘러볼 때 앞 주의 후보를 다시 만들지 않는다. 오래 떨어진 날짜는 제한한다.
   while (recentDays.size > 64) recentDays.delete(recentDays.keys().next().value);
   return day;
-};
+}
+/** @param {string} key */
+export const generateDay = key => finish(generateDaySteps(key));
 
 export const SAMPLE_START = "2026-11-26";
 export const generateSample = (start = SAMPLE_START, count = 90) => {
   const cache = new Map();
-  return Array.from({ length: count }, (_, i) => generateWith(Date.parse(start) + i * DAY, cache));
+  return Array.from({ length: count }, (_, i) => finish(generateWith(Date.parse(start) + i * DAY, cache)));
 };
