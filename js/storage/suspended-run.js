@@ -1,9 +1,12 @@
 // 진행 중인 판은 시드와 실제로 적용된 입력을 보관한다. 되돌리기·힌트·조작 변경도 프레임 사이에 기록한다.
+import { BTN } from "../core/engine.js";
+
 export const SUSPENDED_RUN_KEY = "run:suspended";
 const VERSION = 1;
 
 const isFrame = value => Number.isSafeInteger(value) && value >= 0;
-const isInput = value => Number.isInteger(value) && value >= 0 && value <= 255;
+const MAX_BITS = Object.values(BTN).reduce((all, bit) => all | bit, 0);
+const isInput = value => Number.isInteger(value) && value >= 0 && value <= MAX_BITS;
 const isOrdered = (list, lastFrame, valid) =>
   Array.isArray(list) &&
   list.every(
@@ -81,6 +84,7 @@ export const runFingerprint = (game, opponent = null) =>
         garbage?.pending,
         garbage?.received,
         garbage?.sent,
+        ...(current.state.burst ? [current.state.burst.gauge, current.state.burst.left, current.state.burst.rows] : []),
         ...(current.state.timeShift
           ? [current.state.timeShift.past, current.state.timeShift.moves, current.state.timeShift.echoLines]
           : []),

@@ -5,6 +5,7 @@ import { createPuzzleGoalHud } from "../app/puzzle-goal-hud.js";
 import { formatSurvivalGoal, isShortGame } from "../app/result-model.js";
 import { formatSplitComparison } from "../app/mode-views/common.js";
 import { SURVIVAL_MILESTONES } from "../modes/index.js";
+import { BURST_FRAMES, BURST_GAUGE } from "../modes/burst.js";
 import { formatScore, formatTime } from "../modes/format.js";
 import { splitDelta } from "../modes/splits.js";
 import { CHECKED_AUTO, CHECKED_TRIED } from "../modes/custom-puzzle.js";
@@ -103,6 +104,11 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
   const raceOwnProgress = /** @type {HTMLProgressElement} */ ($("race-own-progress"));
   const puzzleGoalHud = createPuzzleGoalHud($("puzzle-goal-hud"));
   const timeShiftTrack = createTimeShiftTrack($("time-shift-track"));
+  const burstMeter = $("burst-meter");
+  const burstLabel = $("burst-label");
+  const burstValue = $("burst-value");
+  const burstBar = /** @type {HTMLProgressElement} */ ($("burst-bar"));
+  const burstButton = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="BURST"]'));
   let splitPulse;
   let lastHud;
 
@@ -120,6 +126,28 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     }).observe(lessonHud);
   }
 
+  /** 몰아 지우기: 모으는 중에는 게이지, 발동 중에는 남은 시간과 모은 줄. 발동 버튼은 게이지가 찼을 때만 */
+  const updateBurst = burst => {
+    const running = burst.left > 0;
+    const ready = !running && burst.gauge >= BURST_GAUGE;
+    const state = running ? "active" : ready ? "ready" : "charging";
+    if (burstMeter.dataset.state !== state) burstMeter.dataset.state = state;
+    setText(burstLabel, running ? t("모은 줄 {n}", { n: burst.rows }) : t("게이지"));
+    setText(
+      burstValue,
+      running
+        ? t("{s}초 남음", { s: (burst.left / 60).toFixed(1) })
+        : ready
+          ? t("발동 가능")
+          : `${burst.gauge}/${BURST_GAUGE}`
+    );
+    const max = running ? BURST_FRAMES : BURST_GAUGE;
+    if (burstBar.max !== max) burstBar.max = max;
+    const value = running ? burst.left : burst.gauge;
+    if (burstBar.value !== value) burstBar.value = value;
+    if (burstButton.disabled === ready) burstButton.disabled = !ready;
+  };
+
   const update = () => {
     const { game, mode, screen, versus, splits, pbSplits, effects, sceneSplit } = read();
     const frame = game?.state.frame ?? 0;
@@ -127,6 +155,7 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     lastHud = { game, frame, mode, screen };
     puzzleGoalHud.update(game, screen === "menu" || screen === "replay" ? null : mode.puzzle, effects);
     if (sceneSplit && game) onSceneProgress(game.state);
+    if (game?.state.burst) updateBurst(game.state.burst);
     const stats = game?.state.stats ?? { pieces: 0, lines: 0 };
     const lines = game ? mode.hudLines(game.state) : { label: t("줄"), value: "0" };
     const time = game ? mode.hudTime(game.state) : { label: t("시간"), frames: 0 };

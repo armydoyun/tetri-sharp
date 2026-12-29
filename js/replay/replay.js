@@ -4,7 +4,7 @@
 // 파일 형식(v1)
 //   { app, v, date, seed, mode, rules, handling, inputs: [[i, held, pressed]...], changes: [[i, handling]...], result }
 //   i = step() 호출 순번(0부터). held는 바뀔 때까지 유지된다. changes는 게임 중 조작 설정을 바꾼 기록.
-import { createGame } from "../core/engine.js";
+import { BTN, createGame } from "../core/engine.js";
 import { settleBattleFrame } from "../modes/versus.js";
 import { PRESETS } from "../rules/presets.js";
 import { makeCustomRules } from "../rules/sanitize.js";
@@ -12,6 +12,8 @@ import { makeCustomRules } from "../rules/sanitize.js";
 const REPLAY_VERSION = 1;
 const APP = "tetri-sharp";
 const MAX_INPUTS = 500000;
+/** held·pressed에 들어올 수 있는 가장 큰 값(모든 버튼 비트) */
+const MAX_BITS = Object.values(BTN).reduce((all, bit) => all | bit, 0);
 
 /** JSON에는 Infinity가 없으므로 SDF ∞는 -1로 적는다. */
 // dcd와 조작 안전 옵션은 처음 값이 아닐 때만 적는다
@@ -191,7 +193,12 @@ export const sanitizeReplay = (raw, findMode) => {
   for (const entry of raw.inputs) {
     if (!Array.isArray(entry) || entry.length !== 3) return null;
     const [i, held, pressed] = entry;
-    if (![i, held, pressed].every(n => Number.isInteger(n) && n >= 0) || i <= prev || held > 255 || pressed > 255)
+    if (
+      ![i, held, pressed].every(n => Number.isInteger(n) && n >= 0) ||
+      i <= prev ||
+      held > MAX_BITS ||
+      pressed > MAX_BITS
+    )
       return null;
     inputs.push([i, held, pressed]);
     prev = i;
