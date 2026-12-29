@@ -31,7 +31,8 @@ import { RELAXED } from "./relaxed.js";
  * @property {{ metric: "frames" | "lines" | "score" | "level" | "combo" | "tsd" | "pc", order: "asc" | "desc" }} record  순위 기준
  * @property {(state: any) => string} [hudLevel]  HUD 레벨 칸 (기본: 레벨 숫자)
  * @property {readonly number[]} [splits]  구간 기록을 남길 줄 수
- * @property {readonly string[]} [hud]  정보 칸에 보일 항목(time·score·level·lines·pieces·pps·split)
+ * @property {readonly number[]} [sections]  구간 시간을 잴 레벨(Master). 최고 구간은 따로 저장한다
+ * @property {readonly string[]} [hud]  정보 칸에 보일 항목(time·score·level·lines·pieces·pps·split·section)
  * @property {(entry: any) => string} formatRecord
  * @property {(state: any) => Record<string, number>} [entryFields]  기록표 항목에 더 적을 값(순위 기준이 공통 항목에 없을 때)
  * @property {(rules: import("../rules/presets.js").RuleSet) => import("../rules/presets.js").RuleSet} [rulesFor]
@@ -220,7 +221,8 @@ export const masterGrade = level =>
 /** @type {Mode} */
 export const MASTER = Object.freeze({
   id: "master",
-  hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
+  hud: Object.freeze(["time", "level", "lines", "pieces", "pps", "section"]),
+  sections: Object.freeze([100, 200, 300, 400, 500, 600, 700, 800, 900, MASTER_MAX]),
   name: t("마스터"),
   description: t("레벨 999까지 · 500부터 20G"),
   rules: MODERN,

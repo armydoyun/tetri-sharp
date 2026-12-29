@@ -1521,8 +1521,8 @@ export const EN = {
   "기록과 리플레이를 지웠어요.": "Records and replays deleted.",
   "기록 지우기": "Delete records",
   "첫 화면에서 열었을 때만 지울 수 있어요": "Only available when opened from the home screen",
-  "기록표·리플레이·CPU 전적을 지워요. 설정·내 규칙·진행도·업적은 남아요. 먼저 백업하세요":
-    "Deletes record tables, replays and CPU results. Settings, My rules, progress and achievements stay. Back up first",
+  "기록표·리플레이·누적 통계·CPU 전적을 지워요. 설정·내 규칙·진행도·업적은 남아요. 먼저 백업하세요":
+    "Deletes record tables, replays, total stats and CPU results. Settings, My rules, progress and achievements stay. Back up first",
   "‘{name}’ 규칙을 지워요. 이 규칙의 기록은 남아요.": "Deletes ‘{name}’. Its records are kept.",
   "프리셋에서 시작": "Start from a preset",
   "‘{rule}’을 {name} 값으로 채웠어요. 되돌리기로 전으로 돌아갈 수 있어요.":
@@ -1697,4 +1697,17 @@ export const EN = {
   "정보 칸: 피네스 실수": "Info panel: finesse faults",
   "실수한 피스 / 판정한 피스. 하드 드롭으로 바로 놓은 피스만 세요":
     "Faulty / judged pieces. Only pieces placed directly by hard drop count",
+  "레벨 {segment} 구간 다시 보기": "Replay levels {segment}",
+  "새 구간 기록 {n}개": "New segment bests: {n}",
+  "자세히 · 새 구간 기록 {n}개": "Details · new segment bests: {n}",
+  "레벨 {n}부터 구간 시간이 남아요.": "Segment times appear from level {n}.",
+  "최고 구간 대비": "vs Best segment",
+  "판 수": "Games",
+  "플레이 시간": "Play time",
+  "줄을 지운 T-spin": "Line-clear T-spins",
+  "누적 통계 · 모든 모드": "Total stats · all modes",
+  "끝까지 둔 판만 세요. 연습·퍼즐·느긋한 무한과 너무 일찍 끝난 판, 리플레이 재생은 빠져요.":
+    "Counts finished games only. Practice, puzzles, Relaxed endless, very short games and replays are left out.",
+  "{h}시간 {m}분": "{h} h {m} min",
+  "{m}분 {s}초": "{m} min {s} s",
 };

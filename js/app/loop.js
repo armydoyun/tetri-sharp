@@ -103,15 +103,19 @@ export const createLoop = ({
       sfx.play("miss");
       return;
     }
-    if (session.mode.splits) {
+    // 구간: Sprint는 줄 수, Master는 레벨
+    const marks = session.mode.splits ?? session.mode.sections;
+    if (marks) {
       const previous = session.splits;
+      const { state } = session.game;
       session.splits = advanceSplits(
-        session.mode.splits,
+        marks,
         session.splits,
-        session.game.state.stats.lines,
-        session.game.state.frame
+        session.mode.sections ? state.level : state.stats.lines,
+        state.frame
       );
       if (
+        session.mode.splits &&
         !reconstructing &&
         accentEnabled(getSettings().visual, "record") &&
         tookSplitLead(previous, session.splits, session.pbSplits)

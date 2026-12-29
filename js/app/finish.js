@@ -20,9 +20,10 @@ export const closeRun = ({ mode, state, runs, puzzleReview }) => {
  * 기록·진행도·전적·업적·리플레이를 저장한다.
  * @param {{
  *   mode: any, rules: any, state: any, splits: number[], playerName: string, reviewPractice: boolean,
- *   guided: boolean, usedHint: boolean | undefined,
+ *   guided: boolean, usedHint: boolean | undefined, counted: boolean,
  *   versus: { cpu: any, recorder: any } | null, recorder: { finish: (state: any) => any } | null,
  * }} run
+ *   counted: 누적 통계에 셀 판(기본 모드·오늘의 도전·CPU 대전)
  * @param {Record<string, any>} stores  저장소들과 addVersusResult·achievementContext
  */
 export const saveResult = (run, stores) => {
@@ -53,6 +54,13 @@ export const saveResult = (run, stores) => {
     });
   }
   const best = stores.records.best(mode, rules);
+  // Master 최고 구간: 비교 상대는 고치기 전의 값
+  const sectionBests =
+    mode.sections && !tooShort && mode.isRecordable(state)
+      ? stores.sectionBests.update(mode, rules, run.splits)
+      : undefined;
+  // 누적 통계: 여기(끝난 판)에서만 더한다. 너무 일찍 끝난 판은 세지 않는다
+  if (run.counted && !tooShort) stores.playTotals.add(state);
 
   if (mode.versus) stores.addVersusResult(versusStatKey(mode.versus.id, mode.versus.style), state.over === WIN);
   // 퍼즐: 깬 단계를 남긴다
@@ -80,5 +88,15 @@ export const saveResult = (run, stores) => {
       stores.replays.saveRanked(recordKey(mode, rules), lastReplay, stores.records.list(mode, rules));
   }
 
-  return { sprintPlayed, outcome, best, freshAchievements, packSaved, timeShiftSaved, tooShort, lastReplay };
+  return {
+    sprintPlayed,
+    outcome,
+    best,
+    freshAchievements,
+    packSaved,
+    timeShiftSaved,
+    tooShort,
+    lastReplay,
+    sectionBests,
+  };
 };

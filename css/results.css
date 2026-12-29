@@ -184,6 +184,17 @@ body.is-finesse-lesson #results-stats {
   font-weight: 700;
 }
 
+/* 구간 이름("100–200")은 한 줄로 */
+.results-splits td .btn {
+  white-space: nowrap;
+}
+
+/* Master: 이번에 새로 세운 최고 구간 */
+.results-splits .is-new-best td:last-child {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .results-splits p {
   margin-block: var(--space-2);
   color: var(--text-dim);

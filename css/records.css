@@ -188,3 +188,8 @@
   font-weight: 500;
 }
 
+
+.play-totals summary {
+  font-weight: 700;
+  cursor: pointer;
+}

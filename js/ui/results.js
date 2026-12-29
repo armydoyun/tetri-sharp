@@ -15,7 +15,7 @@ const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const statItems = stats => stats.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
 
-/** 구간 기록·추천 연습. splits가 null인 모드에서는 구간 기록 묶음을 숨긴다. @param {ResultActions} actions */
+/** 구간 기록·추천 연습(Master는 100레벨 구간). splits가 null인 모드에서는 구간 기록 묶음을 숨긴다. @param {ResultActions} actions */
 const renderSplits = (splits, actions) => {
   const splitsBlock = $("results-splits");
   splitsBlock.hidden = !splits;
@@ -24,11 +24,15 @@ const renderSplits = (splits, actions) => {
   practice.onclick = null;
   if (!splits) return;
 
-  /** @type {HTMLButtonElement} */ ($("results-race-best")).disabled = splits.raceBestDisabled;
+  const raceBest = /** @type {HTMLButtonElement} */ ($("results-race-best"));
+  raceBest.classList.toggle("is-invisible", splits.raceBestHidden);
+  raceBest.disabled = splits.raceBestDisabled;
+  $("results-split-compare").textContent = splits.compareLabel;
   $("results-split-rows").replaceChildren(
-    ...splits.rows.map(({ label, replayLabel, startFrame, slowest, time, delta }) => {
+    ...splits.rows.map(({ label, replayLabel, startFrame, slowest, newBest, time, delta }) => {
       const row = document.createElement("tr");
       row.classList.toggle("is-slowest", slowest);
+      row.classList.toggle("is-new-best", Boolean(newBest));
       const segment = row.insertCell();
       if (actions.onSegment) {
         segment.append(

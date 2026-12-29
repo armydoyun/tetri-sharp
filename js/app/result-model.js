@@ -6,6 +6,7 @@ import { TIME_SHIFT_STAGES } from "../modes/time-shift.js";
 import { analyzeSplits, formatDelta } from "../modes/splits.js";
 import { isRankedRules } from "../modes/ranks.js";
 import { formatScore, formatTime } from "../modes/format.js";
+import { sectionTimes } from "../storage/section-bests.js";
 import { ruleLabel } from "../i18n/rule-label.js";
 import { t } from "../i18n/index.js";
 import { reviewReason } from "./puzzle-review.js";
@@ -104,6 +105,8 @@ const splitsModel = ({ mode, splits, resultPbSplits, hasReplay, tooShort, canRac
   }
 
   return {
+    compareLabel: t("최고 기록 대비"),
+    raceBestHidden: false,
     rows: rows.map(({ to, frames, delta }, index) => {
       const from = mode.splits[index - 1] ?? 0;
       const startFrame = splits[index - 1] ?? 0;
@@ -145,12 +148,52 @@ const splitsModel = ({ mode, splits, resultPbSplits, hasReplay, tooShort, canRac
 };
 
 /**
+ * Master의 100레벨 구간 시간. 비교 상대는 이 판 전의 최고 구간(저장하지 않은 판은 없음).
+ * @param {{ mode: any, splits: number[], sectionBests?: (number | null)[] }} run
+ */
+const sectionsModel = ({ mode, splits, sectionBests }) => {
+  let fresh = 0;
+  const rows = sectionTimes(splits).map((frames, index) => {
+    const from = mode.sections[index - 1] ?? 0;
+    const to = mode.sections[index];
+    const best = sectionBests?.[index] ?? null;
+    const newBest = Boolean(sectionBests) && (best === null || frames < best);
+    if (newBest) fresh++;
+    const label = `${from}–${to}`;
+    return {
+      label,
+      replayLabel: t("레벨 {segment} 구간 다시 보기", { segment: label }),
+      startFrame: splits[index - 1] ?? 0,
+      slowest: false,
+      newBest,
+      time: formatTime(frames),
+      delta: formatSplitComparison(best === null ? null : (frames - best) / 60),
+    };
+  });
+  const note = rows.length
+    ? fresh
+      ? t("새 구간 기록 {n}개", { n: fresh })
+      : ""
+    : t("레벨 {n}부터 구간 시간이 남아요.", { n: mode.sections[0] });
+  return {
+    rows,
+    compareLabel: t("최고 구간 대비"),
+    note,
+    tableHidden: rows.length === 0,
+    summary: fresh ? t("자세히 · 새 구간 기록 {n}개", { n: fresh }) : t("자세히"),
+    practice: null,
+    raceBestHidden: true,
+    raceBestDisabled: true,
+  };
+};
+
+/**
  * @param {{
  *   mode: any, rules: any, state: any,
  *   outcome: { rank: number, isBest: boolean, previousBest: any } | null, best: any,
  *   tooShort: boolean, lastReplay: any, freshAchievements: ReadonlyArray<{ name: string }>,
  *   packSaved: boolean, timeShiftSaved: boolean,
- *   splits: number[], resultPbSplits: number[] | undefined,
+ *   splits: number[], resultPbSplits: number[] | undefined, sectionBests?: (number | null)[],
  *   race?: { best: any, friend?: string } | null,
  *   versus: { cpu: { state: any } } | null, versusRecord?: { win: number, loss: number },
  *   reviewPractice: boolean, failedPuzzleMove: any, firstSprint: boolean, countsAchievements: boolean,
@@ -211,7 +254,7 @@ export const resultModel = run => {
   const rows = view.rows(data);
   const cells = view.cells?.(data, rows) ?? null;
   const shown = new Set(cells?.map(([name]) => name));
-  const splits = splitsModel({ ...run, hasReplay });
+  const splits = mode.sections ? sectionsModel(run) : splitsModel({ ...run, hasReplay });
 
   // 퍼즐: 깼으면 "다음 단계"를 보인다(마지막 단계면 다시 하기만)
   const hasNext = run.hasNextStage || (mode.puzzle?.number && mode.puzzle.number < PUZZLES.length);
