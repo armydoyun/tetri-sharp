@@ -54,6 +54,8 @@ const isSnapshot = (s, queueSize) =>
   [-1, 0, 1].includes(s.das.dir) &&
   Number.isFinite(s.das.charge) &&
   Number.isFinite(s.das.arrAcc) &&
+  (s.das.kept === undefined || Number.isFinite(s.das.kept)) &&
+  isCount(s.safeLock) &&
   allCounts(s.stats, ["pieces", "lines"]) &&
   allCounts(s.tally, ["inputs", "moves", "rotations", "kicks", "holds", "perfect", "maxCombo", "maxB2b"]) &&
   isRecord(s.tally.clears) &&

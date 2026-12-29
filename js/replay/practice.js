@@ -26,6 +26,7 @@ const withFreshInput = game => {
   // 리플레이의 눌린 키와 횡이동 충전은 새 조작으로 가져오지 않는다.
   game.state.prevHeld = 0;
   game.state.das = { dir: 0, charge: 0, arrAcc: 0 };
+  game.state.safeLock = 0;
   return game;
 };
 

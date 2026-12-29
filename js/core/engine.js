@@ -42,10 +42,16 @@ export const VISIBLE_TOP = HEIGHT - VISIBLE_ROWS;
  * @property {number} arr  자동 이동 한 칸당 프레임(0 = 즉시 벽까지)
  * @property {number} sdf  소프트 드롭 배율(Infinity = 즉시 바닥까지)
  * @property {number} [dcd]  DAS 끊김(프레임): 자동 이동 중 새 피스가 나오거나 돌리면 이만큼 다시 기다린다(없거나 0 = 끄기)
+ * @property {boolean} [safeLock]  실수 하드 드롭 막기: 피스가 저절로 고정되면 다음 피스의 첫 SAFE_LOCK_FRAMES 프레임 동안 하드 드롭을 무시한다(없으면 끄기)
+ * @property {boolean} [dasCancel]  방향 바꿀 때 DAS 끊기(없으면 켜기). false면 누르고 있는 반대 방향의 충전을 남겨 둔다
+ * @property {boolean} [softFirst]  소프트 드롭 우선: 소프트 드롭 중에는 낙하를 좌우 이동보다 먼저 처리한다(없으면 끄기)
  */
 
 /** @type {Handling} */
 const DEFAULT_HANDLING = Object.freeze({ das: 8, arr: 0.6, sdf: 20 });
+
+/** 실수 하드 드롭 막기의 길이(프레임) — TETR.IO와 같은 7프레임(약 0.12초) */
+export const SAFE_LOCK_FRAMES = 7;
 
 /** ms → 프레임 */
 export const msToFrames = ms => (ms * 60) / 1000;
@@ -97,7 +103,9 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
   const withRules = h => {
     if (!rules.fixedHandling) return h;
     const { instantSoftDrop, ...fixed } = rules.fixedHandling;
-    return { ...h, ...fixed, sdf: instantSoftDrop ? Infinity : fixed.sdf };
+    // 조작감을 고정한 규칙에서는 조작 안전 옵션도 처음 값으로 둔다.
+    // 남는 개인 값은 DCD뿐이다(규칙이 DCD를 정하지 않았을 때).
+    return { ...(h.dcd === undefined ? {} : { dcd: h.dcd }), ...fixed, sdf: instantSoftDrop ? Infinity : fixed.sdf };
   };
   handling = withRules(handling);
 
@@ -131,7 +139,14 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     are: 0,
     gravityAcc: 0,
     lock: { timer: 0, resets: 0, lowestY: 0, touched: false },
-    das: { dir: 0, charge: 0, arrAcc: 0 },
+    /** kept: 방향 바꿀 때 DAS 끊기를 껐을 때, 누르고 있지만 지금 움직이지 않는 반대 방향의 충전 */
+    das: /** @type {{ dir: number, charge: number, arrAcc: number, kept?: number }} */ ({
+      dir: 0,
+      charge: 0,
+      arrAcc: 0,
+    }),
+    /** 하드 드롭을 무시할 남은 프레임(실수 하드 드롭 막기). 피스가 있는 프레임에만 줄어든다 */
+    safeLock: 0,
     prevHeld: 0,
     stats: { pieces: 0, lines: 0 },
     /** 판 통계(리플레이에서도 똑같이 나온다) — 줄 삭제는 "종류-줄 수" 키로 센다(예: "none-4", "full-2") */
@@ -255,6 +270,12 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       fromHold = Boolean(held);
     }
     spawn(type, fromHold);
+  };
+
+  /** 하드 드롭 없이 저절로 고정(고정 지연·리셋 한도·고정 지연 없는 규칙의 착지) */
+  const autoLock = () => {
+    lockPiece();
+    if (handling.safeLock) state.safeLock = SAFE_LOCK_FRAMES;
   };
 
   const lockPiece = () => {
@@ -425,7 +446,9 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
   const cutDas = () => {
     const dcd = handling.dcd ?? 0;
     const d = state.das;
-    if (dcd <= 0 || !d.dir || d.charge < handling.das) return;
+    if (dcd <= 0 || !d.dir) return;
+    if (d.kept) d.kept = Math.min(d.kept, Math.max(0, handling.das - dcd));
+    if (d.charge < handling.das) return;
     d.charge = Math.max(0, handling.das - dcd);
     d.arrAcc = 0;
   };
@@ -443,15 +466,28 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     const d = state.das;
     const isHeld = dir => (dir < 0 ? held & BTN.LEFT : held & BTN.RIGHT);
     let tap = 0;
+    const keep = handling.dasCancel === false;
     // 마지막에 누른 방향이 이긴다.
     if (pressed & BTN.LEFT) tap = -1;
     if (pressed & BTN.RIGHT) tap = 1;
+    if (!keep || (d.dir && !isHeld(-d.dir))) delete d.kept;
     if (!tap && d.dir && !isHeld(d.dir)) {
       // 누르던 방향을 놓았는데 반대쪽이 아직 눌려 있으면 그쪽으로 다시 시작한다.
-      tap = isHeld(-d.dir) ? -d.dir : 0;
+      const back = isHeld(-d.dir) ? -d.dir : 0;
+      if (back && keep && d.kept !== undefined) {
+        // DAS를 끊지 않으면 남겨 둔 충전으로 이어 간다(다 찼으면 바로 자동 이동).
+        d.dir = back;
+        d.charge = d.kept;
+        d.arrAcc = 0;
+        delete d.kept;
+        if (d.charge < handling.das) return { dir: back, steps: 0 };
+        return { dir: back, steps: handling.arr <= 0 ? Infinity : 1 };
+      }
+      tap = back;
       if (!tap) d.dir = 0;
     }
     if (tap) {
+      if (keep && d.dir === -tap && isHeld(-tap)) d.kept = d.charge;
       d.dir = tap;
       d.charge = 0;
       d.arrAcc = 0;
@@ -473,7 +509,10 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     return { dir: d.dir, steps };
   };
 
-  const applyGravity = (a, held) => {
+  /**
+   * 중력(소프트 드롭 포함)만큼 내린다. 더 내려갈 수 없어 멈췄으면 true.
+   */
+  const fall = (a, held) => {
     let g = currentGravity();
     // 소프트 드롭 = 중력 × 배율. 중력이 아주 낮거나 0이면(연습 모드) 그래도 내려오도록 1초에 1칸을 바탕으로 삼는다.
     // 중력이 1칸/초 이상이면 예전과 같은 값이라 기존 기록·리플레이는 그대로다.
@@ -483,13 +522,27 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     while (state.gravityAcc >= 1) {
       if (!dropOne(a)) {
         state.gravityAcc = 0;
-        // 고정 지연이 없는 규칙: 바닥에 닿은 채로 한 칸 더 떨어지려 하면 그 자리에서 고정.
-        if (rules.lock.type === "none") lockPiece();
-        return;
+        return true;
       }
       state.gravityAcc -= 1;
       if (held & BTN.SOFT) state.score += scoring.SOFT_DROP_POINTS;
     }
+    return false;
+  };
+
+  /**
+   * 소프트 드롭 우선: 낙하를 먼저 하고 옮긴다. 낙하가 즉시(SDF ∞·20G)면 한 칸 옮길 때마다 바닥까지 내려가
+   * 옮기는 길에 있는 틈으로 들어간다.
+   */
+  const moveSoftFirst = (a, held, move) => {
+    const instant = handling.sdf === Infinity || Math.max(currentGravity(), 1 / 60) * handling.sdf >= 20;
+    let blocked = fall(a, held);
+    for (let i = 0; i < move.steps && shift(a, move.dir); i++) {
+      if (!instant) continue;
+      while (dropOne(a)) state.score += scoring.SOFT_DROP_POINTS;
+      blocked = true;
+    }
+    return blocked;
   };
 
   const updateLock = a => {
@@ -497,9 +550,9 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     const l = state.lock;
     l.touched = true;
     if (rules.lock.type === "none") return;
-    if (rules.lock.type === "moveReset" && l.resets >= rules.lock.maxResets) return lockPiece();
+    if (rules.lock.type === "moveReset" && l.resets >= rules.lock.maxResets) return autoLock();
     l.timer += 1;
-    if (l.timer >= rules.lock.delay) lockPiece();
+    if (l.timer >= rules.lock.delay) autoLock();
   };
 
   /**
@@ -564,9 +617,14 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     if (pressed & BTN.CCW) rotate(a, -1);
     if (pressed & BTN.R180) rotate(a, 2);
 
-    for (let i = 0; i < move.steps && shift(a, move.dir); i++);
+    const softFirst = handling.softFirst && held & BTN.SOFT;
+    let blocked = false;
+    if (softFirst) blocked = moveSoftFirst(a, held, move);
+    else for (let i = 0; i < move.steps && shift(a, move.dir); i++);
 
-    if (pressed & BTN.HARD && rules.hardDrop) {
+    const guarded = state.safeLock > 0;
+    if (guarded) state.safeLock -= 1;
+    if (pressed & BTN.HARD && rules.hardDrop && !guarded) {
       let distance = 0;
       while (dropOne(a)) distance += 1;
       state.score += distance * scoring.HARD_DROP_POINTS;
@@ -575,7 +633,10 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       return events;
     }
 
-    applyGravity(a, held);
+    if (!softFirst) blocked = fall(a, held);
+    // 고정 지연이 없는 규칙: 바닥에 닿은 채로 한 칸 더 떨어지려 하면 그 자리에서 고정.
+    // (소프트 드롭 우선에서 옮긴 뒤 다시 내려갈 수 있게 됐으면 고정하지 않는다)
+    if (blocked && rules.lock.type === "none" && !fits(a, 0, 1)) autoLock();
     if (state.active === a) updateLock(a);
     return events;
   };
@@ -605,6 +666,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       gravityAcc: state.gravityAcc,
       lock: state.lock,
       das: state.das,
+      safeLock: state.safeLock,
       prevHeld: state.prevHeld,
       stats: state.stats,
       tally: state.tally,

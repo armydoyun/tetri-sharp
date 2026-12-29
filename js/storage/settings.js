@@ -107,7 +107,7 @@ export const defaultVisual = () => ({
 
 export const DEFAULT_SETTINGS = Object.freeze({
   v: SETTINGS_VERSION,
-  handling: Object.freeze({ das: 133, arr: 10, sdf: 20, dcd: 0 }),
+  handling: Object.freeze({ das: 133, arr: 10, sdf: 20, dcd: 0, safeLock: false, dasCancel: true, softFirst: false }),
   keymap: DEFAULT_KEYMAP,
   padmap: DEFAULT_PADMAP,
   /** 터치 버튼: auto(터치 화면이면) · on · off */
@@ -171,6 +171,9 @@ const sanitizeHandling = raw => {
     arr: clampNum(h.arr, HANDLING_LIMITS.arr),
     sdf: clampNum(h.sdf, HANDLING_LIMITS.sdf),
     dcd: clampNum(h.dcd, HANDLING_LIMITS.dcd),
+    safeLock: h.safeLock === true,
+    dasCancel: h.dasCancel !== false,
+    softFirst: h.softFirst === true,
   };
 };
 
@@ -203,4 +206,7 @@ export const toEngineHandling = h => ({
   arr: msToFrames(h.arr),
   sdf: h.sdf >= SDF_INFINITE ? Infinity : h.sdf,
   dcd: msToFrames(h.dcd ?? 0),
+  safeLock: h.safeLock === true,
+  dasCancel: h.dasCancel !== false,
+  softFirst: h.softFirst === true,
 });

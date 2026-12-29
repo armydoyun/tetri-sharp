@@ -11,7 +11,7 @@ import { el } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
-const SPEEDS = [1, 2, 4];
+const SPEEDS = [0.25, 0.5, 1, 2, 4];
 
 const MARK_LABELS = {
   finesse: m => t("피네스 실수 +{n} · {piece}", { n: m.value, piece: m.label }),
@@ -58,6 +58,8 @@ export const createReplayPlayer = deps => {
   let ownReplay = false;
   let paused = false;
   let speed = 1;
+  /** 느린 배속에서 아직 한 프레임이 안 된 몫 */
+  let carry = 0;
   /** 리플레이를 닫으면 돌아갈 곳 @type {{ screen?: string, game?: any, mode?: any, rules?: any, focus?: Element | null }} */
   let replayReturn = {};
   let selectedMark = -1;
@@ -228,6 +230,7 @@ export const createReplayPlayer = deps => {
   const seekReplay = (target, pause = false) => {
     if (!playing || !player) return;
     selectedMark = -1;
+    carry = 0;
     resetReplayBattleEvent();
     const to = Math.max(0, Math.min(Math.round(target), replayLength() || target));
     if (to < player.frame) {
@@ -326,6 +329,7 @@ export const createReplayPlayer = deps => {
       ownReplay = local;
     }
     selectedMark = -1;
+    carry = 0;
     playing = replay;
     player = createPlayer(replay, findMode);
     session.game = player.game;
@@ -432,7 +436,7 @@ export const createReplayPlayer = deps => {
         if (player?.done) return restartReplay();
         paused = !paused;
       }
-      if (action === "speed") speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      if (action === "speed") setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
       if (action === "step") {
         paused = true;
         advanceReplay(1);
@@ -465,7 +469,12 @@ export const createReplayPlayer = deps => {
     });
   }
 
-  /** 리플레이 중 단축키: Space 일시정지, 1·2·4 속도, ←→ 5초(Shift: 한 프레임), [ ] 앞뒤 장면, Esc 닫기 @param {KeyboardEvent} e */
+  const setSpeed = next => {
+    speed = next;
+    carry = 0;
+  };
+
+  /** 리플레이 중 단축키: Space 일시정지, 1·2·4 속도(-·= 한 단계 느리게·빠르게), ←→ 5초(Shift: 한 프레임), [ ] 앞뒤 장면, Esc 닫기 @param {KeyboardEvent} e */
   const handleKey = e => {
     if (e.code === "Space" && !(document.activeElement instanceof HTMLButtonElement)) {
       e.preventDefault();
@@ -474,7 +483,11 @@ export const createReplayPlayer = deps => {
     }
     if (e.repeat) return;
     if (e.code === "Escape") return stopReplay();
-    if (["Digit1", "Digit2", "Digit4"].includes(e.code)) speed = Number(e.code.slice(5));
+    if (["Digit1", "Digit2", "Digit4"].includes(e.code)) setSpeed(Number(e.code.slice(5)));
+    else if (e.code === "Minus" || e.code === "Equal") {
+      const to = SPEEDS.indexOf(speed) + (e.code === "Minus" ? -1 : 1);
+      setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, to))]);
+    }
     // ←→: 막대에 포커스가 있으면 막대가 처리한다
     else if (document.activeElement !== replayProgress && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
       const dir = e.code === "ArrowLeft" ? -1 : 1;
@@ -515,7 +528,11 @@ export const createReplayPlayer = deps => {
     canPracticeScene,
     /** 화면 틀마다 한 번: 멈추지 않았으면 속도만큼 진행 */
     tick: () => {
-      if (!paused) advanceReplay(speed);
+      if (paused) return;
+      carry += speed;
+      const count = Math.floor(carry);
+      carry -= count;
+      if (count) advanceReplay(count);
     },
     /** 조작 줄 보이기(장면 연습 중에는 숨긴다) @param {boolean} visible */
     showBar: visible => {

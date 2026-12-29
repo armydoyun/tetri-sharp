@@ -1668,4 +1668,13 @@ export const EN = {
   "T-spin 더블이 아닌 줄 삭제가 나왔어요.": "You cleared lines without a T-spin Double.",
   "도전 끝": "Challenge over",
   "T-spin이 없는 규칙이라 모던 규칙으로 해요": "No T-spin in this rule set: plays on Modern",
+  "실수 하드 드롭 막기": "Prevent accidental hard drop",
+  "피스가 저절로 고정되면 다음 피스는 아주 잠깐 하드 드롭을 받지 않아요":
+    "After a piece locks by itself, the next piece briefly ignores hard drop",
+  "방향 바꿀 때 DAS 끊기": "Cancel DAS on direction change",
+  "끄면 반대쪽으로 갔다가 누르고 있던 쪽에 돌아올 때 충전이 남아 있어요":
+    "When off, the held direction keeps its charge while you move the other way",
+  "소프트 드롭 우선": "Prefer soft drop over movement",
+  "소프트 드롭을 누르는 동안에는 좌우 이동보다 낙하를 먼저 해요":
+    "While soft drop is held, the piece falls before it moves sideways",
 };
