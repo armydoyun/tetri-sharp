@@ -145,39 +145,50 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
   // 오르기: 0에서 코사인 반 주기로 올라 기울기 0으로 정점에 닿는다(모서리가 없어 "틱"이 나지 않는다).
   // 지수 램프로 아주 작은 값에서 올리면 상승이 끝 0.3ms에 몰려 계단처럼 튀었다.
   // 내리기: 지수 램프는 0으로 갈 수 없으므로 끝만 짧은 선형 램프로 무음에 연결한다.
-  /** @param {AudioParam} gain */
-  const envelope = (gain, start, tail, attack, peak) => {
+  // 오르기와 내리기는 게인 노드를 나눈다. 예약하는 동안 메인 스레드가 밀려 오디오 시계가 시작 시각을 지나면
+  // 브라우저가 상승 곡선을 지금 시각으로 미루는데, 한 노드에 두면 뒤의 램프가 그 곡선과 겹쳐 NotSupportedError가 났다
+  // (조각이 11ms인 필름 묶음이 가장 쉽게 걸렸고, 게임 루프 안에서 난 예외라 화면이 멈춘다).
+  /**
+   * @param {AudioContext} ac
+   * @returns {{ input: GainNode, output: GainNode }} 소리를 input에 잇고 output을 다음 노드에 잇는다
+   */
+  const envelope = (ac, start, tail, attack, peak) => {
     const rise = Math.min(attack, tail / 2);
     const release = Math.min(0.004, tail / 4);
     const floor = Math.min(SILENCE, peak / 10);
     const curve = new Float32Array(ATTACK_POINTS);
     for (let i = 0; i < ATTACK_POINTS; i++) curve[i] = (peak * (1 - Math.cos((Math.PI * i) / (ATTACK_POINTS - 1)))) / 2;
-    gain.setValueCurveAtTime(curve, start, rise);
-    gain.exponentialRampToValueAtTime(floor, start + tail - release);
-    gain.linearRampToValueAtTime(0, start + tail);
+    const input = ac.createGain();
+    // 게인 노드의 처음 값은 1이다. 엔벨로프는 시작 시각부터 0에서 오르지만, 실시간 재생 중에 새로 붙은 노드는
+    // 시작 시각이 든 오디오 블록(128샘플)의 남은 칸에 처음 값 1을 써서 원음이 최대 크기로 0.3ms쯤 새어 나갔다
+    // ("틱". 잡음처럼 첫 샘플부터 큰 소리일수록 컸다). 만들자마자 0으로 둔다.
+    // `gain.value = 0`은 지금 시각에 이벤트를 넣어, 오디오 시계가 시작 시각을 지난 뒤면 시작 곡선과 겹쳐 오류가 난다.
+    // 0초에 두면 늘 시작 곡선보다 앞이다.
+    input.gain.setValueAtTime(0, 0);
+    input.gain.setValueCurveAtTime(curve, start, rise);
+    // 상승 곡선이 정점을 정하므로 여기서는 1에서 줄인다.
+    const output = ac.createGain();
+    output.gain.setValueAtTime(1, start + rise);
+    output.gain.exponentialRampToValueAtTime(floor / peak, start + tail - release);
+    output.gain.linearRampToValueAtTime(0, start + tail);
+    input.connect(output);
+    return { input, output };
   };
 
   /** 조각 하나: 소리(또는 잡음) → [배음] → 엔벨로프 → [필터] → 전체 크기 */
   const voice = (ac, out, /** @type {Part} */ p, t0, mix) => {
     const start = t0 + p.at;
     const tail = p.decay === "slow" ? p.dur * 1.6 : p.dur;
-    const env = ac.createGain();
-    // 게인 노드의 처음 값은 1이다. 엔벨로프는 시작 시각부터 0에서 오르지만, 실시간 재생 중에 새로 붙은 노드는
-    // 시작 시각이 든 오디오 블록(128샘플)의 남은 칸에 처음 값 1을 써서 원음이 최대 크기로 0.3ms쯤 새어 나갔다
-    // ("틱". 잡음처럼 첫 샘플부터 큰 소리일수록 컸다). 만들자마자 0으로 둔다.
-    // `gain.value = 0`은 지금 시각에 이벤트를 넣어, 오디오 시계가 시작 시각을 지난 뒤면 시작 곡선과 겹쳐 오류가 난다.
-    // 0초에 두면 늘 시작 곡선보다 앞이다.
-    env.gain.setValueAtTime(0, 0);
-    envelope(env.gain, start, tail, p.attack ?? 0.005, Math.max(0.0002, p.gain * mix));
+    const env = envelope(ac, start, tail, p.attack ?? 0.005, Math.max(0.0002, p.gain * mix));
     /** @type {AudioNode} */
-    let last = env;
+    let last = env.output;
     if (p.filter && ac.createBiquadFilter) {
       const f = ac.createBiquadFilter();
       f.type = p.filter;
       f.frequency.setValueAtTime(p.ff ?? 1000, start);
       if (p.fto) f.frequency.exponentialRampToValueAtTime(p.fto, start + p.dur);
       if (p.q) f.Q.value = p.q;
-      env.connect(f);
+      last.connect(f);
       last = f;
     }
     last.connect(out);
@@ -195,14 +206,12 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
         if (p.to) o.frequency.exponentialRampToValueAtTime(p.to * ratio, start + p.dur);
         src = o;
       }
-      if (level === 1) src.connect(env);
+      if (level === 1) src.connect(env.input);
       else {
         // 배음은 더 빨리 사라진다(마림바·종의 울림)
-        const g = ac.createGain();
-        g.gain.setValueAtTime(0, 0);
-        envelope(g.gain, start, tail * (p.decay === "fast" ? 0.35 : 0.6), 0.003, level);
-        src.connect(g);
-        g.connect(env);
+        const g = envelope(ac, start, tail * (p.decay === "fast" ? 0.35 : 0.6), 0.003, level);
+        src.connect(g.input);
+        g.output.connect(env.input);
       }
       src.start(start);
       src.stop(start + tail + 0.03);

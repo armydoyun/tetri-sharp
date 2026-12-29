@@ -871,7 +871,7 @@ export const EN = {
   성향: "Style",
   "밀어 넣기": "tucks",
   "다음 피스까지 계산": "plans with the next piece",
-  "너무 일찍 끝난 판은 리플레이를 남기지 않아요": "Very short games don't save a replay",
+  "너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요": "Very short games don't save a record or replay",
   "T-spin": "T-spins",
   "{n}줄 상쇄": "{n} blocked",
   "{n}줄 보냄": "{n} sent",

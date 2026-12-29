@@ -22,7 +22,7 @@
 | 첫 화면(세 탭·모드 줄·규칙 카드) | `js/ui/home.js` `css/home.css` `css/home-responsive.css` | `tests/browser/home.test.mjs` `tests/browser/layout.test.mjs` |
 | 정보 칸(HUD) | `js/ui/hud.js` `css/stage-hud.css` | `tests/browser/layout.test.mjs` `tests/browser/records.test.mjs` |
 | 플레이 화면·일시정지 카드 | `css/stage.css` `css/stage-landscape.css` `js/app/run.js` | `tests/browser/play-screen.test.mjs` `tests/browser/layout.test.mjs` |
-| 결과: 저장 → 모델 → 그리기 | `js/app/finish.js` `js/app/result-model.js` `js/ui/results.js` `js/app/mode-views/index.js` | `tests/browser/results.test.mjs` `tests/unit/result-model.test.mjs` |
+| 결과: 저장 → 모델 → 그리기 | `js/app/finish.js` `js/app/result-model.js` `js/ui/results.js` `js/app/mode-views/index.js` | `tests/browser/results.test.mjs` `tests/unit/result-model.test.mjs` `tests/unit/finish.test.mjs` |
 | 도움말 | `js/ui/help.js` | `tests/browser/controls.test.mjs` `tests/browser/play-screen.test.mjs` |
 | 컨트롤(버튼·입력)·대화상자 틀 | `js/ui/components.js` `js/ui/select.js` `js/ui/dialog-frame.js` `css/controls.css` | `tests/unit/design-rules.test.mjs` `tests/browser/ui-audit.test.mjs` |
 

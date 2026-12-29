@@ -177,6 +177,10 @@ test("Web Audio 효과음: 소리는 0에서 매끄럽게 오르고, 겹친 소�
       window.AudioContext = function () {
         return busy;
       };
+      // 멈춘 지점은 시험만 푼다. 효과음의 ensure()는 "suspended"를 보면 resume()를 부르는데(자동 재생 정책용),
+      // 오프라인 렌더에서는 예약하는 도중에 렌더가 풀려 달아나 뒤의 소리가 빠진다.
+      const release = busy.resume.bind(busy);
+      busy.resume = () => Promise.resolve();
       const sfx = window.audioTest.createSfx({ getVolume: () => 100, getSet: () => set });
       const frames = [
         [{ type: "hardDrop" }, { type: "lock", lines: 4, tspin: "none", b2b: true, combo: 5 }],
@@ -190,7 +194,7 @@ test("Web Audio 효과음: 소리는 0에서 매끄럽게 오르고, 겹친 소�
       frames.forEach((events, i) => {
         void busy.suspend(i * 0.05 + 0.01).then(() => {
           sfx.events(events);
-          void busy.resume();
+          void release();
         });
       });
       const data = (await busy.startRendering()).getChannelData(0);
@@ -201,4 +205,63 @@ test("Web Audio 효과음: 소리는 0에서 매끄럽게 오르고, 겹친 소�
   assert.ok(result.jump < 0.006, `한 샘플 점프 ${result.jump}`);
   assert.ok(result.bend < 0.004, `꺾임 ${result.bend}`);
   for (const [set, peak] of Object.entries(result.peaks)) assert.ok(peak > 0.01 && peak < 1, `${set}: ${peak}`);
+});
+
+test("Web Audio 효과음: 예약하는 동안 오디오 시계가 시작 시각을 지나도 오류 없이 낸다", async t => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: 'export { createSfx, SOUND_SETS } from "./js/audio/sfx.js";',
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    format: "iife",
+    globalName: "audioTest",
+    write: false,
+  });
+  const browser = await chromium.launch(launchOptions(chromium));
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    const rate = 48000;
+    const failures = [];
+    let quietest = 1;
+    let loudest = 0;
+    // 메인 스레드가 밀린 상황: 효과음이 읽는 시계를 실제보다 늦춰 시작 시각이 이미 지나 있게 한다.
+    for (const late of [0.025, 0.028, 0.05]) {
+      for (const [set, sounds] of Object.entries(window.audioTest.SOUND_SETS)) {
+        const ctx = new OfflineAudioContext(1, rate, rate);
+        const now = () => ctx.currentTime;
+        const stale = new Proxy(ctx, {
+          get: (target, key) => {
+            if (key === "currentTime") return now() - late;
+            if (key === "resume") return () => Promise.resolve();
+            const value = Reflect.get(target, key, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+        window.AudioContext = function () {
+          return stale;
+        };
+        const sfx = window.audioTest.createSfx({ getVolume: () => 100, getSet: () => set });
+        void ctx.suspend(0.2).then(() => {
+          for (const name of Object.keys(sounds)) {
+            try {
+              sfx.play(name);
+            } catch (error) {
+              failures.push(`${set}.${name} (${late}s): ${error.name}`);
+            }
+          }
+          void ctx.resume();
+        });
+        const data = (await ctx.startRendering()).getChannelData(0);
+        const peak = data.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+        quietest = Math.min(quietest, peak);
+        loudest = Math.max(loudest, peak);
+      }
+    }
+    return { failures, quietest, loudest };
+  });
+  assert.deepEqual(result.failures.slice(0, 5), [], `${result.failures.length}개 소리가 오류`);
+  assert.ok(result.quietest > 0.01 && result.loudest <= 1, `peak ${result.quietest}~${result.loudest}`);
 });

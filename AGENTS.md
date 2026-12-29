@@ -3,6 +3,9 @@
 브라우저에서 바로 도는 낙하 블록 퍼즐. 런타임 의존성 없는 바닐라 HTML/CSS/JS(ES 모듈)이고, `npm run build`가 파일 하나(`deploy/index.html`)로 묶는다.
 오프라인이 원칙이다: 서버·계정·외부 요청을 더하지 않는다.
 
+**아직 배포 전이라 사용자가 없다.** 예전 버전의 저장 데이터·리플레이·링크·백업을 위한 코드(마이그레이션, 옛 형식 읽기)를 만들지 않고, 보이면 지운다.
+지금 버전 안의 리플레이·이어서 하기·백업·공유 링크와 결정론은 지킨다. 배포를 시작하면 이 줄을 바꾼다.
+
 고칠 곳은 [`docs/architecture/FEATURE_MAP.md`](docs/architecture/FEATURE_MAP.md)(기능 → 시작 파일 → 시험)에서 찾는다.
 `js/main.js`는 조립, 판 흐름은 `js/app/`, 화면은 `js/ui/`, 모드·규칙·엔진은 `js/modes/` `js/rules/` `js/core/`다.
 층은 `core ← rules ← modes ← storage/replay ← app/ui ← main`: 거스르는 import와 순환은 `tests/unit/module-contracts.test.mjs`가 막는다.
@@ -29,6 +32,14 @@
 - 화면에 보이는 문구는 한국어로 쓰고 `t("…")`로 감싼 뒤 `js/i18n/en.js`에 영어를 더한다.
 
 ## 확인
+
+고치는 동안에는 관련 시험만 돌린다. 이름(정규식)과 파일로 고른다:
+
+```bash
+node --test --test-name-pattern="휴대폰: 일시정지" tests/browser/layout.test.mjs
+```
+
+끝낼 때 아래 다섯 가지를 전체로 한 번 돌린다.
 
 ```bash
 npx eslint . --max-warnings=0
