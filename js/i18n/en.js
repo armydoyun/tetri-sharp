@@ -1713,4 +1713,30 @@ export const EN = {
     "Counts finished games only. Practice, puzzles, Relaxed endless, very short games and replays are left out.",
   "{h}시간 {m}분": "{h} h {m} min",
   "{m}분 {s}초": "{m} min {s} s",
+  "몰아 지우기": "Burst Clear",
+  "시간을 멈추고 줄을 모아 한 번에": "Stop time, stack lines, clear them at once",
+  "8줄을 지우면 발동할 수 있어요.": "Clear 8 lines to activate the burst.",
+  "몰아 지우기 발동": "Activate burst",
+  "시간 멈춤": "TIME STOP",
+  "{n}줄 몰아 지우기": "{n} LINE BURST",
+  "다시 시간이 흘러요": "Time resumes",
+  "{n}줄 모음": "{n} lines stacked",
+  게이지: "Gauge",
+  "모은 줄 {n}": "Stacked {n}",
+  "{s}초 남음": "{s}s left",
+  "발동 가능": "Ready",
+  "두 손가락으로 함께 위로 밀기": "Swipe up with two fingers",
+  "몰아 지우기 발동 (그 모드에서만)": "Activate burst (Burst Clear only)",
+  모래시계: "Hourglass",
+  "몰아 지우기 (다른 모드)": "Burst Clear (More modes)",
+  "줄을 8개 지우면 게이지가 차고, 그때 발동할 수 있어요.":
+    "Clearing 8 lines fills the gauge. Only then can you activate.",
+  "발동하면 10초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.":
+    "For 10 seconds pieces stop falling on their own. Dropping and locking work as usual.",
+  "가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.":
+    "Full rows sink to the bottom and clear together when time runs out or you get blocked.",
+  "많이 모을수록 점수가 크게 늘어요. 4줄 1,000점, 8줄 3,600점, 12줄 7,800점에 레벨을 곱해요.":
+    "Bigger stacks score far more: 4 lines 1,000, 8 lines 3,600, 12 lines 7,800, each times the level.",
+  "발동 중에는 게이지가 차지 않고, T-spin 점수가 없으며 콤보·백투백은 그대로 남아요.":
+    "During a burst the gauge does not fill, T-spins score nothing extra, and combo and back-to-back are kept.",
 };

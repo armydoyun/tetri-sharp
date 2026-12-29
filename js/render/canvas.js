@@ -177,6 +177,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       hintCells,
       shown,
       state?.limitRows,
+      state?.burst?.left > 0,
       state?.over,
       reveal,
     ];
@@ -316,6 +317,26 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       }
       ctx.translate(0, MARGIN_TOP);
       drawPerfectAccent(ctx, feedback.material, ink, side, side + COLS, VISIBLE_ROWS, feedback.perfectAge, false);
+      ctx.restore();
+    }
+
+    // 몰아 지우기 중: 판 둘레에 테를 두르고, 모은 줄은 옅게 덮어 쌓인 블록과 구분한다(움직임 없음)
+    if (state?.burst?.left > 0) {
+      const rows = Math.min(VISIBLE_ROWS, state.burst.rows);
+      const line = Math.max(2, Math.round(cell / 9));
+      const top = toY(board.height - rows);
+      ctx.save();
+      ctx.strokeStyle = theme.board.ink;
+      ctx.fillStyle = theme.board.ink;
+      ctx.lineWidth = line;
+      ctx.globalAlpha = 0.6;
+      ctx.strokeRect(bx + line / 2, by + line / 2, COLS * cell - line, VISIBLE_ROWS * cell - line);
+      if (rows) {
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(bx, top, COLS * cell, rows * cell);
+        ctx.globalAlpha = 0.9;
+        ctx.fillRect(bx, top - line / 2, COLS * cell, line);
+      }
       ctx.restore();
     }
 
@@ -514,7 +535,13 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       const echo = events.findLast(event => event.type === "echoLock");
       if (echo && visual.effects === "full" && !reducedMotion.matches) echoDrop = { event: echo, at: now };
       else if (echo) settleEcho(echo, now, visual);
-      effects.add(events, visual.effects, now, findTheme(visual.theme).motion);
+      // 몰아 지우기는 한꺼번에 지운 줄 삭제 효과로 보인다
+      const shownEvents = events.map(e =>
+        e.type === "burstEnd" && e.lines
+          ? { type: "lock", lines: e.lines, rows: e.rows, clearedCells: e.clearedCells, cells: [] }
+          : e
+      );
+      effects.add(shownEvents, visual.effects, now, findTheme(visual.theme).motion);
       if (visual.effects === "full") accents.add(events, now);
       else accents.clear();
     },

@@ -61,6 +61,7 @@ export const soundsFor = events => {
       else if (spin && e.lines > 0) add("tspin");
       else if (e.lines >= 4) add("quad");
       else if (e.lines > 0) add(`clear${e.lines}`);
+      else if (e.stacked) add(e.stacked >= 4 ? "quad" : `clear${e.stacked}`);
       else if (spin) add("tspinZero");
       else if (!dropped) add("lock");
       if (e.b2b) add("b2b");
@@ -70,7 +71,9 @@ export const soundsFor = events => {
       if (e.lines >= 4) add("quad");
       else if (e.lines > 0) add(`clear${e.lines}`);
       else add("lock");
-    } else if (e.type === "levelUp") add("levelUp");
+    } else if (e.type === "burstStart") add("b2b");
+    else if (e.type === "burstEnd" && e.lines) add(e.lines >= 4 ? "perfect" : "quad");
+    else if (e.type === "levelUp") add("levelUp");
     else if (e.type === "garbage") add("garbage");
     else if (e.type === "practice" && !e.reset) add(e.success ? "success" : "miss");
     else if (e.type === "gameOver") add("gameOver");
@@ -269,7 +272,10 @@ export const createSfx = ({ getVolume, getSet = () => "modern", sets = SOUND_SET
     /** 엔진 이벤트 한 프레임 분량을 소리로 */
     events(events) {
       if (!events.length || getVolume() <= 0) return;
-      const clearing = events.some(event => event.type === "lock" && event.lines > 0);
+      const clearing = events.some(
+        event =>
+          (event.type === "lock" && (event.lines > 0 || event.stacked)) || (event.type === "burstEnd" && event.lines)
+      );
       for (const name of soundsFor(events)) {
         // 줄 삭제 멜로디가 같은 프레임의 조작·착지 소리에 묻히지 않게 한다.
         const movement = name === "move" || name === "rotate" || name === "kick" || name === "hardDrop";

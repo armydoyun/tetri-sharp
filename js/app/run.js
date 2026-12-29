@@ -143,6 +143,7 @@ export const createRun = ({
         Boolean(session.game?.state.over) &&
         session.game?.state.over !== "clear"
     );
+    document.body.classList.toggle("has-burst", Boolean(session.mode.burst) && next !== "menu");
     document.body.classList.toggle("has-lesson-hints", hasHintControls(session.mode) && next !== "menu");
     document.body.classList.toggle(
       "has-objective",

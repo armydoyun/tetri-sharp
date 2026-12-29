@@ -70,5 +70,36 @@ export const clearLines = (b, onClear) => {
   return full;
 };
 
+/**
+ * 몰아 지우기: 새로 꽉 찬 줄을 지우지 않고 바닥에 모아 둔 줄 바로 위로 내린다. 그 사이의 줄은 한 칸씩 올라간다.
+ * @param {Board} b
+ * @param {number} kept 이미 바닥에 모아 둔 꽉 찬 줄 수(그 줄들은 보지 않는다)
+ * @returns {number[]} 옮긴 줄의 y(옮기기 전 기준, 위→아래 순)
+ */
+export const sinkLines = (b, kept) => {
+  const limit = b.height - kept;
+  const full = [];
+  for (let y = 0; y < limit; y++) if (isRowFull(b, y)) full.push(y);
+  if (!full.length) return full;
+  const rows = full.map(y => b.cells.slice(y * b.width, (y + 1) * b.width));
+  let to = full[0];
+  for (let y = full[0]; y < limit; y++) {
+    if (full.includes(y)) continue;
+    b.cells.copyWithin(to * b.width, y * b.width, (y + 1) * b.width);
+    to += 1;
+  }
+  for (const row of rows) b.cells.set(row, to++ * b.width);
+  return full;
+};
+
+/**
+ * 바닥의 count줄을 없애고 위의 줄을 그만큼 내린다.
+ * @param {Board} b
+ */
+export const dropBottom = (b, count) => {
+  b.cells.copyWithin(count * b.width, 0, (b.height - count) * b.width);
+  b.cells.fill(0, 0, count * b.width);
+};
+
 /** @param {Board} b */
 export const isEmpty = b => b.cells.every(v => v === 0);
