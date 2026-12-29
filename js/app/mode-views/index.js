@@ -2,6 +2,7 @@
 import { t } from "../../i18n/index.js";
 import { standardResult } from "./standard.js";
 import { versusResult } from "./versus.js";
+import { meleeResult } from "./melee.js";
 import { puzzleResult } from "./puzzle.js";
 import { timeShiftResult } from "./time-shift.js";
 import { lessonResult } from "./lesson.js";
@@ -27,6 +28,7 @@ const defaults = {
 /** @param {boolean} hasOpponent 대전 상대(CPU 판)가 있는가 @returns {ResultView} */
 const kindOf = (mode, hasOpponent) => {
   if (mode.versus && hasOpponent) return versusResult;
+  if (mode.melee && hasOpponent) return meleeResult;
   if (mode.lesson) return lessonResult;
   if (mode.timeShift) return timeShiftResult;
   if (mode.puzzle) return puzzleResult;

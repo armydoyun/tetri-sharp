@@ -24,11 +24,13 @@ const MARK_LABELS = {
 
 /**
  * @param {{
- *   session: { game: any, mode: any, rules: any, readonly screen: string, readonly versus: any, resetClock: () => void },
+ *   session: { game: any, mode: any, rules: any, readonly screen: string, readonly versus: any, readonly melee: any,
+ *     resetClock: () => void },
  *   findMode: (id: string) => any,
  *   panels: Record<string, HTMLElement>,
  *   renderer: any,
  *   cpuRenderer: any,
+ *   meleeView: any,
  *   fb: any,
  *   sfx: any,
  *   inputDisplay: any,
@@ -236,6 +238,7 @@ export const createReplayPlayer = deps => {
     if (to < player.frame) {
       player = createPlayer(playing, findMode);
       session.game = player.game;
+      deps.meleeView.show(player.melee);
     }
     while (player.frame < to && !player.done) player.step();
     if (pause) paused = true;
@@ -291,7 +294,7 @@ export const createReplayPlayer = deps => {
         : t("일시정지");
     /** @type {HTMLElement} */ (replayBar.querySelector(".replay-speed")).textContent = `${speed}x`;
     replayStatus.textContent = player?.done
-      ? player.cpu
+      ? player.cpu || player.melee
         ? session.mode.summary(session.game.state).title
         : t("끝")
       : "";
@@ -343,6 +346,7 @@ export const createReplayPlayer = deps => {
     resetReplayBattleEvent();
     deps.versusPanel.hidden = true;
     document.body.classList.remove("is-versus");
+    deps.meleeView.show(player.melee);
     analyze(replay);
     // 끝까지 갔을 때의 시간 표시만큼 처음부터 자리를 잡는다.
     const length = replayLength();
@@ -366,7 +370,8 @@ export const createReplayPlayer = deps => {
     $("replay-title").textContent = `${session.mode.name} · ${ruleLabel(session.rules.name)}`;
     renderMarkers();
     /** @type {HTMLButtonElement} */ (replayBar.querySelector('[data-replay="race"]')).hidden = !hooks.canRace(replay);
-    /** @type {HTMLButtonElement} */ (replayBar.querySelector('[data-replay="share"]')).hidden = battle;
+    /** @type {HTMLButtonElement} */ (replayBar.querySelector('[data-replay="share"]')).hidden =
+      battle || Boolean(player.melee);
     updateReplayBar();
     if (!entering && focus instanceof HTMLElement && replayBar.contains(focus)) focus.focus({ preventScroll: true });
     else replayToggle.focus({ preventScroll: true });
@@ -386,6 +391,7 @@ export const createReplayPlayer = deps => {
     document.body.removeAttribute("data-replay-board");
     deps.versusPanel.hidden = !session.versus;
     document.body.classList.toggle("is-versus", Boolean(session.versus));
+    deps.meleeView.show(session.melee?.match ?? null);
     renderer.clearEffects();
     cpuRenderer.clearEffects();
     session.game = replayReturn.game;
@@ -460,7 +466,7 @@ export const createReplayPlayer = deps => {
         updateReplayBar();
         return hooks.onMakePuzzle(player.game.state);
       }
-      if (action === "share" && playing && !player?.cpu)
+      if (action === "share" && playing && !player?.cpu && !player?.melee)
         return hooks.onShare(playing, `${session.mode.name} · ${ruleLabel(session.rules.name)}`);
       if (action === "race" && playing) return hooks.onRace(playing);
       if (action === "restart") return restartReplay();

@@ -9,6 +9,7 @@ import { advanceSplits } from "../modes/splits.js";
 import { createFinesseTracker } from "../modes/finesse.js";
 import { TIME_SHIFT_STAGES, timeShiftMode } from "../modes/time-shift.js";
 import { WIN } from "../modes/versus.js";
+import { createMelee } from "../modes/melee.js";
 import { createPlayer, createRecorder, replayMatches, verifyReplay } from "../replay/replay.js";
 import { recordKey } from "../storage/records.js";
 import { toEngineHandling } from "../storage/settings.js";
@@ -45,6 +46,7 @@ export const countdownFrames = settings => COUNTDOWN_FRAMES[settings.access.coun
  *   panels: Record<string, HTMLElement>,
  *   home: any,
  *   hudView: any,
+ *   meleeView: any,
  *   renderer: any,
  *   sfx: any,
  *   sprintGuide: any,
@@ -80,6 +82,7 @@ export const createRun = ({
   panels,
   home,
   hudView,
+  meleeView,
   renderer,
   sfx,
   sprintGuide,
@@ -150,7 +153,7 @@ export const createRun = ({
       Boolean(session.mode.objective) && next !== "menu" && next !== "replay"
     );
     document.body.classList.toggle("is-finesse-lesson", Boolean(session.mode.lesson) && next !== "menu");
-    // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
+    // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전·생존전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
     document.body.classList.toggle("is-ranked", next !== "menu" && playCounts());
     const title = session.mode.versus ? versusTitle(session.mode.versus) : session.mode.name;
     const modeTitle = session.reviewPractice ? t("마지막 수 연습 · {name}", { name: title }) : title;
@@ -172,6 +175,8 @@ export const createRun = ({
     session.versus = null;
     versusPanel.hidden = true;
     document.body.classList.remove("is-versus");
+    session.melee = null;
+    meleeView.show(null);
     setScreen("menu");
     countdownEl.hidden = true;
     home.render();
@@ -242,6 +247,15 @@ export const createRun = ({
     } else session.versus = null;
     versusPanel.hidden = !session.versus;
     document.body.classList.toggle("is-versus", Boolean(session.versus));
+    // 생존전: CPU 여럿도 같은 시드. 다시 보기에서 빠르게 감으려고 CPU가 누른 입력도 함께 적어 둔다
+    if (m.melee) {
+      const match = createMelee({ me: session.game, mode: m, seed });
+      const recorders = match.cpus.map(cpu =>
+        createRecorder({ seed, mode: m, rules: session.rules, handling: cpu.handling })
+      );
+      session.melee = { match, recorders, record: (i, input) => recorders[i].input(input.held, input.pressed) };
+    } else session.melee = null;
+    meleeView.show(session.melee?.match ?? null);
     session.recorder = m.noReplay
       ? null
       : createRecorder({ seed, mode: m, rules: session.rules, handling: session.game.handling });
@@ -456,11 +470,14 @@ export const createRun = ({
     else resume();
   };
 
-  /** 업적을 셀 수 있는 판: 메뉴의 실제 모드·오늘의 도전·CPU 대전(연습·퍼즐·장면 연습 제외) */
+  /** 업적을 셀 수 있는 판: 메뉴의 실제 모드·오늘의 도전·CPU 대전·생존전(연습·퍼즐·장면 연습 제외) */
   const playCounts = () =>
     !sceneView().current &&
     !session.mode.persistentBoard &&
-    (MODES.includes(session.mode) || Boolean(session.mode.daily) || Boolean(session.mode.versus));
+    (MODES.includes(session.mode) ||
+      Boolean(session.mode.daily) ||
+      Boolean(session.mode.versus) ||
+      Boolean(session.mode.melee));
 
   /** 업적 판정에 넘길 이번 판 정보 */
   const achievementContext = (state, abandoned = false) => ({
@@ -469,7 +486,7 @@ export const createRun = ({
     // Custom 규칙 판은 플레이 업적(첫 줄·4줄 등)만 센다. 모드 업적·누적은 기본 규칙 판만(기록 비교) — 2차 평가 F22
     real: playCounts() && isRankedRules(session.rules),
     played: playCounts(),
-    won: Boolean(session.mode.versus) && state.over === WIN,
+    won: Boolean(session.mode.versus || session.mode.melee) && state.over === WIN,
     short: isShortGame(session.mode, state),
     abandoned,
     puzzlesCleared: puzzleProgress().cleared(),

@@ -18,7 +18,8 @@ const FREE_PRACTICE = Object.freeze(["practice-free", "practice-finesse", "rules
  */
 export const finesseAlertFor = (mode, setting) => {
   if (setting === "off") return mode.finesse ? "show" : "off";
-  if (mode.versus || mode.puzzle || mode.dailyPuzzle || mode.timeShift || mode.expedition != null) return "off";
+  if (mode.versus || mode.melee || mode.puzzle || mode.dailyPuzzle || mode.timeShift || mode.expedition != null)
+    return "off";
   if (mode.practice && !FREE_PRACTICE.includes(mode.id)) return "off";
   if (setting === "restart" && (mode.practice || mode.persistentBoard)) return "sound";
   return setting;

@@ -107,7 +107,7 @@ test("잘못된 파일은 거부한다", () => {
         [3, 1, 0],
       ],
     },
-    { ...replay, inputs: [[0, 999, 0]] },
+    { ...replay, inputs: [[0, Object.values(BTN).reduce((all, bit) => all | bit) + 1, 0]] },
     { ...replay, inputs: "x" },
   ];
   for (const raw of bad) assert.equal(sanitizeReplay(raw, findMode), null, JSON.stringify(raw)?.slice(0, 60));

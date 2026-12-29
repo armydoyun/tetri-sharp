@@ -3,6 +3,7 @@
 import { MAX_RANKED } from "../replay/replay.js";
 import { recordKey } from "../storage/records.js";
 import { versusStatKey, WIN } from "../modes/versus.js";
+import { meleeStatKey } from "../modes/melee.js";
 import { isShortGame } from "./result-model.js";
 
 /**
@@ -22,12 +23,13 @@ export const closeRun = ({ mode, state, runs, puzzleReview }) => {
  *   mode: any, rules: any, state: any, splits: number[], playerName: string, reviewPractice: boolean,
  *   guided: boolean, usedHint: boolean | undefined, counted: boolean,
  *   versus: { cpu: any, recorder: any } | null, recorder: { finish: (state: any) => any } | null,
+ *   melee?: { match: { cpus: any[] }, recorders: { finish: (state: any) => any }[] } | null,
  * }} run
- *   counted: 누적 통계에 셀 판(기본 모드·오늘의 도전·CPU 대전)
- * @param {Record<string, any>} stores  저장소들과 addVersusResult·achievementContext
+ *   counted: 누적 통계에 셀 판(기본 모드·오늘의 도전·CPU 대전·생존전)
+ * @param {Record<string, any>} stores  저장소들과 addVersusResult·addMeleeResult·achievementContext
  */
 export const saveResult = (run, stores) => {
-  const { mode, rules, state, reviewPractice, versus, recorder } = run;
+  const { mode, rules, state, reviewPractice, versus, melee, recorder } = run;
   const cleared = state.over === "clear";
 
   const sprintPlayed = mode.family === "sprint" && state.stats.pieces > 0;
@@ -63,6 +65,11 @@ export const saveResult = (run, stores) => {
   if (run.counted && !tooShort) stores.playTotals.add(state);
 
   if (mode.versus) stores.addVersusResult(versusStatKey(mode.versus.id, mode.versus.style), state.over === WIN);
+  if (mode.melee)
+    stores.addMeleeResult(meleeStatKey(mode.melee.count, mode.melee.id), {
+      rank: state.melee.rank ?? state.melee.alive,
+      kos: state.melee.kos,
+    });
   // 퍼즐: 깬 단계를 남긴다
   if (!reviewPractice && mode.puzzle?.number && cleared) stores.puzzleProgress.markCleared(mode.puzzle.id);
   if (!reviewPractice && mode.dailyPuzzle && cleared) stores.dailyPuzzleProgress.mark(mode.dailyPuzzle.key);
@@ -81,8 +88,10 @@ export const saveResult = (run, stores) => {
   const freshAchievements = stores.achievements.evaluate(stores.achievementContext(state));
 
   const lastReplay = recorder ? recorder.finish(state) : null;
+  // 대전·생존전은 상대와 함께라야 재현된다: 결과 화면의 다시 보기에만 쓰고 저장·공유하지 않는다
   if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
-  if (lastReplay && !versus && !tooShort) {
+  if (lastReplay && melee) lastReplay.cpus = melee.recorders.map((r, i) => r.finish(melee.match.cpus[i].state));
+  if (lastReplay && !versus && !melee && !tooShort) {
     stores.replays.saveLast(lastReplay);
     if (outcome && outcome.rank < MAX_RANKED)
       stores.replays.saveRanked(recordKey(mode, rules), lastReplay, stores.records.list(mode, rules));

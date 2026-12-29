@@ -24,6 +24,11 @@ export const createSession = ({ mode, rules, isRestoring }) => ({
   race: null,
   /** @type {null | { cpu: Game, bot: Bot, recorder: Recorder }} CPU 대전의 상대 */
   versus: null,
+  /**
+   * @type {null | { match: ReturnType<typeof import("../modes/melee.js").createMelee>, recorders: Recorder[],
+   *   record: (index: number, input: { held: number, pressed: number }) => void }} 생존전의 상대들
+   */
+  melee: null,
   /** @type {Recorder | null} */
   recorder: null,
   /** 방금 끝난 판의 리플레이 */

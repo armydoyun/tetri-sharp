@@ -6,6 +6,7 @@
 //   i = step() 호출 순번(0부터). held는 바뀔 때까지 유지된다. changes는 게임 중 조작 설정을 바꾼 기록.
 import { BTN, createGame } from "../core/engine.js";
 import { settleBattleFrame } from "../modes/versus.js";
+import { createMelee } from "../modes/melee.js";
 import { PRESETS } from "../rules/presets.js";
 import { makeCustomRules } from "../rules/sanitize.js";
 
@@ -92,6 +93,23 @@ export const createRecorder = ({ seed, mode, rules, handling }) => {
   };
 };
 
+/** 적어 둔 입력을 처음부터 한 걸음씩 꺼낸다 @param {number[][]} inputs */
+const inputTape = inputs => {
+  let index = 0;
+  let cursor = 0;
+  let held = 0;
+  return () => {
+    let pressed = 0;
+    if (cursor < inputs.length && inputs[cursor][0] === index) {
+      held = inputs[cursor][1];
+      pressed = inputs[cursor][2];
+      cursor += 1;
+    }
+    index += 1;
+    return { held, pressed };
+  };
+};
+
 /**
  * 리플레이를 재생한다. step()을 부를 때마다 한 프레임 진행한다.
  * @param {any} replay  sanitizeReplay()를 거친 값
@@ -109,17 +127,22 @@ export const createPlayer = (replay, findMode, onSpawn) => {
   });
   // 결과 화면에서만 사용하는 대전 기록은 CPU가 실제로 누른 입력도 저장한다.
   const opponent = replay.cpu ? createPlayer(replay.cpu, findMode) : null;
+  // 생존전: CPU 입력이 있으면 그것을 읽고, 없으면 시드와 내 입력만으로 봇이 다시 둔다
+  const tapes = replay.cpus?.map(cpu => inputTape(cpu.inputs));
+  const melee = mode.melee
+    ? createMelee({ me: game, mode, seed: replay.seed, source: tapes && (i => tapes[i]()) })
+    : null;
   let cpuEvents = [];
   let index = 0;
   let spawnFrame = 0;
-  let cursor = 0;
   let change = 0;
-  let held = 0;
+  const tape = inputTape(replay.inputs);
   let lastInput = { held: 0, pressed: 0 };
   return {
     game,
     mode,
     cpu: opponent?.game ?? null,
+    melee,
     get cpuEvents() {
       return cpuEvents;
     },
@@ -143,20 +166,15 @@ export const createPlayer = (replay, findMode, onSpawn) => {
         game.setHandling(decodeHandling(replay.changes[change][1]));
         change += 1;
       }
-      let pressed = 0;
-      if (cursor < replay.inputs.length && replay.inputs[cursor][0] === index) {
-        held = replay.inputs[cursor][1];
-        pressed = replay.inputs[cursor][2];
-        cursor += 1;
-      }
+      lastInput = tape();
       index += 1;
-      lastInput = { held, pressed };
       const pieceId = game.state.pieceId;
-      const events = game.step({ held, pressed });
+      const events = game.step(lastInput);
       if (opponent) {
         cpuEvents = opponent.step();
         settleBattleFrame(game, opponent.game, events);
       }
+      melee?.step(events);
       if (game.state.pieceId !== pieceId) spawnFrame = index;
       return events;
     },
@@ -186,7 +204,7 @@ export const sanitizeReplay = (raw, findMode) => {
   const seed = Number(raw.seed);
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) return null;
   const mode = findMode(raw.mode);
-  if (!mode || mode.id !== raw.mode || mode.versus) return null;
+  if (!mode || mode.id !== raw.mode || mode.versus || mode.melee) return null;
   if (!Array.isArray(raw.inputs) || raw.inputs.length > MAX_INPUTS) return null;
   let prev = -1;
   const inputs = [];

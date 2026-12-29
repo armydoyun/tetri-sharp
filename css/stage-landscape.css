@@ -211,6 +211,18 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
     height: 46px;
   }
 
+  /* 생존전: 대상 바꾸기도 같은 빈 가운데 칸 */
+  body.is-melee .touch-right {
+    grid-template-areas:
+      "r180 target restart"
+      "ccw hard cw";
+  }
+
+  body.is-melee .touchpad [data-touch="TARGET"] {
+    grid-area: target;
+    height: 46px;
+  }
+
   .burst-meter {
     width: auto;
   }

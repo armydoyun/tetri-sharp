@@ -214,6 +214,9 @@ export const createBot = ({ game, rotation, level, seed = 1 }) => {
   let wait = 0;
   let stuck = 0;
   let last = "";
+  /** 생각할 차례를 기다린 프레임(그만큼 생각하는 시간에서 뺀다) */
+  let late = 0;
+  const pending = () => Boolean(game.state.active) && !game.state.over && game.state.pieceId !== pieceId;
 
   /** 후보 중 하나를 고른다(실수 확률만큼 차선) */
   const pick = list => {
@@ -281,14 +284,27 @@ export const createBot = ({ game, rotation, level, seed = 1 }) => {
   };
 
   return {
-    /** 이번 프레임에 누를 버튼 */
-    input() {
+    /** 새 피스의 자리를 아직 정하지 않았다(다음 input에서 생각해야 한다) */
+    get pending() {
+      return pending();
+    },
+    /**
+     * 이번 프레임에 누를 버튼
+     * @param {boolean} [mayThink]  false면 새 피스의 자리 찾기를 다음으로 미룬다(여러 봇의 계산을 프레임에 나눈다)
+     */
+    input(mayThink = true) {
       const s = game.state;
       const a = s.active;
       if (!a || s.over) return { held: 0, pressed: 0 };
       if (s.pieceId !== pieceId) {
+        if (!mayThink) {
+          late += 1;
+          return { held: 0, pressed: 0 };
+        }
         pieceId = s.pieceId;
         think();
+        wait = Math.max(0, wait - late);
+        late = 0;
       }
       if (wait > 0) {
         wait -= 1;
