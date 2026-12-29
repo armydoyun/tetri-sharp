@@ -57,6 +57,7 @@
 | --- | --- | --- |
 | 설정 | `js/ui/settings.js`와 탭별 `js/ui/settings/`(`control` `visual` `access` `bindings` `data`) `js/storage/settings.js` | `tests/browser/settings.test.mjs` `tests/unit/settings.test.mjs` |
 | 맞춤 규칙 편집·공유 | `js/ui/rules.js` `js/rules/presets.js` `js/rules/share.js` | `tests/browser/rules.test.mjs` `tests/unit/share.test.mjs` `tests/unit/rule-slots.test.mjs` |
+| 판 중 피네스 알림 · 정보 칸 실시간 수치 | `js/modes/finesse-alert.js` `js/app/loop.js` `js/ui/hud.js` | `tests/browser/finesse-alert.test.mjs` `tests/unit/finesse-alert.test.mjs` |
 | 기록·통계 | `js/ui/records.js` `js/ui/stats.js` `js/storage/records.js` | `tests/browser/records.test.mjs` `tests/unit/modes-records.test.mjs` |
 | 업적 | `js/ui/achievements.js` `js/storage/achievements.js` | `tests/browser/long-screens.test.mjs` `tests/unit/achievements.test.mjs` |
 | 리플레이·공유·장면 연습 | `js/app/replay-player.js` `js/replay/replay.js` `js/ui/share.js` `js/app/scene-practice.js` | `tests/browser/replay.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/replay.test.mjs` `tests/unit/analyze.test.mjs` |

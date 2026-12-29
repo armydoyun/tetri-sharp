@@ -1677,4 +1677,24 @@ export const EN = {
   "소프트 드롭 우선": "Prefer soft drop over movement",
   "소프트 드롭을 누르는 동안에는 좌우 이동보다 낙하를 먼저 해요":
     "While soft drop is held, the piece falls before it moves sideways",
+  "피네스 실수 알림": "Finesse fault alerts",
+  표시: "Show",
+  재시작: "Restart",
+  소리: "Sound",
+  "판 중에는 알리지 않아요. 피네스 자유 연습은 늘 표시해요":
+    "No alerts during play. Finesse free practice always shows them",
+  "필요한 것보다 키를 더 눌러 하드 드롭하면 바로 알려요": "Shows when you hard drop after more key presses than needed",
+  "표시와 함께 효과음을 내요. 효과음 크기가 0이면 소리는 나지 않아요":
+    "Shows it and plays a sound. Silent when sound volume is 0",
+  "실수하면 새 판을 시작해요. 그만둔 판은 기록에 남지 않아요. 자유 연습·느긋한 무한은 알리기만 해요":
+    "A fault starts a new game; the dropped one is not recorded. Free practice and Relaxed endless only alert",
+  "정보 칸: 초당 피스": "Info panel: pieces/sec",
+  "휴대폰 세로에서는 아래 두 수치 중 하나를 켰을 때만 함께 보여요":
+    "On a portrait phone, shown only when one of the two stats below is on",
+  "정보 칸: 피스당 입력": "Info panel: presses per piece",
+  "놓은 피스 하나에 누른 키 수(KPP)": "Key presses per placed piece (KPP)",
+  "피스당 입력": "Presses/pc",
+  "정보 칸: 피네스 실수": "Info panel: finesse faults",
+  "실수한 피스 / 판정한 피스. 하드 드롭으로 바로 놓은 피스만 세요":
+    "Faulty / judged pieces. Only pieces placed directly by hard drop count",
 };
