@@ -88,7 +88,7 @@ const splitsModel = ({ mode, splits, resultPbSplits, hasReplay, tooShort, canRac
 
   let practice = null;
   // 너무 일찍 끝난 판(연타 등)에서 고른 "추천 연습"은 뜻이 없다
-  if (hasReplay && mode.id === "sprint40" && !tooShort) {
+  if (hasReplay && mode.family === "sprint" && !tooShort) {
     const target = !slowest && rows.every(row => row.delta === null) ? finesseScene() : null;
     if (slowest || target) {
       practice = {
@@ -123,11 +123,11 @@ const splitsModel = ({ mode, splits, resultPbSplits, hasReplay, tooShort, canRac
           delta: formatDelta(slowest.lost / 60),
         })
       : rows.length === 0
-        ? t("10줄부터 구간 기록이 남아요.")
+        ? t("{n}줄부터 구간 기록이 남아요.", { n: mode.splits[0] })
         : rows.every(row => row.delta === null)
           ? ""
           : t("완료한 비교 구간에서 잃은 시간이 없어요."),
-    // 첫 구간(10줄)에 닿기 전에 끝났으면 머리줄뿐인 빈 표 대신 안내만 보인다
+    // 첫 구간에 닿기 전에 끝났으면 머리줄뿐인 빈 표 대신 안내만 보인다
     tableHidden: rows.length === 0,
     /** 접힌 "자세히"의 요약: 가장 밀린 구간이 있으면 함께 적는다 */
     summary: slowest

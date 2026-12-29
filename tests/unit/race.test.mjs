@@ -7,7 +7,7 @@ import { DIG, RACE_MODES, SPRINT_40, ULTRA } from "../../js/modes/index.js";
 test("달리기는 Sprint · Ultra · Dig에서 할 수 있다", () => {
   assert.deepEqual(
     RACE_MODES.map(m => m.id),
-    ["sprint40", "ultra", "dig"]
+    ["sprint20", "sprint40", "sprint100", "ultra", "dig", "dig18", "dig100"]
   );
 });
 

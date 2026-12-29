@@ -35,6 +35,8 @@ export const dailyMode = key => {
   const base = dailyBase(key);
   const mode = Object.freeze({
     ...base,
+    // 오늘의 도전은 분량 고르기·스프린트 전용 기능(최근 판·장면 연습)의 대상이 아니다
+    family: undefined,
     id: `daily-${key.replace(/-/g, "")}`,
     name: t("오늘의 도전 · {date}", { date: key }),
     description: t("{mode} · 날마다 바뀌는 같은 블록 순서 · 결과를 공유해 겨루기", { mode: base.name }),

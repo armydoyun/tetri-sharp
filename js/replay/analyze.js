@@ -70,7 +70,7 @@ export const analyzeReplay = (replay, findMode) => {
       if (spawnedAt >= 0) pieces.push([spawnedAt, before]);
       if (extra > 0) {
         markers.push({ frame: Math.max(0, spawnedAt), kind: "finesse", label: e.piece, value: extra });
-        if (!finesseScene && replay.mode === "sprint40" && (hadActive || before === 0)) {
+        if (!finesseScene && player.mode.family === "sprint" && (hadActive || before === 0)) {
           finesseScene = { spawnFrame, cells: e.cells, inputs: tracker.lastInputs, piece: e.piece };
         }
       }

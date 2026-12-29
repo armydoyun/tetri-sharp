@@ -29,8 +29,8 @@ export const saveResult = (run, stores) => {
   const { mode, rules, state, reviewPractice, versus, recorder } = run;
   const cleared = state.over === "clear";
 
-  const sprintPlayed = mode.id === "sprint40" && state.stats.pieces > 0;
-  if (sprintPlayed) stores.sprintHistory.add(rules.id, state.frame, cleared);
+  const sprintPlayed = mode.family === "sprint" && state.stats.pieces > 0;
+  if (sprintPlayed) stores.sprintHistory.add(mode, rules, state.frame, cleared);
   if (cleared && run.guided) stores.practiceProgress.mark(mode.id, run.usedHint);
 
   const timeShiftSaved = mode.timeShiftSource !== "official" || !cleared || stores.timeShiftProgress.mark(mode.id);

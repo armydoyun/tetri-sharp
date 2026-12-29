@@ -94,6 +94,7 @@ import { closeRun, saveResult } from "./app/finish.js";
 import { resultModel } from "./app/result-model.js";
 import { drawResults } from "./ui/results.js";
 import { RULE_CHOICES, createHome, createMenuNotice } from "./ui/home.js";
+import { createModeAmounts } from "./storage/mode-amounts.js";
 import { createHud, setText, showModeHud } from "./ui/hud.js";
 
 const SAVE_INTERVAL = 600; // 강제 종료에 대비해 10초마다 저장한다.
@@ -333,6 +334,7 @@ const rulesTrial = {
 // ---- 첫 화면(js/ui/home.js) ----
 
 const home = createHome({
+  amounts: createModeAmounts(store),
   read: () => ({ ruleSet: currentRules(), ruleChoice, customBody }),
   findMode,
   records,

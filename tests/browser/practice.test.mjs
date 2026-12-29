@@ -121,7 +121,7 @@ test("입문 코스 완료 표시와 수동 Sprint 시도 기록을 볼 수 있�
       localStorage.setItem(
         "tetrisharp:sprint:history",
         JSON.stringify({
-          modern: [
+          "sprint40|modern": [
             { frames: 3600, cleared: true },
             { frames: 4800, cleared: true },
           ],

@@ -7,7 +7,7 @@
 
 @media (min-width: 681px) {
   :is(#mode-list, #more-mode-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #mode-list [data-mode="sprint40"] { grid-column: 1 / -1; }
+  #mode-list > [data-family="sprint"] { grid-column: 1 / -1; }
 
   /* 퍼즐 | 배우기, 기록 | 다시 보기 */
   .home-panel:is([data-panel="learn"], [data-panel="records"]) {
@@ -18,7 +18,7 @@
 
 @media (min-width: 900px) {
   :is(#mode-list, #more-mode-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #mode-list [data-mode="sprint40"] { grid-column: auto; }
+  #mode-list > [data-family="sprint"] { grid-column: auto; }
 
   /* 규칙 카드: [탭 / 내 규칙 | 설명] */
   .rule-card {
@@ -65,7 +65,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  #mode-list [data-mode="sprint40"],
+  #mode-list > [data-family="sprint"],
   .rule-card > :is(.block-head, .rule-desc, .rule-slot-home) {
     grid-column: auto;
     grid-row: auto;

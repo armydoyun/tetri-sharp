@@ -87,6 +87,13 @@ export const createSystemInput = ({
   /** 메뉴·결과·일시정지 화면에서 게임패드로 버튼 사이를 옮겨 다니고 누른다. */
   const handlePadMenu = action => {
     if (anyDialogOpen() && !timeShiftDialog.open) return;
+    // 열린 드롭다운 목록(첫 화면의 분량·내 규칙)은 키보드와 같은 조작으로 옮기고 고른다
+    const list = document.querySelector(".select-list");
+    if (list) {
+      const key = action === "select" ? "Enter" : action === "down" ? "ArrowDown" : "ArrowUp";
+      list.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      return;
+    }
     const panel = timeShiftDialog.open ? timeShiftDialog : Object.values(panels).find(p => !p.hidden);
     if (!panel || session.screen === "play" || session.screen === "countdown" || session.screen === "replay") return;
     // 결과의 "자세히"도 누를 수 있는 곳이다. 접힌 <details> 안은 상자가 있어도 보이지 않으니 뺀다

@@ -12,6 +12,7 @@ import { RULE_SLOTS_KEY, sanitizeRuleSlots } from "./rule-slots.js";
 import { CUSTOM_PUZZLES_KEY, mergeCustomPuzzles, sanitizeCustomPuzzles } from "./custom-puzzles.js";
 import { PUZZLE_PACKS_KEY, sanitizePuzzlePacks, serializePuzzlePacks } from "./puzzle-packs.js";
 import { DAILY_PUZZLE_CLEARED, sanitizeDailyPuzzleCleared } from "./daily-puzzle.js";
+import { MODE_AMOUNTS_KEY, sanitizeModeAmounts } from "./mode-amounts.js";
 import { isEntry } from "./records.js";
 import { sanitizeReplay } from "../replay/replay.js";
 
@@ -26,6 +27,7 @@ const BACKUP_KEYS = Object.freeze([
   "playerName",
   "lastMode",
   "lastRules",
+  MODE_AMOUNTS_KEY,
   "replay:last",
   "replay:best",
   "versus:stats",
@@ -97,6 +99,7 @@ export const parseBackup = (raw, findMode) => {
   if (src[CUSTOM_PUZZLES_KEY] !== undefined) data[CUSTOM_PUZZLES_KEY] = sanitizeCustomPuzzles(src[CUSTOM_PUZZLES_KEY]);
   if (src[PUZZLE_PACKS_KEY] !== undefined)
     data[PUZZLE_PACKS_KEY] = serializePuzzlePacks(sanitizePuzzlePacks(src[PUZZLE_PACKS_KEY]));
+  if (src[MODE_AMOUNTS_KEY] !== undefined) data[MODE_AMOUNTS_KEY] = sanitizeModeAmounts(src[MODE_AMOUNTS_KEY]);
   if (src.settings !== undefined) data.settings = sanitizeSettings(src.settings);
   if (isPlainObject(src.records)) {
     const records = {};

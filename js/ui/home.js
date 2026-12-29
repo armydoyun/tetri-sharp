@@ -6,7 +6,7 @@ import { button, menuRow, segmentButtons, segmented, setSegmented } from "./comp
 import { dropdown } from "./select.js";
 import { el } from "./dom.js";
 import { noRuleChanges, ruleChanges } from "./rules.js";
-import { MODES } from "../modes/index.js";
+import { AMOUNT_FAMILIES, MODES } from "../modes/index.js";
 import { dailyMode } from "../modes/daily.js";
 import { dateKey } from "../modes/daily-calendar.js";
 import { gravityLabel } from "../modes/format.js";
@@ -17,7 +17,7 @@ import { PUZZLES } from "../modes/puzzles.js";
 import { ACHIEVEMENTS } from "../storage/achievements.js";
 import { MODERN, PRESETS, PRESET_LIST } from "../rules/presets.js";
 import { ruleLabel } from "../i18n/rule-label.js";
-import { t } from "../i18n/index.js";
+import { lang, t } from "../i18n/index.js";
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -71,6 +71,7 @@ export const createMenuNotice = () => {
  * @param {{
  *   read: () => { ruleSet: any, ruleChoice: string, customBody: any },
  *   findMode: (id: string) => any,
+ *   amounts: ReturnType<typeof import("../storage/mode-amounts.js").createModeAmounts>,
  *   records: ReturnType<typeof import("../storage/records.js").createRecords>,
  *   ruleSlots: ReturnType<typeof import("../storage/rule-slots.js").createRuleSlots>,
  *   versusStats: () => Record<string, any>,
@@ -90,6 +91,7 @@ export const createMenuNotice = () => {
 export const createHome = ({
   read,
   findMode,
+  amounts,
   records,
   ruleSlots,
   versusStats,
@@ -291,12 +293,40 @@ export const createHome = ({
       if (appliedGravity) row.title = appliedGravity;
       return row;
     };
-    const featured = ["sprint40", "endless"];
-    $("mode-list").replaceChildren(...featured.map(id => modeRow(findMode(id))), versusRow());
+    /** 분량을 고르는 모드 줄: [줄(고른 분량으로 시작) | 분량 고르기] */
+    const familyRow = family => {
+      const m = amounts.selected(family);
+      const row = modeRow(m);
+      row.dataset.family = family;
+      const picker = dropdown({
+        id: `amount-${family}`,
+        label: t("{mode} 분량", { mode: m.name }),
+        options: AMOUNT_FAMILIES[family].map(a => ({
+          value: a.id,
+          label: lang === "en" ? `${a.amount}L` : t("{n}줄", { n: a.amount }),
+        })),
+        value: m.id,
+        onChange: id => {
+          amounts.select(family, id);
+          render();
+          /** @type {HTMLElement | null} */ ($(`amount-${family}`))?.focus({ preventScroll: true });
+        },
+      });
+      return el("div", { class: "mode-choice", "data-family": family }, row, picker);
+    };
+    $("mode-list").replaceChildren(familyRow("sprint"), modeRow(findMode("endless")), versusRow());
     $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
     $("expedition-progress").textContent =
       `${Object.keys(expeditionProgress.read()).length} / ${EXPEDITION_STAGES.length}`;
-    $("more-mode-list").replaceChildren(...MODES.filter(mode => !featured.includes(mode.id)).map(modeRow));
+    // 분량 묶음은 첫 분량 자리에 한 줄만
+    $("more-mode-list").replaceChildren(
+      ...MODES.filter(mode => mode.id !== "endless" && mode.family !== "sprint").flatMap(
+        /** @returns {HTMLElement[]} */ mode => {
+          if (!mode.family) return [modeRow(mode)];
+          return mode === AMOUNT_FAMILIES[mode.family][0] ? [familyRow(mode.family)] : [];
+        }
+      )
+    );
   };
   $("open-expedition").addEventListener("click", () => onExpedition());
 
@@ -312,7 +342,9 @@ export const createHome = ({
     if (mode.puzzle) return $("open-puzzles");
     if (mode.practice) return $("open-practice");
     if (mode.versus) return row("versus");
-    return row(mode.id.startsWith("daily-") ? "daily" : mode.id);
+    if (mode.id.startsWith("daily-")) return row("daily");
+    // 지금 첫 화면에 고른 분량과 다른 분량의 판이었으면(기록에서 달리기 등) 그 묶음의 줄
+    return row(mode.id) ?? (mode.family ? document.querySelector(`button[data-family="${mode.family}"]`) : null);
   };
 
   /**
@@ -323,7 +355,7 @@ export const createHome = ({
    * @param {{ continueButton: HTMLElement, initial: boolean, fromGame: boolean, keepFocus: boolean }} o
    */
   const focus = (mode, { continueButton, initial, fromGame, keepFocus }) => {
-    const place = fromGame ? placeOf(mode) : row(mode.id);
+    const place = fromGame || mode.family ? placeOf(mode) : row(mode.id);
     if (fromGame) reveal(place);
     if (keepFocus) return;
     const current = menu.dataset.tab;
