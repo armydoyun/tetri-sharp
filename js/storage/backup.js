@@ -15,6 +15,8 @@ import { DAILY_PUZZLE_CLEARED, sanitizeDailyPuzzleCleared } from "./daily-puzzle
 import { MODE_AMOUNTS_KEY, sanitizeModeAmounts } from "./mode-amounts.js";
 import { RELAXED_BOARD_KEY, sanitizeRelaxedBoard } from "./relaxed-board.js";
 import { isEntry } from "./records.js";
+import { SECTION_BESTS_KEY, sanitizeSectionBests } from "./section-bests.js";
+import { PLAY_TOTALS_KEY, sanitizePlayTotals } from "./play-totals.js";
 import { sanitizeReplay } from "../replay/replay.js";
 
 const APP = "tetri-sharp";
@@ -45,6 +47,8 @@ const BACKUP_KEYS = Object.freeze([
   CUSTOM_PUZZLES_KEY,
   PUZZLE_PACKS_KEY,
   RELAXED_BOARD_KEY,
+  SECTION_BESTS_KEY,
+  PLAY_TOTALS_KEY,
 ]);
 
 const MAX_TABLES = 500;
@@ -102,6 +106,8 @@ export const parseBackup = (raw, findMode) => {
   if (src[PUZZLE_PACKS_KEY] !== undefined)
     data[PUZZLE_PACKS_KEY] = serializePuzzlePacks(sanitizePuzzlePacks(src[PUZZLE_PACKS_KEY]));
   if (src[MODE_AMOUNTS_KEY] !== undefined) data[MODE_AMOUNTS_KEY] = sanitizeModeAmounts(src[MODE_AMOUNTS_KEY]);
+  if (src[SECTION_BESTS_KEY] !== undefined) data[SECTION_BESTS_KEY] = sanitizeSectionBests(src[SECTION_BESTS_KEY]);
+  if (src[PLAY_TOTALS_KEY] !== undefined) data[PLAY_TOTALS_KEY] = sanitizePlayTotals(src[PLAY_TOTALS_KEY]);
   const relaxed = sanitizeRelaxedBoard(src[RELAXED_BOARD_KEY]);
   if (relaxed) data[RELAXED_BOARD_KEY] = relaxed;
   if (src.settings !== undefined) data.settings = sanitizeSettings(src.settings);

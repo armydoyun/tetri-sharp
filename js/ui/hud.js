@@ -64,7 +64,7 @@ export const showModeHud = (m, replay = false, stats) => {
   for (const cell of document.querySelectorAll(".hud [data-hud]")) {
     const item = cell.getAttribute("data-hud");
     const shown = (items.includes(item) || added.includes(item)) && !(item === "pps" && live && !live.pps);
-    cell.classList.toggle("is-off", !shown || (replay && (item === "split" || item === "time")));
+    cell.classList.toggle("is-off", !shown || (replay && ["split", "section", "time"].includes(item)));
     cell.classList.toggle("is-extra", shown && (added.includes(item) || (item === "pps" && added.length > 0)));
   }
   document.body.classList.toggle("has-live-stats", added.length > 0);
@@ -93,6 +93,7 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     pps: $("hud-pps"),
     kpp: $("hud-kpp"),
     split: $("hud-split"),
+    section: $("hud-section"),
     streak: $("hud-streak"),
     finesse: $("hud-finesse"),
     attack: $("hud-attack"),
@@ -178,6 +179,12 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     // 판 통계(ui/stats.js)의 KPP와 같은 셈
     const kpp = stats.pieces ? (game.state.tally.inputs / stats.pieces).toFixed(2) : "0.00";
     setText(cells.kpp, short ? "—" : kpp);
+    if (mode.sections) {
+      // 지금 구간에서 흐른 시간. 마지막 구간까지 마쳤으면 그 구간의 시간
+      const done = splits.length === mode.sections.length;
+      const from = splits.at(done ? -2 : -1) ?? 0;
+      setText(cells.section, formatTime(game ? (done ? splits.at(-1) : frame) - from : 0));
+    }
     const delta = game && mode.splits ? splitDelta(splits, pbSplits) : null;
     setText(cells.split, formatSplitComparison(delta));
     const ahead = delta === null ? undefined : String(delta < 0);

@@ -227,6 +227,7 @@
             <div data-hud="kpp" class="is-off"><dt>피스당 입력</dt><dd id="hud-kpp">0.00</dd></div>
             <div data-hud="streak" class="is-off"><dt>연속 / 최고</dt><dd id="hud-streak">0 / 0</dd></div>
             <div data-hud="split"><dt>최고 기록 대비</dt><dd id="hud-split" class="hud-split">—</dd></div>
+            <div data-hud="section" class="is-off"><dt>구간 시간</dt><dd id="hud-section">0:00.00</dd></div>
             <div data-hud="attack" class="is-off"><dt>보낸 줄</dt><dd id="hud-attack">0</dd></div>
             <div data-hud="finesse" class="is-off"><dt>피네스 실수</dt><dd id="hud-finesse">0 / 0</dd></div>
           </dl>
@@ -352,7 +353,7 @@
                   <dl id="results-extra" class="results-stats"></dl>
                   <div id="results-splits" class="results-splits">
                     <table>
-                      <thead><tr><th scope="col">구간</th><th scope="col">구간 시간</th><th scope="col">최고 기록 대비</th></tr></thead>
+                      <thead><tr><th scope="col">구간</th><th scope="col">구간 시간</th><th scope="col" id="results-split-compare">최고 기록 대비</th></tr></thead>
                       <tbody id="results-split-rows"></tbody>
                     </table>
                     <p id="results-split-note" role="status"></p>

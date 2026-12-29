@@ -1,7 +1,7 @@
 // 기록 화면(대화상자): 모드 × 규칙별 상위 10개, 1위 기록의 리플레이 보기.
 // 표는 늘 10줄이라 고르는 조건이 바뀌어도 대화상자 크기가 그대로다(원칙 2).
 import { recentSprintMedian } from "../storage/sprint-history.js";
-import { formatDate, formatTime } from "../modes/format.js";
+import { formatDate, formatScore, formatTime } from "../modes/format.js";
 import { PRESET_LIST } from "../rules/presets.js";
 import { ruleLabel } from "../i18n/rule-label.js";
 import { recordKey } from "../storage/records.js";
@@ -14,6 +14,41 @@ import { RANK_STEPS, isRankedRules, nextRankStep, rankLabel, rankOf } from "../m
 import { t } from "../i18n/index.js";
 
 const ROWS = 10;
+
+/** 누적 플레이 시간: 한 시간부터는 시·분, 그 전에는 분·초 */
+const formatPlayTime = frames => {
+  const seconds = Math.floor(frames / 60);
+  const minutes = Math.floor(seconds / 60);
+  return minutes >= 60
+    ? t("{h}시간 {m}분", { h: formatScore(Math.floor(minutes / 60)), m: minutes % 60 })
+    : t("{m}분 {s}초", { m: minutes, s: seconds % 60 });
+};
+
+const renderPlayTotals = totals => {
+  const rows = [
+    [t("판 수"), formatScore(totals.games)],
+    [t("플레이 시간"), formatPlayTime(totals.frames)],
+    [t("피스"), formatScore(totals.pieces)],
+    [t("줄"), formatScore(totals.lines)],
+    [t("QUAD (4줄)"), formatScore(totals.quads)],
+    [t("줄을 지운 T-spin"), formatScore(totals.tspins)],
+    [t("퍼펙트 클리어"), formatScore(totals.perfect)],
+  ];
+  return el(
+    "details",
+    { class: "field-section play-totals", id: "play-totals" },
+    el("summary", { text: t("누적 통계 · 모든 모드") }),
+    el(
+      "dl",
+      { class: "stat-list" },
+      ...rows.flatMap(([name, value]) => [el("dt", { text: name }), el("dd", { class: "num", text: value })])
+    ),
+    el("p", {
+      class: "field-help",
+      text: t("끝까지 둔 판만 세요. 연습·퍼즐·느긋한 무한과 너무 일찍 끝난 판, 리플레이 재생은 빠져요."),
+    })
+  );
+};
 
 const renderSprintHistory = (runs, personalBest) => {
   const median = recentSprintMedian(runs);
@@ -56,13 +91,24 @@ const renderSprintHistory = (runs, personalBest) => {
  *   modes: readonly any[],
  *   records: ReturnType<typeof import("../storage/records.js").createRecords>,
  *   sprintHistory: ReturnType<typeof import("../storage/sprint-history.js").createSprintHistory>,
+ *   playTotals: ReturnType<typeof import("../storage/play-totals.js").createPlayTotals>,
  *   replayFor: (key: string, entry: any) => any,
  *   onWatch: (replay: any) => void,
  *   canRace: (modeId: string, rulesId: string) => boolean,
  *   onRace: (modeId: string, rulesId: string) => void,
  * }} options
  */
-export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayFor, onWatch, canRace, onRace }) => {
+export const createRecordsUI = ({
+  dialog,
+  modes,
+  records,
+  sprintHistory,
+  playTotals,
+  replayFor,
+  onWatch,
+  canRace,
+  onRace,
+}) => {
   let modeId = "sprint40";
   let rulesId = "modern";
   const notice = el("p", { class: "notice-slot", role: "status", id: "records-notice" });
@@ -225,7 +271,8 @@ export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayF
       ...(list.length
         ? [el("table", { class: "records-table" }, el("thead", {}, head), el("tbody", {}, ...rows))]
         : [empty]),
-      ...(mode.family === "sprint" ? [renderSprintHistory(sprintHistory.list(mode, rules), list[0])] : [])
+      ...(mode.family === "sprint" ? [renderSprintHistory(sprintHistory.list(mode, rules), list[0])] : []),
+      renderPlayTotals(playTotals.read())
     );
     const watchable = replays.filter(Boolean).length;
     notice.textContent = list.length

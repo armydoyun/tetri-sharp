@@ -59,6 +59,8 @@
 | 맞춤 규칙 편집·공유 | `js/ui/rules.js` `js/rules/presets.js` `js/rules/share.js` | `tests/browser/rules.test.mjs` `tests/unit/share.test.mjs` `tests/unit/rule-slots.test.mjs` |
 | 판 중 피네스 알림 · 정보 칸 실시간 수치 | `js/modes/finesse-alert.js` `js/app/loop.js` `js/ui/hud.js` | `tests/browser/finesse-alert.test.mjs` `tests/unit/finesse-alert.test.mjs` |
 | 기록·통계 | `js/ui/records.js` `js/ui/stats.js` `js/storage/records.js` | `tests/browser/records.test.mjs` `tests/unit/modes-records.test.mjs` |
+| Master 구간 시간 · 최고 구간 | `js/modes/index.js`(`sections`) `js/storage/section-bests.js` `js/app/result-model.js` `js/ui/hud.js` | `tests/browser/sections-totals.test.mjs` `tests/unit/sections-totals.test.mjs` |
+| 누적 통계(끝난 판의 합) | `js/storage/play-totals.js` `js/app/finish.js` `js/ui/records.js` | `tests/browser/sections-totals.test.mjs` `tests/unit/sections-totals.test.mjs` |
 | 업적 | `js/ui/achievements.js` `js/storage/achievements.js` | `tests/browser/long-screens.test.mjs` `tests/unit/achievements.test.mjs` |
 | 리플레이·공유·장면 연습 | `js/app/replay-player.js` `js/replay/replay.js` `js/ui/share.js` `js/app/scene-practice.js` | `tests/browser/replay.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/replay.test.mjs` `tests/unit/analyze.test.mjs` |
 | 저장소 · 이어서 하기 · 백업 | `js/storage/store.js` `js/app/run-saver.js` `js/storage/suspended-run.js` `js/app/backup.js` `js/storage/backup.js` | `tests/browser/resume.test.mjs` `tests/browser/settings.test.mjs` `tests/unit/backup.test.mjs` `tests/unit/progress.test.mjs` |

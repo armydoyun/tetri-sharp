@@ -34,7 +34,7 @@ export const createDataSection = ({ data, notice }) => {
       disabled: menuOnly,
     });
     openReplay.addEventListener("click", () => data.openReplay());
-    // 기록 지우기(F25): 기록표·리플레이·Sprint 기록 흐름·CPU 전적. 설정·내 규칙·연습·퍼즐 진행도·업적은 남긴다
+    // 기록 지우기(F25): 기록표·리플레이·Sprint 기록 흐름·CPU 전적·최고 구간·누적 통계. 설정·내 규칙·연습·퍼즐 진행도·업적은 남긴다
     const clearRecords = confirmButton({
       label: t("지우기"),
       confirmLabel: t("정말 지우기"),
@@ -73,7 +73,7 @@ export const createDataSection = ({ data, notice }) => {
         label: t("기록 지우기"),
         hint: menuOnly
           ? t("첫 화면에서 열었을 때만 지울 수 있어요")
-          : t("기록표·리플레이·CPU 전적을 지워요. 설정·내 규칙·진행도·업적은 남아요. 먼저 백업하세요"),
+          : t("기록표·리플레이·누적 통계·CPU 전적을 지워요. 설정·내 규칙·진행도·업적은 남아요. 먼저 백업하세요"),
         control: clearRecords,
       })
     );
