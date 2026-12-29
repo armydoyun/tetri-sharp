@@ -455,7 +455,7 @@ test("편의: 조작감 프리셋을 누르면 DAS·ARR·SDF가 한 번에 바�
   await page.locator("#set-dcd").fill("50");
   await page.click('#set-handling-preset [data-value="fast"]');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("tetrisharp:settings")).handling);
-  assert.deepEqual(saved, { das: 100, arr: 0, sdf: 30, dcd: 50 });
+  assert.deepEqual(saved, { das: 100, arr: 0, sdf: 30, dcd: 50, safeLock: false, dasCancel: true, softFirst: false });
 
   // 전체 화면(5차 검수 G5): 지원하는 브라우저면 화면 탭의 스위치로 켜고 끈다(설정에 남기지 않는 그때 상태)
   await page.click('#settings .dialog-tabs [data-value="visual"]');

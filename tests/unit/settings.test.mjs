@@ -20,14 +20,30 @@ test("저장된 값이 없거나 깨져 있으면 기본값", () => {
 
 test("범위 밖·숫자가 아닌 값은 보정한다", () => {
   const s = sanitizeSettings({ handling: { das: -50, arr: 9999, sdf: "fast", dcd: 999 } });
-  assert.deepEqual(s.handling, { das: 0, arr: 83, sdf: 20, dcd: 167 });
+  assert.deepEqual(s.handling, {
+    das: 0,
+    arr: 83,
+    sdf: 20,
+    dcd: 167,
+    safeLock: false,
+    dasCancel: true,
+    softFirst: false,
+  });
 });
 
 test("저장 → 다시 읽기", () => {
   const store = createStore(memoryBackend());
   saveSettings(store, { handling: { das: 100, arr: 0, sdf: SDF_INFINITE, dcd: 50 } });
   const s = loadSettings(store);
-  assert.deepEqual(s.handling, { das: 100, arr: 0, sdf: SDF_INFINITE, dcd: 50 });
+  assert.deepEqual(s.handling, {
+    das: 100,
+    arr: 0,
+    sdf: SDF_INFINITE,
+    dcd: 50,
+    safeLock: false,
+    dasCancel: true,
+    softFirst: false,
+  });
   assert.equal(s.v, 1);
 });
 
