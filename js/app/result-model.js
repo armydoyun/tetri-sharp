@@ -13,7 +13,7 @@ import { resultViewOf } from "./mode-views/index.js";
 import { formatSplitComparison } from "./mode-views/common.js";
 
 /**
- * 너무 일찍 끝난 판: 결과의 비율 값을 —로, 공유·추천 연습을 끄고 "마지막 판"으로 남기지 않는다(F11·F21).
+ * 너무 일찍 끝난 판: 결과의 비율 값을 —로, 공유·추천 연습을 끄고 기록표와 "마지막 판"에 남기지 않는다(F11·F21).
  * 20초 안에 막혔고, 줄을 하나도 못 지웠거나 피스를 10개도 못 놓은 판. 하드 드롭 연타(1초에 12피스, 0줄)도 여기에 든다.
  * 깬 판(퍼즐 등)과 20초 넘게 버틴 판(Survival 등)은 아니다.
  */
@@ -185,7 +185,7 @@ export const resultModel = run => {
         ? raceResultText(mode, state, race.best, race.friend)
         : "";
   // 원래 리플레이가 마지막 판으로 남았을 판에만 알린다(리플레이가 없는 연습 레슨·대전은 길게 해도 남지 않는다)
-  const shortNote = tooShort && hasReplay && !versus ? t("너무 일찍 끝난 판은 리플레이를 남기지 않아요") : "";
+  const shortNote = tooShort && hasReplay && !versus ? t("너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요") : "";
   const packNote = !run.packSaved
     ? t("퍼즐 팩을 저장하지 못했어요.")
     : run.pack

@@ -155,15 +155,16 @@ test("기록 이름을 저장하고 플레이하면 그 기록에 당시 이름�
   assert.equal(await page.locator("#record-player-name").inputValue(), "도윤");
   await page.click("#records-close");
 
-  await startMode(page, "ultra");
-  for (let i = 0; i < 25 && !(await visible(page, "results")); i++) {
+  // 너무 일찍 끝난 판은 기록에 남지 않는다 → Survival은 피스 10개를 넘겨 막히면 남는다
+  await startMode(page, "survival");
+  for (let i = 0; i < 60 && !(await visible(page, "results")); i++) {
     await page.keyboard.press("Space");
     await page.waitForTimeout(25);
   }
   assert.equal(await visible(page, "results"), true);
   await page.keyboard.press("Escape");
   await clickHome(page, "#open-records");
-  await choose(page, "records-mode", "ultra");
+  await choose(page, "records-mode", "survival");
   assert.equal(await page.locator(".record-player").first().textContent(), "도윤");
 
   await page.fill("#record-player-name", "친구");
@@ -171,7 +172,7 @@ test("기록 이름을 저장하고 플레이하면 그 기록에 당시 이름�
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
   await clickHome(page, "#open-records");
-  await choose(page, "records-mode", "ultra");
+  await choose(page, "records-mode", "survival");
   assert.equal(await page.locator("#record-player-name").inputValue(), "친구");
   assert.equal(await page.locator(".record-player").first().textContent(), "도윤");
   assert.deepEqual(errors, []);
