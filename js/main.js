@@ -9,7 +9,7 @@ import { compileKeymap } from "./input/keymap.js";
 import { createRuleSlots } from "./storage/rule-slots.js";
 import { createAchievements } from "./storage/achievements.js";
 import { createAchievementsUI } from "./ui/achievements.js";
-import { ENDLESS, RECORD_MODES, findMode as findBaseMode } from "./modes/index.js";
+import { ENDLESS, MODES, findMode as findBaseMode } from "./modes/index.js";
 import { dailyMode, findDaily } from "./modes/daily.js";
 import { recentDailyKeys } from "./modes/daily-calendar.js";
 import { decodeReplayCode, encodeReplayCode, replayLink } from "./replay/share.js";
@@ -37,7 +37,7 @@ import { createReplayStore, sanitizeReplay, verifyReplay } from "./replay/replay
 import { recordKey } from "./storage/records.js";
 import { MODERN, PRESETS } from "./rules/presets.js";
 import { ruleLabel } from "./i18n/rule-label.js";
-import { makeCustomRules, sanitizeRuleBody } from "./rules/sanitize.js";
+import { makeCustomRules } from "./rules/sanitize.js";
 import { createSfx } from "./audio/sfx.js";
 import { DOWNSTACK_LESSONS } from "./modes/downstack.js";
 import { BUILD_LESSONS } from "./modes/build-lessons.js";
@@ -217,10 +217,6 @@ const runs = createRunSaver({
       name: session.runPlayerName,
       resultPbSplits: session.resultPbSplits,
       pbSplits: session.pbSplits,
-      arsSpinFacing:
-        session.rules.rotation === "ars" &&
-        session.rules.tspin === "threeCorner" &&
-        session.game?.legacyArsSpin === false,
     }),
     game: () => session.game,
     sceneEnded: () => Boolean(sceneView.current?.ended),
@@ -967,7 +963,6 @@ const togglePuzzleHint = () => {
     rest,
     opts: {
       ...(session.mode.puzzle.custom ? searchOptions(session.mode.puzzle.custom) : {}),
-      legacyArsSpin: session.game.legacyArsSpin,
     },
   });
   puzzleHintSearch = search;
@@ -1185,7 +1180,7 @@ $("achievements").addEventListener("close", () => {
 
 const recordsUI = createRecordsUI({
   dialog: /** @type {HTMLDialogElement} */ ($("records")),
-  modes: RECORD_MODES,
+  modes: MODES,
   records,
   sprintHistory,
   replayFor: (key, entry) => replays.forEntry(key, entry),
@@ -1617,9 +1612,6 @@ const reloadFromStore = () => {
   padBindings = compilePadmap(settings.padmap);
   records.reload();
   applyScheme();
-  // 내 규칙이 없는 이전 백업이면 백업의 Custom 규칙을 지금 고른 칸에 넣는다
-  const restoredCustom = sanitizeRuleBody(store.get("customRules", MODERN) ?? MODERN);
-  if (JSON.stringify(restoredCustom) !== JSON.stringify(ruleSlots.active().body)) ruleSlots.update(restoredCustom);
   customBody = ruleSlots.active().body;
   const last = store.get("lastRules", null);
   ruleChoice = RULE_CHOICES.includes(last) ? last : "modern";

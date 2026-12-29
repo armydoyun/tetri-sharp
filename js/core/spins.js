@@ -45,9 +45,9 @@ const NO_SPIN = Object.freeze({ tspin: /** @type {const} */ ("none") });
  * @param {number} mask
  * @returns {{ tspin: "none" | "mini" | "full", spinPiece?: import("./pieces.js").PieceType }}
  */
-export const detectSpin = (board, rotation, a, mask, legacyArsSpin = false) => {
+export const detectSpin = (board, rotation, a, mask) => {
   if (a.lastAction !== "rotate" || !(mask & spinBit(a.type))) return NO_SPIN;
-  if (a.type === "T") return { tspin: detectTSpin(board, a, legacyArsSpin ? undefined : rotation.id) };
+  if (a.type === "T") return { tspin: detectTSpin(board, a, rotation.id) };
   return a.spinMoved && trapped(board, rotation.cells(a.type, a.rot), a.x, a.y)
     ? { tspin: "none", spinPiece: a.type }
     : NO_SPIN;

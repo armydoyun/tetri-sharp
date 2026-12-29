@@ -104,13 +104,12 @@ test("Sprint 구간에서 뒤처지다가 앞서면 기록 칸을 한 번 강조
 });
 
 test("Sprint 최고 기록과 달리기: 같은 규칙에서 시작하고 상대 진행을 같이 멈춘다", async () => {
-  // 실제 엔진에서 입력을 기록해 완주한 판. 예전 기록처럼 splits 없이 저장한다.
+  // 실제 엔진에서 입력을 기록해 완주한 판.
   const fixture = JSON.parse(fs.readFileSync(new URL("../fixtures/sprint-pb.json", import.meta.url), "utf8"));
-  delete fixture.record.splits;
   const { context, page, errors } = await openPage(({ replay, record }) => {
     const key = "sprint40|modern";
     localStorage.setItem("tetrisharp:records", JSON.stringify({ [key]: [record] }));
-    localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ [key]: replay }));
+    localStorage.setItem("tetrisharp:replay:best", JSON.stringify({ [key]: [replay] }));
   }, fixture);
   // 기록 대화상자: 최고 기록 리플레이가 있는 모드·규칙에서만 "최고 기록과 달리기"가 보인다
   await clickHome(page, "#open-records");
@@ -247,7 +246,7 @@ test("전체 흐름: Survival 한 판 → 결과·새 기록 → 기록표 리�
   await context.close();
 });
 
-test("네트워크 없이 단일 HTML에서 이전 백업을 확인하고 안전하게 복원한다", async () => {
+test("네트워크 없이 단일 HTML에서 백업을 확인하고 안전하게 복원한다", async () => {
   const context = await browser.newContext({ locale: "ko-KR", offline: true });
   const { replay, record } = JSON.parse(
     fs.readFileSync(new URL("../fixtures/sprint-pb.json", import.meta.url), "utf8")
@@ -260,11 +259,11 @@ test("네트워크 없이 단일 HTML에서 이전 백업을 확인하고 안전
     data: {
       settings: { access: { countdown: "off" } },
       records: { "sprint40|modern": [record] },
-      "replay:best": { "sprint40|modern": replay },
+      "replay:best": { "sprint40|modern": [replay] },
       "replay:last": replay,
     },
   };
-  const file = { name: "old-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) };
+  const file = { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) };
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.ready === "1");
   const best = page => page.locator('[data-mode="sprint40"] .mode-best').textContent();
   const errors = [];
@@ -313,10 +312,8 @@ test("네트워크 없이 단일 HTML에서 이전 백업을 확인하고 안전
     await page.reload();
     await ready(page);
     assert.match(await best(page), /최고 기록/);
-    assert.equal(
-      await page.evaluate(() => localStorage.getItem("tetrisharp:practice:progress")),
-      '{"intro-1":"clear"}'
-    );
+    // 백업에 없는 진행도는 비운다
+    assert.equal(await page.evaluate(() => localStorage.getItem("tetrisharp:practice:progress")), null);
     await clickHome(page, "#watch-last");
     assert.equal(await visible(page, "replay-bar"), true);
     await page.click('[data-replay="exit"]');

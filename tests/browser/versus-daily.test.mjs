@@ -346,8 +346,8 @@ test("오늘의 도전: 날마다 바뀌는 모드가 첫 화면·대화상자·
   await clickHomeMode(page, "daily");
   assert.equal(await page.locator("#daily-date").getAttribute("data-value"), "2026-12-02", "대화상자의 날짜");
   assert.equal(await text(page, "daily-mode"), "울트라 · 모던 · 모두 같은 블록 순서");
-  await choose(page, "daily-date", "2026-11-30");
-  assert.equal(await text(page, "daily-mode"), "40줄 스프린트 · 모던 · 모두 같은 블록 순서", "시작일 전은 Sprint");
+  await choose(page, "daily-date", "2026-11-28");
+  assert.equal(await text(page, "daily-mode"), "40줄 스프린트 · 모던 · 모두 같은 블록 순서", "날짜에 맞는 모드");
   await choose(page, "daily-date", "2026-12-02");
   await page.click("#daily-start");
   await page.waitForFunction(() => document.body.dataset.screen === "play");

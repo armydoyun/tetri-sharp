@@ -153,7 +153,7 @@ export const createAdditionalThemes = (makeTheme, baseMotion) =>
       }),
     },
     carbon: {
-      reference: "minimal",
+      reference: "blueprint",
       sound: t("연필심 클릭과 단단한 두드림"),
       theme: makeTheme({
         name: t("카본"),

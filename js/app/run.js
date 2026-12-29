@@ -213,22 +213,20 @@ export const createRun = ({
     $("race-label").textContent = target?.friend ? t("{name}의 기록", { name: target.friend }) : t("내 최고 기록");
     session.race = target ? { target, player: createPlayer(target.replay, findMode) } : null;
     racePanel.hidden = !session.race;
-    const legacyArsSpin = Boolean(restored && restored.arsSpinFacing !== true);
     session.game = createGame({
       rules: session.rules,
       handling: toEngineHandling(restored?.handling ?? getSettings().handling),
       seed,
       mode: m,
-      legacyArsSpin,
     });
     hudView.updateRaceProgress();
     // 대전: CPU도 같은 시드(같은 블록 순서)로 시작한다. 상대와 함께라야 재현되므로 리플레이는 남기지 않는다.
     if (m.versus) {
-      const cpu = createGame({ rules: session.rules, seed, mode: m, legacyArsSpin });
+      const cpu = createGame({ rules: session.rules, seed, mode: m });
       session.versus = {
         cpu,
         bot: createBot({ game: cpu, rotation: ROTATIONS[session.rules.rotation], level: m.versus, seed }),
-        recorder: createRecorder({ seed, mode: m, rules: session.rules, handling: cpu.handling, legacyArsSpin }),
+        recorder: createRecorder({ seed, mode: m, rules: session.rules, handling: cpu.handling }),
       };
       $("versus-name").textContent = versusTitle(m.versus);
     } else session.versus = null;
@@ -236,21 +234,11 @@ export const createRun = ({
     document.body.classList.toggle("is-versus", Boolean(session.versus));
     session.recorder = m.noReplay
       ? null
-      : createRecorder({ seed, mode: m, rules: session.rules, handling: session.game.handling, legacyArsSpin });
+      : createRecorder({ seed, mode: m, rules: session.rules, handling: session.game.handling });
     session.finesse = createFinesseTracker(session.game, ROTATIONS[session.rules.rotation]);
     session.splits = [];
     showModeHud(m);
     session.resultPbSplits = m.splits ? records.best(m, session.rules)?.splits : undefined;
-    if (m.splits && !session.resultPbSplits) {
-      const best = raceTargetFor(m, session.rules);
-      if (best) {
-        let restored = [];
-        const check = verifyReplay(best.replay, findMode, state => {
-          restored = advanceSplits(m.splits, restored, state.stats.lines, state.frame);
-        });
-        if (check.ok) session.resultPbSplits = restored;
-      }
-    }
     session.pbSplits = target?.splits ?? session.resultPbSplits;
     if (restored) {
       session.resultPbSplits = restored.resultPbSplits;

@@ -1,5 +1,5 @@
 // 모드별 실력 랭크: 그 모드의 최고 기록 하나로 정한다(저장하지 않고 기록에서 바로 계산).
-// 기록이 바뀌면 랭크도 따라가고, 백업·이전 버전과 따로 맞출 것이 없다.
+// 기록이 바뀌면 랭크도 따라가고, 백업과 따로 맞출 것이 없다.
 // 끝까지 간 기록이면 적어도 D. 기준은 C → B → A → S → S+ 순서로 어렵다.
 import { t } from "../i18n/index.js";
 
@@ -23,7 +23,7 @@ export const RANK_STEPS = Object.freeze({
 });
 
 /**
- * 기록 하나의 랭크. 랭크가 없는 모드(연습·퍼즐·대전·이전 규칙 등)나 기록이 없으면 null.
+ * 기록 하나의 랭크. 랭크가 없는 모드(연습·퍼즐·대전 등)나 기록이 없으면 null.
  * @param {{ id: string }} mode
  * @param {any} entry  기록표 항목(frames·score·lines·level)
  * @returns {string | null}

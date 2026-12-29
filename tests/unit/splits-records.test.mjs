@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { advanceSplits, analyzeSplits, formatDelta, splitDelta, tookSplitLead } from "../../js/modes/splits.js";
-import { SPRINT_40, ZEN } from "../../js/modes/index.js";
+import { SPRINT_40, ENDLESS } from "../../js/modes/index.js";
 import { MODERN, RETRO } from "../../js/rules/presets.js";
 import { createRecords, recordKey } from "../../js/storage/records.js";
 import { createStore, memoryBackend } from "../../js/storage/store.js";
@@ -42,11 +42,11 @@ test("기록: 구간은 숫자 배열일 때만 남고, 규칙별 기록표 목�
   records.add(SPRINT_40, MODERN, e(3000, [700, 1500, 2300, 3000]));
   records.add(SPRINT_40, RETRO, e(4000, ["x"]));
   records.add(SPRINT_40, { id: "custom-abc1234" }, e(5000, undefined));
-  records.add(ZEN, MODERN, { ...e(100), lines: 3 });
+  records.add(ENDLESS, MODERN, { ...e(100), lines: 3 });
   assert.deepEqual(records.best(SPRINT_40, MODERN).splits, [700, 1500, 2300, 3000]);
   assert.equal(records.best(SPRINT_40, RETRO).splits, undefined, "잘못된 구간은 버린다");
   assert.deepEqual(records.rulesIdsFor(SPRINT_40).sort(), ["custom-abc1234", "modern", "retro"]);
-  assert.deepEqual(records.rulesIdsFor(ZEN), ["modern"]);
+  assert.deepEqual(records.rulesIdsFor(ENDLESS), ["modern"]);
   assert.equal(recordKey(SPRINT_40, { id: "custom-abc1234" }), "sprint40|custom-abc1234");
 });
 

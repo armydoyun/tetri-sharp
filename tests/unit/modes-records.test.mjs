@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BTN, VISIBLE_TOP, createGame } from "../../js/core/engine.js";
 import { HEIGHT, WIDTH, set } from "../../js/core/board.js";
-import { SPRINT_40, ZEN, findMode } from "../../js/modes/index.js";
+import { SPRINT_40, ENDLESS, findMode } from "../../js/modes/index.js";
 import { MODERN, RETRO } from "../../js/rules/presets.js";
 import { createRecords, recordKey } from "../../js/storage/records.js";
 import { createStore, memoryBackend } from "../../js/storage/store.js";
@@ -44,7 +44,6 @@ test("Sprint 40L: 막혀서 끝나면 기록하지 않는다", () => {
 });
 
 test("findMode: 모르는 id면 Sprint", () => {
-  assert.equal(findMode("zen"), ZEN);
   assert.equal(findMode("nope"), SPRINT_40);
   assert.equal(findMode(null), SPRINT_40);
 });
@@ -69,12 +68,12 @@ test("기록: Sprint는 시간이 짧을수록 위, 새 기록 여부와 순위"
 
 test("기록: Endless는 줄이 많을수록 위, 모드·규칙별로 따로, 10개까지", () => {
   const records = createRecords(createStore(memoryBackend()));
-  for (let i = 1; i <= 12; i++) records.add(ZEN, MODERN, entry(100, i));
-  assert.equal(records.list(ZEN, MODERN).length, 10);
-  assert.equal(records.best(ZEN, MODERN).lines, 12);
+  for (let i = 1; i <= 12; i++) records.add(ENDLESS, MODERN, entry(100, i));
+  assert.equal(records.list(ENDLESS, MODERN).length, 10);
+  assert.equal(records.best(ENDLESS, MODERN).lines, 12);
   assert.equal(records.best(SPRINT_40, MODERN), null);
-  assert.notEqual(recordKey(ZEN, MODERN), recordKey(SPRINT_40, MODERN));
-  assert.notEqual(recordKey(ZEN, MODERN), recordKey(ZEN, RETRO));
+  assert.notEqual(recordKey(ENDLESS, MODERN), recordKey(SPRINT_40, MODERN));
+  assert.notEqual(recordKey(ENDLESS, MODERN), recordKey(ENDLESS, RETRO));
   assert.equal(recordKey(SPRINT_40, MODERN), "sprint40|modern", "기존 기록 키와 호환");
 });
 

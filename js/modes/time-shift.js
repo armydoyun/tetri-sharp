@@ -67,121 +67,6 @@ const beforeCurrentClear = (board, lock) => {
  * }} Stage
  */
 
-// 이전 코드와 저장된 판은 기록했을 때의 목표로 계속 플레이할 수 있다.
-/** @type {Stage} */
-const firstStageV1 = {
-  id: TIME_SHIFT_ID,
-  version: 1,
-  title: () => t("첫 합주"),
-  recordHint: () => t("첫 O를 왼쪽 끝에 놓고 6수를 기록하세요."),
-  goal: () => t("과거 블록으로 한 줄을 완성하세요."),
-  success: () => t("과거 블록이 한 줄을 완성했어요!"),
-  miss: () => t("과거 블록이 줄을 완성하지 못했어요."),
-  board: ["....######"],
-  recording: ["O", "I", "T", "J", "L", "S"],
-  playing: ["O", "T", "I", "L", "Z", "J"],
-  clears: ({ echoRows }) => echoRows.length > 0,
-};
-
-// 6수 버전: 1~4단계는 첫 턴만으로 풀리고 나머지 기록은 채우기만 했다. 받은 코드와 저장된 판을 위해 남긴다.
-/** @type {ReadonlyArray<Stage>} */
-const SIX_MOVE_STAGES = [
-  {
-    ...firstStageV1,
-    version: 2,
-    goal: () => t("현재와 과거 블록을 한 줄에 모아 지우세요."),
-    success: () => t("현재와 과거 블록이 함께 한 줄을 지웠어요!"),
-    miss: () => t("두 플레이의 블록을 같은 줄에 모으지 못했어요."),
-    clears: ({ echoRows, presentRows }) => echoRows.some(y => presentRows[y]),
-  },
-  {
-    id: "time-shift-2",
-    version: 1,
-    title: () => t("먼저 지워야 열리는 길"),
-    recordHint: () => t("첫 O를 회색 칸 위에 놓고 6수를 기록하세요."),
-    goal: () => t("먼저 줄을 지워 과거 블록을 더 아래에 떨어뜨리세요."),
-    success: () => t("현재 블록이 길을 열어 과거 블록이 더 아래에 닿았어요!"),
-    miss: () => t("과거 블록이 줄 삭제로 더 아래에 떨어진 수가 없었어요."),
-    board: ["....######"],
-    recording: ["O", "T", "I", "L", "Z", "J"],
-    playing: ["I", "O", "J", "S", "L", "T"],
-    clears: ({ beforeEcho, current, move, landingY }) => {
-      if (!current.lines) return false;
-      const before = timeShiftLanding(beforeCurrentClear(beforeEcho, current), move);
-      return before !== null && before.y < landingY;
-    },
-  },
-  {
-    id: "time-shift-3",
-    version: 1,
-    title: () => t("받침대"),
-    recordHint: () => t("첫 I를 왼쪽 틈에 가로로 놓고 6수를 기록하세요."),
-    goal: () => t("현재 블록을 받침으로 놓아 위쪽 줄을 과거 블록으로 채우세요."),
-    success: () => t("과거 블록이 받침 위에 내려앉아 위쪽 줄을 채웠어요!"),
-    miss: () => t("과거 블록을 받침 위에 놓아 위쪽 줄을 완성하지 못했어요."),
-    board: ["....######", "....#.....", "....#....."],
-    recording: ["I", "O", "J", "T", "S", "L"],
-    playing: ["O", "T", "L", "Z", "J", "I"],
-    clears: ({ beforeEcho, current, move, landingY, echoRows }) => {
-      if (current.lines || !echoRows.includes(HEIGHT - 3)) return false;
-      const withoutSupport = copyBoard(beforeEcho);
-      for (const [x, y] of current.cells) set(withoutSupport, x, y, 0);
-      const unsupported = timeShiftLanding(withoutSupport, move);
-      return unsupported !== null && unsupported.y > landingY;
-    },
-  },
-  {
-    id: "time-shift-4",
-    version: 1,
-    title: () => t("한 턴에 두 번"),
-    recordHint: () => t("첫 I를 오른쪽 통로에 가로로 놓고 6수를 기록하세요."),
-    goal: () => t("한 턴에 현재 블록과 과거 블록으로 각각 줄을 지우세요."),
-    success: () => t("같은 턴에 현재 블록과 과거 블록이 각각 줄을 지웠어요!"),
-    miss: () => t("현재 블록과 과거 블록이 같은 턴에 각각 줄을 지우지 못했어요."),
-    board: ["######....", "######...."],
-    recording: ["I", "O", "J", "S", "T", "Z"],
-    playing: ["I", "L", "T", "J", "O", "S"],
-    clears: ({ current, echoRows }) => current.lines > 0 && echoRows.length > 0,
-  },
-  {
-    id: "time-shift-5",
-    version: 1,
-    title: () => t("빈 판으로 돌아가기"),
-    recordHint: () => t("두 플레이의 12개 블록으로 빈칸을 채울 계획을 세우세요."),
-    goal: () => t("여섯 번째 과거 블록까지 놓아 판을 완전히 비우세요."),
-    success: () => t("여섯 번째 과거 블록까지 놓아 판을 비웠어요!"),
-    miss: () => t("마지막 과거 블록이 떨어진 뒤 판에 블록이 남았어요."),
-    board: ["........##"],
-    // 판을 비우는 풀이는 블록 50칸(시작 2칸 + 12개)이 아래 다섯 줄 안에 머문다 → 풀 수 있는지 찾을 때 그 밖은 자른다
-    searchRows: 5,
-    recording: ["I", "J", "L", "O", "J", "L"],
-    playing: ["I", "J", "L", "O", "J", "L"],
-    clears: ({ board, turn }) => turn === 6 && isEmpty(board),
-  },
-];
-
-/**
- * 공식 단계. 1~4단계는 두 수로 줄이고 첫 턴만으로는 풀리지 않는 순서를 골랐다(tools/time-shift-analyze.mjs로 확인).
- * 안내는 정답 위치 대신 생각할 거리만 준다.
- * @param {Stage} stage @param {Partial<Stage>} change @returns {Stage}
- */
-const revise = (stage, change) => ({ ...stage, version: stage.version + 1, ...change });
-
-// 받침대 2수 첫 버전: 같은 턴의 현재 블록이 받침일 때만 성공이었다. 과거 블록을 받침으로 써서 3번째 줄을 지워도
-// 실패라 무엇을 하라는지 알기 어려웠다. 받은 코드와 저장된 판을 위해 남긴다.
-const platformV2 = revise(SIX_MOVE_STAGES[2], {
-  recordHint: () => t("과거 블록이 높은 곳에 걸려야 위쪽 줄이 채워져요. 받침이 생길 자리를 떠올리며 기록하세요."),
-  recording: ["Z", "I"],
-  playing: ["Z", "O"],
-});
-
-// 첫 합주 2수 첫 버전: 아무렇게나 기록하면 열에 아홉은 이미 풀 수 없어 입문 단계로는 어려웠다.
-const firstDuetV3 = revise(SIX_MOVE_STAGES[0], {
-  recordHint: () => t("두 번째 플레이에서 기록한 블록이 같은 열로 다시 떨어져요. 함께 채울 자리를 남겨 두세요."),
-  recording: ["Z", "O"],
-  playing: ["Z", "O"],
-});
-
 /**
  * 회색 줄 걷어내기 단계에서 더 찾아볼 필요가 없는 판인가: 회색이 남은 줄의 빈칸이 남은 블록 칸(4칸씩)보다 많다.
  * 회색 줄은 빈칸을 블록으로 채워야만 지워지므로 이 판에서는 끝낼 수 없다. 위가 막힌 빈칸도 세는데, 막은 줄이
@@ -197,35 +82,71 @@ export const garbageHopeless = (board, piecesLeft) => {
   return holes > 4 * piecesLeft;
 };
 
-/** @type {ReadonlyArray<Stage>} */
+/**
+ * 공식 단계. 1~4단계는 두 수이며 첫 턴만으로는 풀리지 않는 순서를 골랐다(tools/time-shift-analyze.mjs로 확인).
+ * 안내는 정답 위치 대신 생각할 거리만 준다. 단계의 목표나 판을 바꾸면 version을 올린다(옛 코드·저장된 판은 거절한다).
+ * @type {ReadonlyArray<Stage>}
+ */
 export const TIME_SHIFT_STAGES = [
   // 입문: 가운데 여섯 칸을 두 플레이가 나눠 채운다. 첫 턴만으로는 못 채우지만 기록의 절반 가까이가 풀 길을 남긴다.
-  revise(firstDuetV3, {
+  {
+    id: TIME_SHIFT_ID,
+    version: 4,
+    title: () => t("첫 합주"),
     recordHint: () => t("가운데 빈칸을 두 플레이가 함께 채워요. 과거 O가 다시 떨어질 자리를 생각하며 기록하세요."),
+    goal: () => t("현재와 과거 블록을 한 줄에 모아 지우세요."),
+    success: () => t("현재와 과거 블록이 함께 한 줄을 지웠어요!"),
+    miss: () => t("두 플레이의 블록을 같은 줄에 모으지 못했어요."),
     board: ["##......##"],
     recording: ["O", "O"],
     playing: ["J", "L"],
-  }),
-  revise(SIX_MOVE_STAGES[1], {
+    clears: ({ echoRows, presentRows }) => echoRows.some(y => presentRows[y]),
+  },
+  {
+    id: "time-shift-2",
+    version: 2,
+    title: () => t("먼저 지워야 열리는 길"),
     recordHint: () => t("현재 블록이 줄을 지운 뒤에야 과거 블록이 더 깊이 내려갈 수 있게 기록하세요."),
+    goal: () => t("먼저 줄을 지워 과거 블록을 더 아래에 떨어뜨리세요."),
+    success: () => t("현재 블록이 길을 열어 과거 블록이 더 아래에 닿았어요!"),
+    miss: () => t("과거 블록이 줄 삭제로 더 아래에 떨어진 수가 없었어요."),
     board: ["####.....#"],
     recording: ["T", "O"],
     playing: ["Z", "O"],
-  }),
+    clears: ({ beforeEcho, current, move, landingY }) => {
+      if (!current.lines) return false;
+      const before = timeShiftLanding(beforeCurrentClear(beforeEcho, current), move);
+      return before !== null && before.y < landingY;
+    },
+  },
   // 받침은 현재·과거 블록 무엇이든 된다. 왼쪽 빈칸은 바닥까지 비어 있어 받침 없이는 3번째 줄에 닿지 않는다.
-  revise(platformV2, {
+  {
+    id: "time-shift-3",
+    version: 3,
+    title: () => t("받침대"),
     recordHint: () =>
       t("왼쪽 빈칸은 바닥까지 비어 있어요. 과거 블록이 아래에서 3번째 줄 높이에 걸리도록 받침을 계획하며 기록하세요."),
     goal: () => t("과거 블록으로 아래에서 3번째 줄을 채워 지우세요. 받침은 어느 블록이든 괜찮아요."),
     success: () => t("과거 블록이 받침 위에 걸려 아래에서 3번째 줄을 지웠어요!"),
     miss: () => t("과거 블록이 아래에서 3번째 줄을 지우지 못했어요."),
+    board: ["....######", "....#.....", "....#....."],
+    recording: ["Z", "I"],
+    playing: ["Z", "O"],
     clears: ({ current, echoRows }) => !current.lines && echoRows.includes(HEIGHT - 3),
-  }),
-  revise(SIX_MOVE_STAGES[3], {
+  },
+  {
+    id: "time-shift-4",
+    version: 2,
+    title: () => t("한 턴에 두 번"),
     recordHint: () => t("한 턴에 지울 줄이 두 개 필요해요. 현재 블록과 과거 블록이 하나씩 맡을 줄을 남겨 두세요."),
+    goal: () => t("한 턴에 현재 블록과 과거 블록으로 각각 줄을 지우세요."),
+    success: () => t("같은 턴에 현재 블록과 과거 블록이 각각 줄을 지웠어요!"),
+    miss: () => t("현재 블록과 과거 블록이 같은 턴에 각각 줄을 지우지 못했어요."),
+    board: ["######....", "######...."],
     recording: ["I", "I"],
     playing: ["J", "I"],
-  }),
+    clears: ({ current, echoRows }) => current.lines > 0 && echoRows.length > 0,
+  },
   // 4단계와 6수 판 비우기 사이의 다리: 세 수로 시작 판의 회색 줄을 모두 지운다(판 비우기 연습).
   // 해법은 모두 세 번째 턴에 끝난다. 아무렇게나 기록하면 약 3.5%만 풀 길이 남는다(4단계 5.7%, 6수 단계보다 쉽다).
   {
@@ -279,16 +200,26 @@ export const TIME_SHIFT_STAGES = [
     clears: ({ board }) => !board.cells.includes(GARBAGE),
     hopeless: garbageHopeless,
   },
-  SIX_MOVE_STAGES[4],
+  {
+    id: "time-shift-5",
+    version: 1,
+    title: () => t("빈 판으로 돌아가기"),
+    recordHint: () => t("두 플레이의 12개 블록으로 빈칸을 채울 계획을 세우세요."),
+    goal: () => t("여섯 번째 과거 블록까지 놓아 판을 완전히 비우세요."),
+    success: () => t("여섯 번째 과거 블록까지 놓아 판을 비웠어요!"),
+    miss: () => t("마지막 과거 블록이 떨어진 뒤 판에 블록이 남았어요."),
+    board: ["........##"],
+    // 판을 비우는 풀이는 블록 50칸(시작 2칸 + 12개)이 아래 다섯 줄 안에 머문다 → 풀 수 있는지 찾을 때 그 밖은 자른다
+    searchRows: 5,
+    recording: ["I", "J", "L", "O", "J", "L"],
+    playing: ["I", "J", "L", "O", "J", "L"],
+    clears: ({ board, turn }) => turn === 6 && isEmpty(board),
+  },
 ];
 
 /** @param {string} id @param {number} [version] */
-export const findTimeShiftStage = (id, version) => {
-  if (version === undefined) return TIME_SHIFT_STAGES.find(stage => stage.id === id);
-  return [firstStageV1, ...SIX_MOVE_STAGES, firstDuetV3, platformV2, ...TIME_SHIFT_STAGES].find(
-    stage => stage.id === id && stage.version === version
-  );
-};
+export const findTimeShiftStage = (id, version) =>
+  TIME_SHIFT_STAGES.find(stage => stage.id === id && (version === undefined || stage.version === version));
 
 /** 한 플레이에 놓는 블록 수. 두 플레이의 수는 같다. @param {Stage} stage */
 export const timeShiftTurns = stage => stage.recording.length;
@@ -576,8 +507,9 @@ export const timeShiftMode = (past = null, stage = TIME_SHIFT_STAGES[0], source 
   };
 };
 
-// 체험은 6수 첫 합주의 첫 턴(과거 O와 현재 O)만 쓴다. 저장된 체험도 같은 단계 버전으로 되살린다.
-export const timeShiftDemo = (stage = SIX_MOVE_STAGES[0]) => {
+// 체험은 첫 합주의 한 턴만 다른 판과 블록(과거 O와 현재 O)으로 해 본다. 저장된 체험은 첫 합주의 id·버전으로 되살린다.
+export const timeShiftDemo = () => {
+  const stage = { ...TIME_SHIFT_STAGES[0], board: ["....######"], playing: /** @type {PieceType[]} */ (["O", "O"]) };
   const past = stage.recording.map((type, i) => ({ type, x: i === 0 ? 0 : 3, rot: 0 }));
   return timeShiftMode(past, stage, "demo");
 };

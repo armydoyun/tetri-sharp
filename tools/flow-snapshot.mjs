@@ -749,7 +749,7 @@ const FLOWS = {
           welcomeSeen: true,
           lastMode: "sprint40",
           records: { "sprint40|modern": [recordOf(run)] },
-          "replay:best": { "sprint40|modern": target.replay },
+          "replay:best": { "sprint40|modern": [target.replay] },
         };
       })(),
     }

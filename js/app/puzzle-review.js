@@ -60,7 +60,6 @@ export const reconstructPuzzleReview = async (review, mode, rules) => {
     rules,
     seed: entry.seed,
     handling: toEngineHandling(entry.handling),
-    legacyArsSpin: entry.arsSpinFacing !== true,
   });
   const undo = createUndo();
   await replayRunJournal(entry, {

@@ -104,7 +104,7 @@ test("엔진: 소프트 드롭 1점/칸, 하드 드롭 2점/칸", () => {
   assert.equal(g.state.score, soft);
 });
 
-test("ARS 앞쪽 판정은 T 방향을 따라가고 기존 리플레이에는 종전 판정을 쓴다", () => {
+test("ARS 앞쪽 판정은 T 방향을 따라가고 리플레이에서도 같다", () => {
   const board = createBoard();
   for (const [x, y] of [
     [3, 35],
@@ -125,15 +125,9 @@ test("ARS 앞쪽 판정은 T 방향을 따라가고 기존 리플레이에는 �
       sanitizeReplay(raw, () => mode),
       () => mode
     ).game;
-  const live = load(replay);
-  const legacy = load({ ...replay, arsSpinFacing: undefined });
-  for (const [g, spin] of [
-    [live, "full"],
-    [legacy, "mini"],
-  ]) {
-    g.step();
-    g.state.board.cells.set(board.cells);
-    Object.assign(g.state.active, T(0, 3, 35));
-    assert.equal(g.step({ pressed: BTN.HARD }).find(event => event.type === "lock").tspin, spin);
-  }
+  const g = load(replay);
+  g.step();
+  g.state.board.cells.set(board.cells);
+  Object.assign(g.state.active, T(0, 3, 35));
+  assert.equal(g.step({ pressed: BTN.HARD }).find(event => event.type === "lock").tspin, "full");
 });

@@ -26,22 +26,8 @@ const bottomRow = n => {
   return cells;
 };
 
-test("링크 1.: 처음 형식은 그대로 열리고 Modern·홀드 없음·중력 없음·판 비우기다", () => {
-  const code = `1.${"0".repeat(47)}fff.I`;
-  const p = decodePuzzle(code);
-  assert.ok(p);
-  assert.equal(
-    p.cells.reduce((n, v) => n + v, 0),
-    12
-  );
-  assert.deepEqual(p.goal, { kind: "pc", lines: 0 });
-  assert.equal(p.gravity, "none");
-  assert.deepEqual(p.rules, DEFAULT_RULES);
-  assert.equal(p.rules.hold.enabled, false);
-  // 다시 만들면 2. 형식, 같은 퍼즐
-  const again = decodePuzzle(encodePuzzle(p));
-  assert.deepEqual(again?.cells, p.cells);
-  assert.equal(again?.pieces, "I");
+test("링크 1.: 옛 형식은 읽지 않는다", () => {
+  assert.equal(decodePuzzle(`1.${"0".repeat(47)}fff.I`), null);
 });
 
 test("링크 2.: 기본 퍼즐은 짧고, 목표·중력·바탕·바뀐 규칙·처음 홀드·제목이 오간다", () => {

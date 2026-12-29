@@ -81,9 +81,9 @@ export const msToFrames = ms => (ms * 60) / 1000;
  */
 
 /**
- * @param {{ rules: import("../rules/presets.js").RuleSet, handling?: Handling, seed?: number, mode?: ModeHook, onSpawn?: (state: any) => void, legacyArsSpin?: boolean }} options
+ * @param {{ rules: import("../rules/presets.js").RuleSet, handling?: Handling, seed?: number, mode?: ModeHook, onSpawn?: (state: any) => void }} options
  */
-export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode, onSpawn, legacyArsSpin = false }) => {
+export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode, onSpawn }) => {
   const rotation = ROTATIONS[rules.rotation];
   const enabledSpins = spinMask(rules);
   if (!rotation) throw new Error(`알 수 없는 회전 시스템: ${rules.rotation}`);
@@ -252,7 +252,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
   const lockPiece = () => {
     const a = /** @type {Active} */ (state.active);
     const shape = cells(a);
-    const { tspin, spinPiece } = detectSpin(board, rotation, a, enabledSpins, legacyArsSpin);
+    const { tspin, spinPiece } = detectSpin(board, rotation, a, enabledSpins);
     place(board, shape, a.x, a.y, CELL_ID[a.type]);
     state.active = null;
     state.holdUsed = false;
@@ -580,7 +580,6 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     step,
     state,
     rules,
-    legacyArsSpin,
     get handling() {
       return handling;
     },

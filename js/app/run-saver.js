@@ -29,7 +29,7 @@ const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
  *   ask: (options: any) => Promise<boolean>,
  *   saveInterval: number,
  *   live: {
- *     journalInfo: () => { mode: any, rules: any, handling: any, name: string, resultPbSplits: any, pbSplits: any, arsSpinFacing?: boolean },
+ *     journalInfo: () => { mode: any, rules: any, handling: any, name: string, resultPbSplits: any, pbSplits: any },
  *     game: () => any,
  *     sceneEnded: () => boolean,
  *     fingerprint: () => string,
@@ -61,25 +61,21 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
   /** 저장된 판의 모드(연습 단계·만든 퍼즐 포함). 지금 버전에 없는 모드면 null */
   const runMode = entry => {
     if (entry.mode.startsWith("time-shift-")) {
-      // 첫 합주의 최초 저장 형식에는 스테이지 버전 필드가 없었다.
-      const legacy = entry.mode === TIME_SHIFT_ID && entry.timeShiftVersion === undefined;
-      const version = legacy ? 1 : entry.timeShiftVersion;
+      const version = entry.timeShiftVersion;
       if (!Number.isInteger(version)) return null;
       const stage = findTimeShiftStage(entry.mode, version);
       if (!stage) return null;
-      const source = entry.timeShiftSource ?? "official";
+      const source = entry.timeShiftSource;
       if (!["official", "friend", "demo"].includes(source)) return null;
       if (source !== "official") {
-        if (legacy || entry.timeShiftBoundary !== undefined || !validTimeShiftMoves(entry.timeShiftPast, stage))
-          return null;
-        if (source === "demo") return stage.id === TIME_SHIFT_ID ? timeShiftDemo(stage) : null;
+        if (entry.timeShiftBoundary !== undefined || !validTimeShiftMoves(entry.timeShiftPast, stage)) return null;
+        if (source === "demo") return stage.id === TIME_SHIFT_ID ? timeShiftDemo() : null;
         return timeShiftMode(entry.timeShiftPast, stage, "friend");
       }
       if (entry.timeShiftBoundary !== undefined) {
-        if (entry.timeShiftBoundary !== "rewind" || entry.timeShiftPast !== null || legacy) return null;
+        if (entry.timeShiftBoundary !== "rewind" || entry.timeShiftPast !== null) return null;
       }
-      if (entry.timeShiftPast === null || (legacy && entry.timeShiftPast === undefined))
-        return timeShiftMode(null, stage);
+      if (entry.timeShiftPast === null) return timeShiftMode(null, stage);
       return validTimeShiftMoves(entry.timeShiftPast, stage) ? timeShiftMode(entry.timeShiftPast, stage) : null;
     }
     if (entry.mode === "custom-puzzle") {
@@ -118,13 +114,12 @@ export const createRunSaver = ({ store, findMode, lessons, ask, saveInterval, li
     practice = false;
     savedRunId = savedRun()?.id ?? null;
     lastSavedStep = -1;
-    const { mode, rules, handling, name, resultPbSplits, pbSplits, arsSpinFacing } = live.journalInfo();
+    const { mode, rules, handling, name, resultPbSplits, pbSplits } = live.journalInfo();
     journal = createRunJournal({
       id: newId(),
       mode: mode.id,
       seed,
       rules,
-      ...(arsSpinFacing === true ? { arsSpinFacing: true } : {}),
       handling,
       name,
       target,

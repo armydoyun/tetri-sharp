@@ -143,10 +143,10 @@ test("게임 테마: 공개 테마 스무 개가 서로 다르게 그려지고, 
   const seen = new Set();
   for (const theme of [
     "retro",
-    "minimal",
+    "blueprint",
     "graphite",
     "frame",
-    "stone",
+    "sand",
     "midnight",
     "forest",
     "white",
@@ -212,7 +212,7 @@ test("게임 테마: 미리보기는 움직이고, 칩에 올리면 미리보기
     assert.equal(await card.getAttribute("aria-pressed"), "false", "올리기만으로는 적용되지 않는다");
     assert.deepEqual(await layout(), size);
     const a = await card.boundingBox();
-    const b = await page.locator('#set-theme [data-value="minimal"]').boundingBox();
+    const b = await page.locator('#set-theme [data-value="blueprint"]').boundingBox();
     await page.mouse.move((a.x + a.width + b.x) / 2, a.y + a.height / 2);
     assert.equal(await name.textContent(), "페이퍼", "칩 사이 여백에서 직전 미리보기 유지");
     await page.locator("#theme-listen").hover();

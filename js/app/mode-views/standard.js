@@ -13,7 +13,6 @@ const FAMILY = {
   ultra: "ultra",
   marathon: "level",
   endless: "level",
-  zen: "level",
   master: "level",
   survival: "level",
 };
