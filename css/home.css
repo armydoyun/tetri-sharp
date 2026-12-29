@@ -132,7 +132,7 @@ body.touch-on .rule-slot-home {
   display: none;
 }
 
-#mode-list .menu-row[data-mode="sprint40"] {
+#mode-list .menu-row[data-family="sprint"] {
   border-left-color: var(--accent);
 }
 

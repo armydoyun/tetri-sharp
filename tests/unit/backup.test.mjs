@@ -105,11 +105,11 @@ test("진행도 미리보기에는 검사에 통과한 항목만 센다", () => 
         "puzzle:cleared": [1, 1, 2, -1],
         "practice:progress": { "intro-1": "clear", "intro-2": "no-hints", "intro-3": "invalid" },
         "sprint:history": {
-          modern: [
+          "sprint40|modern": [
             { frames: 40, cleared: false },
             { frames: -1, cleared: true },
           ],
-          retro: [{ frames: 80, cleared: true }],
+          "sprint100|retro": [{ frames: 80, cleared: true }],
         },
       },
     },

@@ -215,10 +215,7 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
   assert.deepEqual(await ruleNames(), ["Modern", "Retro", "Arcade", "Custom"]);
   const hangul = () => page.evaluate(() => /[가-힣]/.test(document.body.innerText));
   assert.equal(await hangul(), false, "첫 화면에 한국어가 남지 않는다");
-  assert.equal(
-    await page.locator('[data-mode="sprint40"] small').first().textContent(),
-    "Clear 40 lines as fast as you can"
-  );
+  assert.equal(await page.locator('[data-mode="sprint40"] small').first().textContent(), "Clear 40 lines fast");
   await startMode(page, "sprint40");
   assert.equal(await text(page, "hud-lines-label"), "Lines left");
   await page.keyboard.press("Escape");
@@ -241,7 +238,7 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
     "마라톤",
     "울트라",
     "마스터",
-    "파내기",
+    "파내기 10줄",
     "생존",
   ]);
   assert.deepEqual(await ruleNames(), ["모던", "레트로", "아케이드", "맞춤"]);
@@ -310,6 +307,8 @@ test("드롭다운: 키보드로 열고 고르며, Esc는 목록만 닫고 대�
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.locator("#records-mode-list").isVisible(), true, "↓로 열린다");
   assert.equal(await page.locator("#records-mode").getAttribute("aria-expanded"), "true");
+  // 처음은 40줄 → 100줄 → 마라톤
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   assert.equal(await page.locator("#records-mode-list").count(), 0, "고르면 닫힌다");

@@ -31,6 +31,8 @@ import { elapsed } from "./mode-common.js";
  * @property {readonly string[]} [hud]  정보 칸에 보일 항목(time·score·level·lines·pieces·pps·split)
  * @property {(entry: any) => string} formatRecord
  * @property {(state: any) => boolean} isRecordable  이번 판을 기록에 남길지
+ * @property {"sprint" | "dig"} [family]  분량을 고르는 모드 묶음. amount는 그 분량(줄 수)
+ * @property {number} [amount]
  * @property {{ finish: string, progress: (state: any) => { value: number, max: number, text: string } }} [race]
  *   "내 기록과 달리기"를 할 수 있는 모드: 최고 기록 리플레이가 끝나야 하는 결과와 진행 막대
  */
@@ -55,36 +57,45 @@ const recordScore = e => t("{n}점", { n: formatScore(e.score ?? 0) });
 
 // ---- 모드 ----
 
-const SPRINT_GOAL = 40;
+/**
+ * 줄 스프린트 하나. 분량마다 mode id가 달라 기록표·리플레이·랭크가 따로다.
+ * @param {number} goal
+ * @returns {Mode}
+ */
+const sprintMode = goal =>
+  Object.freeze({
+    id: `sprint${goal}`,
+    family: "sprint",
+    amount: goal,
+    name: t("{n}줄 스프린트", { n: goal }),
+    description: t("{n}줄을 가장 빨리 지우기", { n: goal }),
+    rules: MODERN,
+    goal,
+    /** 구간 기록: 분량을 넷으로 나눠 이 줄 수에 닿은 시각을 남기고 최고 기록과 비교한다 */
+    splits: Object.freeze([1, 2, 3, 4].map(i => (goal / 4) * i)),
+    hud: Object.freeze(["time", "lines", "pieces", "pps", "split"]),
+    check: state => (state.stats.lines >= goal ? { result: "clear" } : null),
+    hudLines: state => ({ label: t("남은 줄"), value: String(Math.max(0, goal - state.stats.lines)) }),
+    hudTime: elapsed,
+    summary: state =>
+      state.over === "clear"
+        ? { title: t("완료!"), metric: formatTime(state.frame) }
+        : { title: t("게임 오버"), metric: t("{goal}줄 중 {n}줄", { n: state.stats.lines, goal }) },
+    record: Object.freeze({ metric: "frames", order: "asc" }),
+    formatRecord: recordTime,
+    isRecordable: state => state.over === "clear",
+    race: Object.freeze({
+      finish: "clear",
+      progress: state => {
+        const lines = Math.min(goal, state.stats.lines);
+        return { value: lines, max: goal, text: t("{n} / {goal}줄", { n: lines, goal }) };
+      },
+    }),
+  });
 
-/** @type {Mode} */
-export const SPRINT_40 = Object.freeze({
-  id: "sprint40",
-  name: t("40줄 스프린트"),
-  description: t("40줄을 가장 빨리 지우기"),
-  rules: MODERN,
-  goal: SPRINT_GOAL,
-  /** 구간 기록: 이 줄 수에 닿은 시각을 남겨 최고 기록과 비교한다 */
-  splits: Object.freeze([10, 20, 30, 40]),
-  hud: Object.freeze(["time", "lines", "pieces", "pps", "split"]),
-  check: state => (state.stats.lines >= SPRINT_GOAL ? { result: "clear" } : null),
-  hudLines: state => ({ label: t("남은 줄"), value: String(Math.max(0, SPRINT_GOAL - state.stats.lines)) }),
-  hudTime: elapsed,
-  summary: state =>
-    state.over === "clear"
-      ? { title: t("완료!"), metric: formatTime(state.frame) }
-      : { title: t("게임 오버"), metric: t("{goal}줄 중 {n}줄", { n: state.stats.lines, goal: SPRINT_GOAL }) },
-  record: Object.freeze({ metric: "frames", order: "asc" }),
-  formatRecord: recordTime,
-  isRecordable: state => state.over === "clear",
-  race: Object.freeze({
-    finish: "clear",
-    progress: state => {
-      const lines = Math.min(SPRINT_GOAL, state.stats.lines);
-      return { value: lines, max: SPRINT_GOAL, text: t("{n} / {goal}줄", { n: lines, goal: SPRINT_GOAL }) };
-    },
-  }),
-});
+export const SPRINT_20 = sprintMode(20);
+export const SPRINT_40 = sprintMode(40);
+export const SPRINT_100 = sprintMode(100);
 
 const MARATHON_GOAL = 150;
 
@@ -228,9 +239,10 @@ export const MASTER = Object.freeze({
   isRecordable: state => state.level > 0,
 });
 
-// ---- Dig: 바닥에 깔린 쓰레기 줄(줄마다 구멍 하나)을 모두 파내기 ----
+// ---- Dig: 바닥에 깔린 쓰레기 줄(줄마다 구멍 하나)을 모두 파내기.
+// 판에는 한 번에 10줄까지만 깔고, 남은 줄은 파낸 만큼 아래에서 올라온다(18·100줄). 5줄은 낮게 시작한다. ----
 
-const DIG_ROWS = 10;
+const DIG_VISIBLE = 10;
 
 /** 쓰레기 줄이 몇 개 남았는지(가비지 칸이 하나라도 있는 줄 수) */
 export const garbageRows = board => {
@@ -246,47 +258,76 @@ export const garbageRows = board => {
   return n;
 };
 
-/** @type {Mode} */
-export const DIG = Object.freeze({
-  id: "dig",
-  hud: Object.freeze(["time", "lines", "pieces", "pps"]),
-  name: t("파내기"),
-  description: t("쓰레기 {n}줄을 가장 빨리 파내기", { n: DIG_ROWS }),
-  rules: MODERN,
-  goal: DIG_ROWS,
-  setup: (state, rng) => {
-    const b = state.board;
-    let hole = -1;
-    for (let i = 0; i < DIG_ROWS; i++) {
-      // 바로 위 줄과 같은 열에는 구멍을 내지 않는다(한 번에 여러 줄이 뚫리지 않게).
-      let h = rng.int(b.width - 1);
-      if (h >= hole && hole >= 0) h += 1;
-      hole = h;
-      const y = b.height - 1 - i;
-      for (let x = 0; x < b.width; x++) if (x !== h) set(b, x, y, GARBAGE);
-    }
-  },
-  check: state => (garbageRows(state.board) === 0 ? { result: "clear" } : null),
-  hudLines: state => ({ label: t("남은 쓰레기"), value: String(garbageRows(state.board)) }),
-  hudTime: elapsed,
-  summary: state =>
-    state.over === "clear"
-      ? { title: t("완료!"), metric: formatTime(state.frame) }
-      : {
-          title: t("게임 오버"),
-          metric: t("{n} / {goal}줄", { n: DIG_ROWS - garbageRows(state.board), goal: DIG_ROWS }),
-        },
-  record: Object.freeze({ metric: "frames", order: "asc" }),
-  formatRecord: recordTime,
-  isRecordable: state => state.over === "clear",
-  race: Object.freeze({
-    finish: "clear",
-    progress: state => {
-      const dug = DIG_ROWS - garbageRows(state.board);
-      return { value: dug, max: DIG_ROWS, text: t("{n} / {goal}줄", { n: dug, goal: DIG_ROWS }) };
+/** 바로 옆 줄의 구멍(prev)과 다른 열을 고른다(한 번에 여러 줄이 뚫리지 않게). 첫 줄은 prev = -1 */
+const nextDigHole = (rng, width, prev) => {
+  const h = rng.int(width - 1);
+  return prev >= 0 && h >= prev ? h + 1 : h;
+};
+
+/**
+ * 파내기 하나. 분량마다 mode id가 다르다. 10줄은 지금까지의 id "dig"를 그대로 쓴다.
+ * @param {number} goal
+ * @returns {Mode}
+ */
+const digMode = goal => {
+  /** 남은 줄: 판에 깔린 것 + 아직 올라오지 않은 것 */
+  const remaining = state => garbageRows(state.board) + (state.dig?.left ?? 0);
+  return Object.freeze({
+    id: goal === DIG_VISIBLE ? "dig" : `dig${goal}`,
+    family: "dig",
+    amount: goal,
+    hud: Object.freeze(["time", "lines", "pieces", "pps"]),
+    name: t("파내기 {n}줄", { n: goal }),
+    description: t("쓰레기 {n}줄을 가장 빨리 파내기", { n: goal }),
+    rules: MODERN,
+    goal,
+    setup: (state, rng) => {
+      const b = state.board;
+      const shown = Math.min(goal, DIG_VISIBLE);
+      let hole = -1;
+      let bottom = -1;
+      for (let i = 0; i < shown; i++) {
+        hole = nextDigHole(rng, b.width, hole);
+        if (i === 0) bottom = hole;
+        const y = b.height - 1 - i;
+        for (let x = 0; x < b.width; x++) if (x !== hole) set(b, x, y, GARBAGE);
+      }
+      if (goal > shown) state.dig = { left: goal - shown, bottom, rng };
     },
-  }),
-});
+    onLock: (state, ev, events) => {
+      const d = state.dig;
+      if (!d?.left || !ev.lines) return false;
+      const n = Math.min(d.left, DIG_VISIBLE - garbageRows(state.board));
+      if (n <= 0) return false;
+      raiseGarbage(state.board, n, () => (d.bottom = nextDigHole(d.rng, state.board.width, d.bottom)));
+      d.left -= n;
+      events.push({ type: "garbage", rows: n });
+      return false;
+    },
+    check: state => (remaining(state) === 0 ? { result: "clear" } : null),
+    hudLines: state => ({ label: t("남은 쓰레기"), value: String(remaining(state)) }),
+    hudTime: elapsed,
+    summary: state =>
+      state.over === "clear"
+        ? { title: t("완료!"), metric: formatTime(state.frame) }
+        : { title: t("게임 오버"), metric: t("{n} / {goal}줄", { n: goal - remaining(state), goal }) },
+    record: Object.freeze({ metric: "frames", order: "asc" }),
+    formatRecord: recordTime,
+    isRecordable: state => state.over === "clear",
+    race: Object.freeze({
+      finish: "clear",
+      progress: state => {
+        const dug = goal - remaining(state);
+        return { value: dug, max: goal, text: t("{n} / {goal}줄", { n: dug, goal }) };
+      },
+    }),
+  });
+};
+
+export const DIG_5 = digMode(5);
+export const DIG = digMode(10);
+export const DIG_18 = digMode(18);
+export const DIG_100 = digMode(100);
 
 // ---- Survival: 시간이 갈수록 쓰레기 줄이 쌓여 대기한다. 줄을 지우면 대기 중인 줄을 막고(T-spin은 두 배),
 // 줄을 못 지우고 고정하면 대기 중인 줄이 한꺼번에 아래에서 올라온다. 막힐 때까지 버틴 시간이 기록. ----
@@ -364,7 +405,27 @@ export const ENDLESS = Object.freeze({
   gravityFor: state => guidelineGravity(state.level),
 });
 
-export const MODES = Object.freeze([SPRINT_40, MARATHON, ULTRA, MASTER, DIG, SURVIVAL, ENDLESS]);
+export const MODES = Object.freeze([
+  SPRINT_20,
+  SPRINT_40,
+  SPRINT_100,
+  MARATHON,
+  ULTRA,
+  MASTER,
+  DIG_5,
+  DIG,
+  DIG_18,
+  DIG_100,
+  SURVIVAL,
+  ENDLESS,
+]);
+/** 분량을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 적은 순서가 선택 목록의 순서다 */
+export const AMOUNT_FAMILIES = Object.freeze({
+  sprint: Object.freeze([SPRINT_20, SPRINT_40, SPRINT_100]),
+  dig: Object.freeze([DIG_5, DIG, DIG_18, DIG_100]),
+});
+/** 고른 적이 없을 때의 분량 */
+export const AMOUNT_DEFAULTS = Object.freeze({ sprint: SPRINT_40, dig: DIG });
 /** "내 기록과 달리기"를 할 수 있는 모드 */
 export const RACE_MODES = Object.freeze(MODES.filter(m => m.race));
 export const findMode = id => MODES.find(m => m.id === id) ?? findPractice(id) ?? findVersus(id) ?? SPRINT_40;

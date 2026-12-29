@@ -6,6 +6,19 @@ import { t } from "../i18n/index.js";
 export const RANK_ORDER = Object.freeze(["D", "C", "B", "A", "S", "S+"]);
 
 const sec = n => n * 60;
+/** 40줄 스프린트의 C · B · A · S · S+ (초) */
+const SPRINT_40_SECONDS = [180, 120, 80, 50, 35];
+/**
+ * 다른 거리의 스프린트 기준은 줄 수에 비례한다 = 같은 속도(초당 피스)를 요구한다.
+ * 스프린트에서 줄 하나에 드는 피스 수는 거리와 거의 무관하다(CPU 봇 측정 2.5~2.6).
+ * 파내기 5·18·100줄에는 랭크를 두지 않는다: 길수록 파낸 줄 하나에 드는 피스가 늘어(3.9, 4.9, 5.6)
+ * 10줄 기준을 비례로 옮길 근거가 없다.
+ */
+const sprintSteps = goal => ({
+  metric: /** @type {const} */ ("frames"),
+  better: /** @type {const} */ ("lower"),
+  steps: SPRINT_40_SECONDS.map(s => Math.round(sec(s) * (goal / 40))),
+});
 
 /**
  * 모드 id → { metric, better, steps: [C, B, A, S, S+] }
@@ -13,7 +26,9 @@ const sec = n => n * 60;
  * @type {Readonly<Record<string, { metric: "frames" | "score" | "lines" | "level", better: "lower" | "higher", steps: readonly number[] }>>}
  */
 export const RANK_STEPS = Object.freeze({
-  sprint40: { metric: "frames", better: "lower", steps: [sec(180), sec(120), sec(80), sec(50), sec(35)] },
+  sprint20: sprintSteps(20),
+  sprint40: sprintSteps(40),
+  sprint100: sprintSteps(100),
   marathon: { metric: "score", better: "higher", steps: [30000, 80000, 150000, 250000, 350000] },
   ultra: { metric: "score", better: "higher", steps: [10000, 20000, 35000, 55000, 80000] },
   master: { metric: "level", better: "higher", steps: [200, 400, 600, 900, 999] },

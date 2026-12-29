@@ -564,6 +564,21 @@
   gap: var(--space-1);
 }
 
+/* 분량을 고르는 모드 줄(첫 화면): [목록 줄 | 분량 드롭다운]. 드롭다운은 줄 높이를 그대로 따라가 높이가 늘지 않는다 */
+.mode-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mode-choice > .select {
+  --select-size: auto;
+  width: 6.25em;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-2);
+}
+
 .menu-row {
   appearance: none;
   display: grid;
@@ -743,6 +758,32 @@
     grid-column: 2;
     grid-row: 1;
     text-align: right;
+  }
+}
+
+/* 분량 드롭다운이 붙은 줄은 글자 칸이 좁아 정보를 제목 옆에 둘 수 없다 → 넓으면 [이름 / 설명 / 정보].
+   정보가 없어도 그 줄을 비워 둔다: 분량을 바꿔 기록이 생기거나 없어져도 높이가 그대로다 */
+.mode-choice > .menu-row > .menu-text {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mode-choice > .menu-row > .menu-text > small,
+.mode-choice > .menu-row > .menu-text > .mode-best {
+  grid-column: 1;
+  grid-row: auto;
+}
+
+.mode-choice > .menu-row > .menu-text > .mode-best {
+  display: block;
+  min-height: 1.5em;
+  text-align: left;
+}
+
+/* 휴대폰 세로: 첫 모드 줄이 첫 화면에 남아야 한다 → 두 줄. 기록이 있으면 설명 자리에 기록·랭크를 보인다 */
+@media (max-width: 680px) {
+  .mode-choice > .menu-row > .menu-text:has(> .mode-best:not(:empty)) > small,
+  .mode-choice > .menu-row > .menu-text > .mode-best:empty {
+    display: none;
   }
 }
 

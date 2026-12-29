@@ -18,7 +18,10 @@ test("랭크: 기준을 넘을 때마다 D → C → B → A → S → S+", () =
 });
 
 test("랭크는 메뉴의 모든 기본 모드에 있고, 기준은 갈수록 어렵다", () => {
-  for (const m of MODES) {
+  // 파내기 5·18·100줄은 10줄 기준을 옮길 근거가 없어 랭크를 두지 않는다(js/modes/ranks.js)
+  const unranked = ["dig5", "dig18", "dig100"];
+  assert.ok(unranked.every(id => !RANK_STEPS[id]));
+  for (const m of MODES.filter(m => !unranked.includes(m.id))) {
     const table = RANK_STEPS[m.id];
     assert.ok(table, m.id);
     assert.equal(table.steps.length, RANK_ORDER.length - 1);
