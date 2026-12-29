@@ -1,11 +1,12 @@
-// 한 번 끊기면 끝나는 도전 모드: 콤보 레이스(가운데 4칸 우물), TSD 도전(T-spin 더블만), 퍼펙트 클리어 연속.
-// 모두 중력은 규칙의 값 그대로고, 점수는 "몇 번 이었는가"다. 랭크·업적은 없다(비교할 근거가 없다).
+// 도전 모드: 한 번 끊기면 끝나는 콤보 레이스(가운데 4칸 우물)·TSD 도전(T-spin 더블만)·퍼펙트 클리어 연속과,
+// 고정한 블록이 안 보이게 되는 사라지는 블록. 앞의 셋은 중력이 규칙의 값 그대로고 점수는 "몇 번 이었는가"다.
+// 랭크·업적은 없다(비교할 근거가 없다).
 import { set } from "../core/board.js";
 import { GARBAGE } from "../core/pieces.js";
 import { MODERN } from "../rules/presets.js";
 import { spinMask, T_SPIN } from "../rules/spins.js";
 import { t } from "../i18n/index.js";
-import { elapsed } from "./mode-common.js";
+import { elapsed, guidelineGravity, levelByLines } from "./mode-common.js";
 
 /** 우물의 첫 열과 마지막 열(10칸 판의 가운데 4칸) */
 export const WELL = Object.freeze([3, 6]);
@@ -149,4 +150,42 @@ export const PC_STREAK = Object.freeze({
   entryFields: state => ({ pc: state.challenge.count }),
   formatRecord: e => t("PC {n}번", { n: e.pc ?? 0 }),
   isRecordable: state => state.challenge.count > 0,
+});
+
+/**
+ * 사라지는 블록: 고정한 블록이 잠깐 보인 뒤 안 보이게 된다(판에는 그대로 있다). 여기서는 칸마다 고정한 프레임만 적고,
+ * 흐리게 그리는 일은 render/vanish.js가 한다. 중력은 마라톤과 같고 막힐 때까지 지운 줄 수가 기록이다.
+ * @type {import("./index.js").Mode}
+ */
+export const VANISH = Object.freeze({
+  id: "vanish",
+  hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
+  name: t("사라지는 블록"),
+  description: t("고정한 블록이 안 보여요 · 막힐 때까지"),
+  objective: t("고정한 블록은 1.5초 뒤 안 보여요. 자리를 기억해요."),
+  rules: MODERN,
+  setup: state => {
+    state.vanish = { lockedAt: new Int32Array(state.board.cells.length) };
+  },
+  onLock: (state, ev) => {
+    const { width } = state.board;
+    const { lockedAt } = state.vanish;
+    for (const [x, y] of ev.cells) lockedAt[y * width + x] = state.frame;
+    // 지운 줄 위의 고정 시각도 판(core/board.js clearLines)과 같은 순서로 한 칸씩 내린다
+    for (const row of ev.rows) {
+      lockedAt.copyWithin(width, 0, row * width);
+      lockedAt.fill(0, 0, width);
+    }
+    return false;
+  },
+  check: () => null,
+  levelFor: levelByLines,
+  allowsFixedGravity: true,
+  gravityFor: state => guidelineGravity(state.level),
+  hudLines: state => ({ label: t("줄"), value: String(state.stats.lines) }),
+  hudTime: elapsed,
+  summary: state => ({ title: t("게임 오버"), metric: t("{n}줄", { n: state.stats.lines }) }),
+  record: Object.freeze({ metric: "lines", order: "desc" }),
+  formatRecord: e => t("{n}줄", { n: e.lines }),
+  isRecordable: state => state.stats.lines > 0,
 });

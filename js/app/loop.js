@@ -199,7 +199,8 @@ export const createLoop = ({
       tick();
       session.acc -= FRAME_MS;
     }
-    renderer.draw(session.game);
+    // 리플레이는 되짚어 보는 화면이라 사라지는 블록도 모두 보인다
+    renderer.draw(session.game, undefined, session.screen === "replay");
     if (session.screen === "replay" && replayView.player?.cpu) replayCpuRenderer.draw(replayView.player.cpu);
     if (session.race && !sceneView.current && session.screen !== "replay" && raceBoardVisible.matches)
       raceRenderer.draw(session.race.player.game);
