@@ -81,17 +81,24 @@ export const analyzeDailyPuzzle = (puzzle, assessPlanning = false, early = {}) =
     if (opts.hold && !hold && rest.length)
       orders.push({ type: rest[0], queue: rest.slice(1), hold: current, swap: true });
     const out = new Map();
+    // 회전만 다르고 칸·스핀이 같은 자리는 결과도 같다: 놓아 보기 전에 거른다
+    const tried = new Set();
     for (const order of orders) {
       const landings = assessPlanning
         ? compactPlacements(board, order.type, height, opts.allow180, budget)
         : placements(board, order.type, budget);
       for (const placement of landings) {
+        const shape = rotation.cells(order.type, placement.rot);
+        if (shape.some(([, y]) => y + placement.y < HEIGHT - height)) continue;
+        const at = shape.map(([x, y]) => (y + placement.y) * WIDTH + x + placement.x).sort((a, b) => a - b);
+        const spot = `${order.swap},${at},${placement.tspin},${placement.spinPiece}`;
+        if (tried.has(spot)) continue;
+        tried.add(spot);
         const { next, ev, cells } = placeOn(board, rotation, order.type, placement, combo, total, opts);
-        if (cells.some(([, y]) => y + placement.y < HEIGHT - height)) continue;
         const done = target.goal(ev);
         const broken = Boolean(target.broken?.(ev));
         const coords = cells.map(([x, y]) => /** @type {[number, number]} */ ([x + placement.x, y + placement.y]));
-        const id = [order.swap, ...coords.map(([x, y]) => y * WIDTH + x).sort((a, b) => a - b), done].join(",");
+        const id = `${order.swap},${at},${done}`;
         if (!out.has(id)) out.set(id, { ...order, next, ev, coords, done, broken });
       }
     }

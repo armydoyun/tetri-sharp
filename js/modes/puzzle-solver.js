@@ -94,6 +94,12 @@ export const reachable = (
   const canSpin = type !== "T" && spins & spinBit(piece);
   visit++;
   const queue = [];
+  const turns = half ? [1, 3, 2] : [1, 3];
+  // 지금 돌리는 상태의 원점. 막힘 판정 함수는 상태마다 만들지 않는다
+  let originX = 0;
+  let originY = 0;
+  const blocked = (cx, cy) =>
+    !inBounds(board, originX + cx, originY + cy) || get(board, originX + cx, originY + cy) !== 0;
   /**
    * 상태를 처음 봤으면 줄에 세운다. 이미 본 상태는 객체를 만들기 전에 거른다.
    * 20G면 먼저 바닥까지 떨어뜨린다(떨어졌으면 마지막 동작은 내려가기). parent·action은 시작에서 온 길(withPath일 때만)
@@ -148,8 +154,9 @@ export const reachable = (
         enqueue(s.x + dx, s.y, s.rot, "move", s.kick, s.spinMoved, from, withPath ? (dx < 0 ? "L" : "R") : null);
     if (!sonic && s.y + 1 >= minY && fits(s.x, s.y + 1, s.rot))
       enqueue(s.x, s.y + 1, s.rot, "drop", s.kick, s.spinMoved, from, withPath ? "D" : null);
-    const blocked = (cx, cy) => !inBounds(board, s.x + cx, s.y + cy) || get(board, s.x + cx, s.y + cy) !== 0;
-    for (const d of half ? [1, 3, 2] : [1, 3]) {
+    originX = s.x;
+    originY = s.y;
+    for (const d of turns) {
       const to = (s.rot + d) % 4;
       const kicks =
         type === "O" && canSpin
@@ -309,17 +316,18 @@ export const canClearColumns = (board, remaining) => {
  */
 export const placeOn = (board, rotation, type, p, combo, total, opts) => {
   const cells = rotation.cells(type, p.rot);
-  const next = { ...board, cells: board.cells.slice() };
+  // 탐색이 자리마다 부른다: spread 대신 필드를 적는다
+  const next = { width: board.width, height: board.height, cells: board.cells.slice() };
   place(next, cells, p.x, p.y, 8);
   const lines = clearLines(next).length;
   const ev = {
     lines,
     tspin: opts.tspin === "none" ? "none" : p.tspin,
-    ...(p.spinPiece ? { spinPiece: p.spinPiece } : {}),
     perfect: lines > 0 && isEmpty(next),
     combo: puzzleCombo(combo, lines),
     total: total + lines,
   };
+  if (p.spinPiece) ev.spinPiece = p.spinPiece;
   return { next, ev, cells };
 };
 
