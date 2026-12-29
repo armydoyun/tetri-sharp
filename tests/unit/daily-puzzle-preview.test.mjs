@@ -109,11 +109,11 @@ test("대표 풀이의 위치만 옮기거나 좌우로 반전한 경우를 같�
   assert.equal(rateDailyPuzzle({ stats: { ...trap, complete: false } }).level, 2);
 });
 
-test("홀드 요일은 2026-12-05부터 홀드가 꼭 필요한 어려움 판을 먼저 낸다(그 전 날짜는 그대로)", () => {
-  const before = generateDay("2026-11-28");
-  assert.equal(before.code, "2.h1.203def.ILJ.MjAyNi0xMS0yOAo");
-  assert.equal(before.family, "hold");
-  assert.equal(before.level, 2);
+test("홀드 요일은 날짜와 상관없이 홀드가 꼭 필요한 어려움 판을 먼저 낸다", () => {
+  const earlier = generateDay("2026-11-28");
+  assert.equal(earlier.planned, "hold");
+  assert.equal(earlier.level, 3);
+  assert.equal(earlier.stats.holdWins, earlier.stats.wins);
   const day = generateDay("2026-12-05");
   assert.equal(day.planned, "hold");
   assert.equal(day.family, "hold");
