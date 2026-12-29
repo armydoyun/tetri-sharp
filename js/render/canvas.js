@@ -8,6 +8,7 @@ import { VISIBLE_TOP } from "../core/engine.js";
 import { createEffects } from "./effects.js";
 import { createSlide } from "./motion.js";
 import { boxOrigin, drawMark, findTheme, paletteFor } from "./themes.js";
+import { VANISH_END, vanishAlpha } from "./vanish.js";
 import { createBoardGrid } from "./board-grid.js";
 import { accentEnabled, createGameplayAccents } from "./gameplay-accents.js";
 import { drawDangerLine, drawFoldingBar, drawKickLine } from "./situation-effects.js";
@@ -118,8 +119,10 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
 
   /**
    * @param {ReturnType<typeof import("../core/engine.js").createGame> | null} game  null이면 빈 보드만
+   * @param {number} [now]
+   * @param {boolean} [reveal] 사라진 블록도 모두 보인다(리플레이)
    */
-  const draw = (game, now = performance.now()) => {
+  const draw = (game, now = performance.now(), reveal = false) => {
     const resized = fit();
     const visual = getVisual();
     const state = game?.state;
@@ -174,7 +177,12 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       hintCells,
       shown,
       state?.limitRows,
+      state?.over,
+      reveal,
     ];
+    // 사라지는 블록: 판이 끝나기 전에만 숨긴다. 마지막으로 고정한 칸이 다 사라질 때까지는 프레임마다 다시 그린다
+    const vanish = state?.vanish && !state.over && !reveal ? state.vanish.lockedAt : null;
+    if (vanish) view.push(Math.min(state.frame, Math.max(...vanish) + VANISH_END));
     if (!compact) for (const type of queue) view.push(type);
     if (
       !resized &&
@@ -199,8 +207,11 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
     const bx = side * cell;
     const by = MARGIN_TOP * cell;
     const toY = y => by + (y - VISIBLE_TOP) * cell;
+    // 쌓인 높이가 드러나는 것(위험선·킥이 닿은 면·지워진 칸의 색·고스트)은 숨기는 동안 그리지 않는다
+    const still = !motion || reducedMotion.matches;
     const dangerous =
       game &&
+      !vanish &&
       motion &&
       accentEnabled(visual, "danger") &&
       board.cells
@@ -222,20 +233,23 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       if (pattern) drawMark(ctx, x, y, size, value, palette[value]);
     };
     // 이전 줄의 잔상 뒤에 현재 보드를 그려 이미 내려온 블록을 가리지 않는다.
-    effects.drawClearedBlocks(
-      ctx,
-      { bx, cell, toY, cols: COLS },
-      now,
-      effectLevel,
-      drawBlock,
-      visual.clearEffectLength
-    );
+    if (!vanish)
+      effects.drawClearedBlocks(
+        ctx,
+        { bx, cell, toY, cols: COLS },
+        now,
+        effectLevel,
+        drawBlock,
+        visual.clearEffectLength
+      );
 
     // 방금 놓인 피스의 아래 모서리를 기준으로 높이만 압축한다.
     for (let y = VISIBLE_TOP - MARGIN_TOP; y < board.height; y++) {
       for (let x = 0; x < board.width; x++) {
         const value = get(board, x, y);
         if (!value) continue;
+        const alpha = vanish ? vanishAlpha(state.frame - vanish[y * board.width + x], still) : 1;
+        if (!alpha) continue;
         const impact = effects.landing(x, y, value, now);
         if (impact) {
           const floor = toY(impact.floor);
@@ -244,7 +258,9 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
           ctx.scale(1, impact.scale);
           ctx.translate(0, -floor);
         }
+        ctx.globalAlpha = alpha;
         drawBlock(bx + x * cell, toY(y), cell, value);
+        ctx.globalAlpha = 1;
         if (impact) ctx.restore();
       }
     }
@@ -323,7 +339,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       const cells = game.activeCells();
       // 고스트(판정 위치 그대로)
       const gy = game.ghostY();
-      if (game.rules.ghost && gy !== null && gy !== active.y) {
+      if (game.rules.ghost && !state.vanish && gy !== null && gy !== active.y) {
         for (const [x, y] of cells) theme.ghost(ctx, bx + x * cell, toY(y + gy - active.y), cell, color, visual.ghost);
       }
       // 그리는 위치는 효과 설정에 따라 짧게 미끄러질 수 있다(효과 "전체"일 때만).
@@ -382,7 +398,7 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       ctx.restore();
     }
 
-    if (feedback?.kick) {
+    if (feedback?.kick && !vanish) {
       const { x, y, dx, dy, age } = feedback.kick;
       if (toY(y) >= 0) {
         ctx.save();

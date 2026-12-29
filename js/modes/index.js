@@ -8,11 +8,13 @@ import { raiseGarbage, receiveGarbage } from "./garbage.js";
 import { findVersus } from "./versus.js";
 
 export { raiseGarbage, receiveGarbage };
-export { COMBO, TSD, PC_STREAK, RELAXED };
+export { COMBO, TSD, PC_STREAK, VANISH, RELAXED };
 import { formatScore, formatTime } from "./format.js";
 import { t } from "../i18n/index.js";
-import { elapsed } from "./mode-common.js";
-import { COMBO, TSD, PC_STREAK } from "./challenges.js";
+import { LINES_PER_LEVEL, MAX_LEVEL, elapsed, guidelineGravity, levelByLines } from "./mode-common.js";
+
+export { MAX_LEVEL, guidelineGravity };
+import { COMBO, TSD, PC_STREAK, VANISH } from "./challenges.js";
 import { RELAXED } from "./relaxed.js";
 
 /**
@@ -46,20 +48,6 @@ import { RELAXED } from "./relaxed.js";
  * @property {{ finish: string, progress: (state: any) => { value: number, max: number, text: string } }} [race]
  *   "내 기록과 달리기"를 할 수 있는 모드: 최고 기록 리플레이가 끝나야 하는 결과와 진행 막대
  */
-
-// ---- 레벨·중력 ----
-
-export const MAX_LEVEL = 15;
-const LINES_PER_LEVEL = 10;
-
-/** 가이드라인 중력 곡선: 한 줄 내려오는 데 (0.8 − (L−1)·0.007)^(L−1) 초 → 프레임당 칸 수 */
-export const guidelineGravity = level => {
-  const L = Math.min(Math.max(1, level), 20);
-  const secondsPerRow = Math.pow(0.8 - (L - 1) * 0.007, L - 1);
-  return 1 / (secondsPerRow * 60);
-};
-
-const levelByLines = state => Math.min(MAX_LEVEL, 1 + Math.floor(state.stats.lines / LINES_PER_LEVEL));
 
 const recordTime = e => formatTime(e.frames);
 const recordLines = e => t("{n}줄", { n: e.lines });
@@ -432,6 +420,7 @@ export const MODES = Object.freeze([
   COMBO,
   TSD,
   PC_STREAK,
+  VANISH,
   RELAXED,
 ]);
 /** 기록표가 있는 모드(기록 화면의 모드 고르기) */
