@@ -1,0 +1,103 @@
+// 한 번 끊기면 끝나는 도전 모드: 콤보 레이스(가운데 4칸 우물)와 TSD 도전(T-spin 더블만).
+// 둘 다 중력은 규칙의 값 그대로고, 점수는 "몇 번 이었는가"다. 랭크·업적은 없다(비교할 근거가 없다).
+import { set } from "../core/board.js";
+import { GARBAGE } from "../core/pieces.js";
+import { MODERN } from "../rules/presets.js";
+import { spinMask, T_SPIN } from "../rules/spins.js";
+import { t } from "../i18n/index.js";
+import { elapsed } from "./mode-common.js";
+
+/** 우물의 첫 열과 마지막 열(10칸 판의 가운데 4칸) */
+export const WELL = Object.freeze([3, 6]);
+/** 첫 줄을 지우기 전에 그냥 놓아도 되는 피스 수. O처럼 첫 모양을 메울 수 없는 피스가 먼저 나와도 시작할 수 있게 */
+export const COMBO_FREE_PIECES = 2;
+
+/** 우물 바깥을 벽(쓰레기 색)으로 채운다. 줄이 지워져 위에 빈 줄이 생길 때마다 다시 부른다 */
+const fillWalls = board => {
+  for (let y = 0; y < board.height; y++)
+    for (let x = 0; x < board.width; x++) if (x < WELL[0] || x > WELL[1]) set(board, x, y, GARBAGE);
+};
+
+/** 화면에 보이는 콤보 수(두 번째 연속 삭제가 1콤보 — 판 위 "1 COMBO" 표시와 같다) */
+const comboOf = state => Math.max(0, state.challenge.count - 1);
+
+const gameOverTitle = (state, broken) => (state.over === broken ? t("도전 끝") : t("게임 오버"));
+
+/** @type {import("./index.js").Mode} */
+export const COMBO = Object.freeze({
+  id: "combo",
+  challenge: true,
+  hud: Object.freeze(["time", "lines", "pieces", "pps"]),
+  name: t("콤보 레이스"),
+  description: t("4칸 우물에서 콤보 잇기 · 끊기면 끝"),
+  objective: t("첫 줄은 세 번째 피스까지. 그 뒤로는 피스마다 지워야 해요."),
+  rules: MODERN,
+  setup: (state, rng) => {
+    state.challenge = { count: 0, free: 0, broken: false };
+    fillWalls(state.board);
+    // 맨 아랫줄에 세 칸: 빈칸 하나의 자리만 시드마다 다르다
+    const hole = WELL[0] + rng.int(4);
+    for (let x = WELL[0]; x <= WELL[1]; x++) if (x !== hole) set(state.board, x, state.board.height - 1, GARBAGE);
+    // 그리는 쪽이 벽을 "위까지 찬 판"으로 보지 않게
+    state.well = WELL;
+  },
+  onLock: (state, ev) => {
+    const c = state.challenge;
+    if (ev.lines > 0) {
+      c.count += 1;
+      fillWalls(state.board);
+    } else if (c.count > 0 || (c.free += 1) > COMBO_FREE_PIECES) c.broken = true;
+    return false;
+  },
+  check: state => (state.challenge.broken ? { result: "comboBreak" } : null),
+  hudLines: state => ({ label: t("콤보"), value: String(comboOf(state)) }),
+  hudTime: elapsed,
+  summary: state => ({
+    title: gameOverTitle(state, "comboBreak"),
+    metric: t("{n}콤보", { n: comboOf(state) }),
+    detail:
+      state.over !== "comboBreak"
+        ? ""
+        : state.challenge.count
+          ? t("줄을 지우지 못해 콤보가 끊겼어요.")
+          : t("세 번째 피스까지 첫 줄을 지우지 못했어요."),
+  }),
+  record: Object.freeze({ metric: "combo", order: "desc" }),
+  entryFields: state => ({ combo: comboOf(state) }),
+  formatRecord: e => t("{n}콤보", { n: e.combo ?? 0 }),
+  isRecordable: state => comboOf(state) > 0,
+});
+
+/** @type {import("./index.js").Mode} */
+export const TSD = Object.freeze({
+  id: "tsd",
+  challenge: true,
+  hud: Object.freeze(["time", "lines", "pieces", "pps"]),
+  name: t("TSD 도전"),
+  description: t("T-spin 더블만 지우기 · 다른 줄 삭제면 끝"),
+  objective: t("줄은 T-spin 더블로만 지워요. 다른 삭제가 나오면 끝."),
+  rules: MODERN,
+  /** T-spin을 판정하지 않는 규칙에서는 TSD를 만들 수 없다 → 모던 규칙으로 한다(기록도 모던 칸) */
+  rulesFor: rules => (spinMask(rules) & T_SPIN ? rules : MODERN),
+  setup: state => {
+    state.challenge = { count: 0, broken: false };
+  },
+  onLock: (state, ev) => {
+    if (ev.lines === 0) return false;
+    if (ev.piece === "T" && ev.tspin === "full" && ev.lines === 2) state.challenge.count += 1;
+    else state.challenge.broken = true;
+    return false;
+  },
+  check: state => (state.challenge.broken ? { result: "tsdBreak" } : null),
+  hudLines: state => ({ label: "TSD", value: String(state.challenge.count) }),
+  hudTime: elapsed,
+  summary: state => ({
+    title: gameOverTitle(state, "tsdBreak"),
+    metric: t("TSD {n}번", { n: state.challenge.count }),
+    detail: state.over === "tsdBreak" ? t("T-spin 더블이 아닌 줄 삭제가 나왔어요.") : "",
+  }),
+  record: Object.freeze({ metric: "tsd", order: "desc" }),
+  entryFields: state => ({ tsd: state.challenge.count }),
+  formatRecord: e => t("TSD {n}번", { n: e.tsd ?? 0 }),
+  isRecordable: state => state.challenge.count > 0,
+});

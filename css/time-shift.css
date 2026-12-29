@@ -114,6 +114,11 @@ body.is-time-shift:not([data-screen="menu"]) .time-shift-track {
   body.is-time-shift {
     --chrome-h: calc(64px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 190px));
   }
+
+  /* 콤보 레이스·TSD 도전: 판 위 안내가 몇 줄이든 그만큼 보드를 줄인다 */
+  body.has-objective {
+    --chrome-h: calc(64px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 130px));
+  }
 }
 body.is-versus [data-hud="lines"] dd { color: var(--accent); }
 body[data-screen="results"] #action { display: none; }

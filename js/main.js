@@ -451,7 +451,9 @@ const hudView = createHud({
     sceneSplit: Boolean(sceneView.current?.split),
   }),
   onSceneProgress: state => sceneView.updateSplitProgress(state),
-  shouldMeasure: () => session.screen === "play" && Boolean(hasHintControls(session.mode) || session.mode.timeShift),
+  shouldMeasure: () =>
+    session.screen === "play" &&
+    Boolean(hasHintControls(session.mode) || session.mode.timeShift || session.mode.objective),
 });
 
 // ---- 화면 흐름(js/app/run.js) ----
