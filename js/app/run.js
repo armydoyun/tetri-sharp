@@ -486,7 +486,7 @@ export const createRun = ({
     // Custom 규칙 판은 플레이 업적(첫 줄·4줄 등)만 센다. 모드 업적·누적은 기본 규칙 판만(기록 비교) — 2차 평가 F22
     real: playCounts() && isRankedRules(session.rules),
     played: playCounts(),
-    won: Boolean(session.mode.versus || session.mode.melee) && state.over === WIN,
+    won: Boolean(session.mode.versus) && state.over === WIN,
     short: isShortGame(session.mode, state),
     abandoned,
     puzzlesCleared: puzzleProgress().cleared(),

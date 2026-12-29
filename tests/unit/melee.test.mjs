@@ -16,6 +16,8 @@ import {
   meleeStatKey,
 } from "../../js/modes/melee.js";
 import { findMode } from "../../js/modes/index.js";
+import { createRun } from "../../js/app/run.js";
+import { createAchievements } from "../../js/storage/achievements.js";
 import { MODERN } from "../../js/rules/presets.js";
 import { createPlayer, createRecorder, sanitizeReplay } from "../../js/replay/replay.js";
 import { analyzeReplay } from "../../js/replay/analyze.js";
@@ -316,4 +318,38 @@ test("백업: 생존전 전적과 고른 방식·상대 수를 담는다", () =>
   assert.deepEqual(parsed.data["versus:melee"], data["versus:melee"]);
   assert.equal(parsed.data["versus:format"], "melee");
   assert.equal(parsed.data["versus:count"], 7);
+});
+
+test("업적 누적: 생존전 승리는 판으로 세지만 CPU 대전 승리(wins)에는 더하지 않는다", t => {
+  // createRun은 만들 때 화면 요소를 찾아 듣기만 붙인다
+  globalThis.document = /** @type {any} */ ({ getElementById: () => ({ addEventListener() {} }) });
+  t.after(() => delete globalThis.document);
+  const session = /** @type {any} */ ({ rules: MODERN });
+  const { achievementContext } = createRun(
+    /** @type {any} */ ({
+      session,
+      panels: { confirm: { querySelectorAll: () => [] } },
+      sceneView: () => ({ current: null }),
+      puzzleProgress: () => ({ cleared: () => new Set() }),
+    })
+  );
+  const achievements = createAchievements(createStore(memoryBackend()));
+  const win = (mode, me) => {
+    session.mode = mode;
+    me.finishAs(WIN);
+    // 일찍 끝난 판은 누적에서 빠지므로 넉넉히 둔 것으로 친다
+    me.state.frame = 60 * 60;
+    me.state.stats.pieces = 50;
+    achievements.evaluate(achievementContext(me.state));
+  };
+
+  const melee = meleeMode(levelById("easy"), 3);
+  win(melee, createGame({ rules: MODERN, seed: 1, mode: melee }));
+  assert.equal(achievements.totals().games, 1);
+  assert.equal(achievements.totals().wins, 0);
+
+  const duel = versusMode(levelById("easy"), STYLES[0].id);
+  win(duel, createGame({ rules: MODERN, seed: 1, mode: duel }));
+  assert.equal(achievements.totals().games, 2);
+  assert.equal(achievements.totals().wins, 1);
 });
