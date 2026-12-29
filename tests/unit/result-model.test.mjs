@@ -98,7 +98,7 @@ test("너무 일찍 끝난 판: 초당 피스는 —, 공유를 끄고, 추천 �
   assert.equal(value(m, "초당 피스"), "—");
   assert.equal(m.share.disabled, true);
   assert.equal(m.splits.practice, null);
-  assert.equal(m.note, "너무 일찍 끝난 판은 리플레이를 남기지 않아요");
+  assert.equal(m.note, "너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요");
   assert.equal(model(mode, finished(mode)).share.disabled, false);
 });
 
@@ -113,7 +113,7 @@ test("너무 일찍 끝난 판 안내: 리플레이가 원래 남지 않는 판(
   const ultra = findMode("ultra");
   const m = model(ultra, finished(ultra, short), { outcome: { rank: 0, isBest: true, previousBest: null } });
   assert.equal(m.newBest, true);
-  assert.equal(m.note, "너무 일찍 끝난 판은 리플레이를 남기지 않아요");
+  assert.equal(m.note, "너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요");
 });
 
 test("세 칸: 늘 셋이고, 큰 수치와 같은 칸은 피스로 바꾼다", () => {

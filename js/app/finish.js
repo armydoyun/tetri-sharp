@@ -36,8 +36,10 @@ export const saveResult = (run, stores) => {
   const timeShiftSaved = mode.timeShiftSource !== "official" || !cleared || stores.timeShiftProgress.mark(mode.id);
   if (cleared && mode.expedition != null) stores.expeditionProgress.mark(mode.id, mode.earnsBonus(state));
 
+  // 너무 일찍 끝난 판은 기록표에 넣지 않는다 → "새 기록"·순위도 없고, 최고 기록은 이전 것 그대로다
+  const tooShort = isShortGame(mode, state);
   let outcome = null;
-  if (mode.isRecordable(state)) {
+  if (!tooShort && mode.isRecordable(state)) {
     outcome = stores.records.add(mode, rules, {
       frames: state.frame,
       lines: state.stats.lines,
@@ -71,7 +73,6 @@ export const saveResult = (run, stores) => {
 
   const lastReplay = recorder ? recorder.finish(state) : null;
   if (lastReplay && versus) lastReplay.cpu = versus.recorder.finish(versus.cpu.state);
-  const tooShort = isShortGame(mode, state);
   if (lastReplay && !versus && !tooShort) {
     stores.replays.saveLast(lastReplay);
     if (outcome && outcome.rank < MAX_RANKED)
