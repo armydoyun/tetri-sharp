@@ -258,12 +258,28 @@ test("좁은 편집기 피스 탭: 세로 스와이프는 스크롤만 하고, �
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 12 }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await page.locator("#puzzles > .dialog-body[data-swipe-ended]").waitFor();
+  // scrollend 뒤에도 느린 기기에서는 관성이 남을 수 있다 → 위치가 15프레임 동안 그대로일 때까지 기다린다
+  await body.evaluate(
+    el =>
+      new Promise(done => {
+        let last = el.scrollTop;
+        let still = 0;
+        const step = () => {
+          still = el.scrollTop === last ? still + 1 : 0;
+          last = el.scrollTop;
+          if (still < 15) requestAnimationFrame(step);
+          else done(null);
+        };
+        requestAnimationFrame(step);
+      })
+  );
   const scroll = await body.evaluate(el => el.scrollTop);
   assert.ok(scroll > 0, "피스 탭은 스크롤된다");
   assert.equal(await chips.count(), 49, "스와이프로는 피스가 들어가지 않는다");
 
   const last = chips.nth(48);
-  await last.scrollIntoViewIfNeeded();
+  // 칩이 화면 끝에 걸치면 tap()이 스스로 더 스크롤할 수 있다. 관성이 멈춘 자리와 상관없게 가운데로 가져온다
+  await last.evaluate(el => el.scrollIntoView({ block: "center" }));
   const before = await body.evaluate(el => el.scrollTop);
   await last.tap();
   assert.equal(await body.evaluate(el => el.scrollTop), before, "조작 뒤 스크롤 유지");
