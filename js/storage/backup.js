@@ -13,7 +13,6 @@ import { CUSTOM_PUZZLES_KEY, mergeCustomPuzzles, sanitizeCustomPuzzles } from ".
 import { PUZZLE_PACKS_KEY, sanitizePuzzlePacks, serializePuzzlePacks } from "./puzzle-packs.js";
 import { DAILY_PUZZLE_CLEARED, sanitizeDailyPuzzleCleared } from "./daily-puzzle.js";
 import { isEntry } from "./records.js";
-import { sanitizeRuleBody } from "../rules/sanitize.js";
 import { sanitizeReplay } from "../replay/replay.js";
 
 const APP = "tetri-sharp";
@@ -27,7 +26,6 @@ const BACKUP_KEYS = Object.freeze([
   "playerName",
   "lastMode",
   "lastRules",
-  "customRules",
   "replay:last",
   "replay:best",
   "versus:stats",
@@ -115,7 +113,6 @@ export const parseBackup = (raw, findMode) => {
     const text = shortText(src[key]);
     if (text !== undefined) data[key] = text;
   }
-  if (src.customRules !== undefined) data.customRules = sanitizeRuleBody(src.customRules);
   if (src["replay:last"] !== undefined) {
     const replay = sanitizeReplay(src["replay:last"], findMode);
     if (replay) {
@@ -127,7 +124,7 @@ export const parseBackup = (raw, findMode) => {
     const best = {};
     for (const [key, value] of Object.entries(src["replay:best"]).slice(0, MAX_TABLES)) {
       if (!/^[\w-]{1,40}\|[\w-]{1,40}$/.test(key)) continue;
-      const list = (Array.isArray(value) ? value : [value]).filter(r => sanitizeReplay(r, findMode)).slice(0, 3);
+      const list = (Array.isArray(value) ? value : []).filter(r => sanitizeReplay(r, findMode)).slice(0, 3);
       if (!list.length) continue;
       best[key] = list;
       replayCount += list.length;
@@ -188,18 +185,6 @@ export const restoreBackup = (store, parsed) => {
       }
       continue;
     }
-    // 이전 버전의 백업에는 이 진행도 항목이 없으므로 기존 값을 보존한다.
-    if (
-      (key === "puzzle:cleared" ||
-        key === PRACTICE_PROGRESS_KEY ||
-        key === EXPEDITION_PROGRESS_KEY ||
-        key === TIME_SHIFT_PROGRESS_KEY ||
-        key === SPRINT_HISTORY_KEY ||
-        key === ACHIEVEMENTS_KEY ||
-        key === RULE_SLOTS_KEY) &&
-      !(key in parsed.data)
-    )
-      continue;
     values[key] = parsed.data[key] ?? (key === "settings" ? sanitizeSettings(null) : null);
   }
   return store.setMany(values);

@@ -30,12 +30,12 @@ test("힌트 없이 완료한 훈련과 퍼즐 진행도, 규칙별 Sprint 시�
   assert.equal(recentSprintMedian(createSprintHistory(fresh).list("retro")), null);
 });
 
-test("이전 백업을 불러와도 새 진행도와 Sprint 시도는 그대로다", () => {
+test("진행도가 없는 백업을 불러오면 진행도와 Sprint 시도를 비운다", () => {
   const store = createStore(memoryBackend());
   createPracticeProgress(store).mark("intro-1");
   createSprintHistory(store).add("modern", 125, false);
-  const old = createBackup(createStore(memoryBackend()));
-  assert.ok(restoreBackup(store, parseBackup(old, findMode)));
-  assert.equal(createPracticeProgress(store).read()["intro-1"], "no-hints");
-  assert.equal(createSprintHistory(store).list("modern")[0].frames, 125);
+  const empty = createBackup(createStore(memoryBackend()));
+  assert.ok(restoreBackup(store, parseBackup(empty, findMode)));
+  assert.deepEqual(createPracticeProgress(store).read(), {});
+  assert.deepEqual(createSprintHistory(store).list("modern"), []);
 });

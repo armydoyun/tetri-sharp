@@ -19,8 +19,13 @@ import { analyzeTimeShiftStage, earliestFinish, recordSolvableRate } from "../..
 
 import { timeShiftInputs, timeShiftSolutions } from "../helpers/time-shift-solutions.mjs";
 
-// 착지·예상·막힘 규칙은 O로 시작하는 6수 첫 합주(버전 2)로 확인한다. 받은 코드와 저장된 판이 아직 이 버전을 쓴다.
-const sixMoveFirst = findTimeShiftStage(TIME_SHIFT_ID, 2);
+// 착지·예상·막힘 규칙은 O로 시작하는 6수짜리 시험용 판으로 확인한다(목표는 첫 합주와 같다).
+const sixMoveFirst = {
+  ...TIME_SHIFT_STAGES[0],
+  board: ["....######"],
+  recording: ["O", "I", "T", "J", "L", "S"],
+  playing: ["O", "T", "I", "L", "Z", "J"],
+};
 
 const play = (past, stage = sixMoveFirst) => {
   const mode = timeShiftMode(past, stage);
@@ -203,13 +208,18 @@ test("친구 도전 코드와 링크는 단계 버전과 과거 수를 그대로
 });
 
 test("친구 도전은 알 수 없는 단계·버전, 잘못된 회전이나 열과 잘린 기록을 받지 않는다", () => {
-  const stage = sixMoveFirst;
-  const pairs = record().map(move => [move.x, move.rot]);
+  const stage = TIME_SHIFT_STAGES[0];
+  const pairs = [
+    [2, 0],
+    [6, 0],
+  ];
+  const good = "TS1-" + toBase64Url(new TextEncoder().encode(JSON.stringify([stage.id, stage.version, pairs])));
+  assert.ok(decodeTimeShiftChallenge(good));
   const rejected = [
     ["unknown", stage.version, pairs],
     [stage.id, 99, pairs],
-    [stage.id, TIME_SHIFT_STAGES[0].version, pairs],
-    [stage.id, stage.version, pairs.slice(0, 5)],
+    [stage.id, stage.version - 1, pairs],
+    [stage.id, stage.version, pairs.slice(0, 1)],
     [stage.id, stage.version, [[-9, 0], ...pairs.slice(1)]],
     [stage.id, stage.version, [[0, 4], ...pairs.slice(1)]],
     [stage.id, stage.version, [[0, 0, 1], ...pairs.slice(1)]],
@@ -220,33 +230,6 @@ test("친구 도전은 알 수 없는 단계·버전, 잘못된 회전이나 열
   }
   for (const code of ["", "TS2-valid", "TS1-+/", "TS1-" + "a".repeat(500)]) {
     assert.equal(decodeTimeShiftChallenge(code), null);
-  }
-});
-
-test("첫 합주의 이전 코드는 과거 블록만으로 지운 줄도 기록 당시의 성공으로 처리한다", () => {
-  const stage = sixMoveFirst;
-  const first = play(null, stage);
-  for (let turn = 0; turn < 6; turn++) {
-    placeAt(first, turn === 1 ? [-3] : []);
-    first.step();
-  }
-  assert.equal(first.state.over, "rewind");
-  const moves = first.state.timeShift.moves;
-  const v1 = findTimeShiftStage(stage.id, 1);
-  const saved = decodeTimeShiftChallenge(encodeTimeShiftChallenge(v1, moves));
-  assert.equal(saved.stage.version, 1);
-
-  for (const [definition, success] of [
-    [stage, false],
-    [saved.stage, true],
-  ]) {
-    const second = play(moves, definition);
-    assert.equal(placeAt(second, [4]).echo.lines, 0);
-    second.step();
-    const { preview, echo } = placeAt(second, [3]);
-    assert.equal(echo.lines, 1);
-    assert.equal(preview.cleared, success);
-    assert.equal(second.state.over, success ? "clear" : null);
   }
 });
 
@@ -305,25 +288,18 @@ test("공식 1~4단계는 첫 턴만으로 풀리지 않고 두 턴 안에 풀�
   );
 });
 
-test("6수 단계의 받은 코드와 저장된 판은 기록 당시의 단계로 이어진다", () => {
-  for (const stage of TIME_SHIFT_STAGES.slice(0, 4)) {
-    // 이전 버전을 거슬러 올라가면 6수 버전이 나온다(받침대는 2수 v2를 한 번 더 거친다)
-    const versions = [];
-    for (let version = stage.version - 1; version > 0; version--) versions.push(findTimeShiftStage(stage.id, version));
-    assert.ok(versions.every(Boolean), stage.id);
-    assert.ok(
-      versions.some(legacy => timeShiftTurns(legacy) === 6),
-      stage.id
-    );
-    assert.ok(versions.every(legacy => legacy.title() === stage.title()));
+test("단계는 지금 버전으로만 찾고, 체험은 첫 합주의 id·버전을 쓴다", () => {
+  for (const stage of TIME_SHIFT_STAGES) {
+    assert.equal(findTimeShiftStage(stage.id, stage.version), stage);
+    assert.equal(findTimeShiftStage(stage.id, stage.version + 1), undefined);
   }
   assert.equal(findTimeShiftStage(TIME_SHIFT_ID), TIME_SHIFT_STAGES[0]);
-  assert.equal(timeShiftDemo().timeShift, sixMoveFirst);
+  const demo = timeShiftDemo().timeShift;
+  assert.deepEqual([demo.id, demo.version], [TIME_SHIFT_ID, TIME_SHIFT_STAGES[0].version]);
 });
 
 test("받침대는 과거 블록이 받침이어도 과거 블록이 아래에서 3번째 줄을 지우면 성공한다", () => {
   const stage = TIME_SHIFT_STAGES[2];
-  const earlier = findTimeShiftStage(stage.id, stage.version - 1);
   // 두 번째 과거 I는 왼쪽 빈칸 위에 가로로 떨어진다
   const past = [
     { type: "Z", x: 5, rot: 0 },
@@ -344,8 +320,6 @@ test("받침대는 과거 블록이 받침이어도 과거 블록이 아래에�
     return { over: game.state.over, predicted: preview.cleared };
   };
   assert.deepEqual(outcome(stage), { over: "clear", predicted: true });
-  // 이전 규칙(같은 턴의 현재 블록이 받침이어야 함)은 받은 코드에서 그대로 실패한다
-  assert.deepEqual(outcome(earlier), { over: "fail", predicted: false });
 });
 
 test("되감기 전에 기록한 수로 풀 수 있는지 실제 조작으로 닿는 자리만으로 판정한다", () => {

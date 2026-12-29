@@ -140,7 +140,7 @@ test("복원 쓰기가 실패하면 예전 키와 이미 복원한 데이터가 
   refuseRestore = false;
   assert.equal(restoreBackup(store, oldBackup), true);
   assert.equal(observer.get("playerName", null), "테스터");
-  assert.deepEqual(observer.get("puzzle:cleared", null), [1], "이전 파일에 없는 진행도 보존");
+  assert.equal(observer.get("puzzle:cleared", null), null, "백업에 없는 진행도는 비운다");
   const settings = observer.get("settings", null);
   settings.volume = 0;
   assert.equal(loadSettings(observer).volume, 20);
@@ -172,9 +172,9 @@ test("오늘의 퍼즐 백업: 날짜를 검증하고 기존 완료 기록과 �
   assert.deepEqual(to.get(key, []), ["2026-11-26", "2026-11-27"]);
 });
 
-test("시간차 완료 단계만 백업하고 이전 백업을 불러와도 시간차 진행도는 보존한다", () => {
+test("시간차 완료 단계만 백업하고 진행도 없는 백업을 불러오면 비운다", () => {
   const from = filledStore();
-  const legacy = createBackup(from);
+  const empty = createBackup(from);
   const progress = createTimeShiftProgress(from);
   assert.equal(progress.mark("time-shift-1"), true);
   assert.equal(progress.mark("time-shift-1"), true);
@@ -187,6 +187,6 @@ test("시간차 완료 단계만 백업하고 이전 백업을 불러와도 시�
   const to = createStore(memoryBackend());
   assert.equal(restoreBackup(to, parseBackup(file, findMode)), true);
   assert.deepEqual(createTimeShiftProgress(to).read(), ["time-shift-1", "time-shift-4"]);
-  assert.equal(restoreBackup(to, parseBackup(legacy, findMode)), true);
-  assert.deepEqual(createTimeShiftProgress(to).read(), ["time-shift-1", "time-shift-4"]);
+  assert.equal(restoreBackup(to, parseBackup(empty, findMode)), true);
+  assert.deepEqual(createTimeShiftProgress(to).read(), []);
 });

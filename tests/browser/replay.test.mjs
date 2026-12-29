@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { botDailyReplay } from "../helpers/daily.mjs";
+import { botReplay } from "../helpers/daily.mjs";
+import { SPRINT_40 } from "../../js/modes/index.js";
+import { dailySeed } from "../../js/modes/daily-calendar.js";
 import { encodeReplayCode } from "../../js/replay/share.js";
 import {
   url,
@@ -204,7 +206,7 @@ test("리플레이 시간의 분 자릿수가 늘어도 타임라인 너비는 �
 });
 
 test("리플레이 탐색: 피네스가 많은 판에서도 오래 고민과 주요 장면을 눌러 이동한다", async () => {
-  const replay = botDailyReplay("2026-11-20", 39);
+  const replay = botReplay(SPRINT_40, dailySeed("2026-11-20"), 39);
   const { context, page, errors } = await openPage(replay => {
     localStorage.setItem("tetrisharp:replay:last", JSON.stringify(replay));
   }, replay);

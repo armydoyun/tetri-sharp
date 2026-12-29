@@ -114,10 +114,9 @@ test("원정 진행도 백업은 보너스·일반 클리어를 복원하고 알
   const expected = { "expedition-1": "bonus", "expedition-2": "clear" };
   assert.deepEqual(backup.data[EXPEDITION_PROGRESS_KEY], expected);
   backup.data[EXPEDITION_PROGRESS_KEY]["expedition-99"] = "bonus";
-  const older = { ...backup, data: {} };
-  assert.equal(restoreBackup(store, parseBackup(older, findMode)), true);
-  assert.deepEqual(progress.read(), expected);
-  store.set(EXPEDITION_PROGRESS_KEY, {});
+  const empty = { ...backup, data: {} };
+  assert.equal(restoreBackup(store, parseBackup(empty, findMode)), true);
+  assert.deepEqual(progress.read(), {});
   assert.equal(restoreBackup(store, parseBackup(backup, findMode)), true);
   assert.deepEqual(progress.read(), expected);
 });

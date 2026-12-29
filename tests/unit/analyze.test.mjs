@@ -5,7 +5,7 @@ import { analyzeReplay } from "../../js/replay/analyze.js";
 import { createPlayer, createRecorder, sanitizeReplay } from "../../js/replay/replay.js";
 import { BTN, createGame } from "../../js/core/engine.js";
 import { MODERN } from "../../js/rules/presets.js";
-import { ZEN, findMode } from "../../js/modes/index.js";
+import { ENDLESS, findMode } from "../../js/modes/index.js";
 
 const fixture = JSON.parse(fs.readFileSync(new URL("../fixtures/sprint-pb.json", import.meta.url), "utf8"));
 
@@ -20,8 +20,8 @@ test("분석: 표시는 시간 순서이고 판 안에 있으며, 피네스 실�
 
 test("분석: 다른 피스보다 훨씬 오래 멈춘 피스를 찾는다", () => {
   // 한 피스 앞에서 3초를 멈춘 판
-  const game = createGame({ rules: MODERN, seed: 4, mode: ZEN });
-  const rec = createRecorder({ seed: 4, mode: ZEN, rules: MODERN, handling: game.handling });
+  const game = createGame({ rules: MODERN, seed: 4, mode: ENDLESS });
+  const rec = createRecorder({ seed: 4, mode: ENDLESS, rules: MODERN, handling: game.handling });
   const press = (held, pressed) => {
     rec.input(held, pressed);
     game.step({ held, pressed });

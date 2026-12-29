@@ -1,14 +1,14 @@
 // 오늘의 도전: 날짜로 정한 시드와 모드. 같은 날이면 누구나 같은 블록 순서, 규칙은 늘 Modern.
 // 서버 없이도 공정하게 겨룰 수 있게 결과는 리플레이 코드로 주고받는다(js/replay/share.js).
-// 모드는 날짜만으로 정해진다: ROTATION_START 전은 늘 Sprint 40L, 그날부터 Sprint 40L → Ultra → Dig를 날마다 돌린다.
+// 모드는 날짜만으로 정해진다: Sprint 40L → Ultra → Dig를 날마다 돌린다.
 // 리플레이·결과 코드는 열 때 날짜로 모드를 다시 만들어 검증하므로, 이미 지난 날짜의 모드는 바꾸지 않는다.
 import { DIG, SPRINT_40, ULTRA } from "./index.js";
 import { MODERN } from "../rules/presets.js";
 import { t } from "../i18n/index.js";
 import { dailySeed } from "./daily-calendar.js";
 
-/** 이 날부터 날마다 모드가 바뀐다(이전 날짜는 Sprint 40L 그대로) */
-export const ROTATION_START = "2026-12-01";
+/** 순환의 기준일(이 날이 Sprint 40L) */
+const ROTATION_ANCHOR = "2026-12-01";
 /** 몇 분 안에 끝나고 같은 블록 순서로 겨루기 좋은 모드들 */
 const DAILY_ROTATION = Object.freeze([SPRINT_40, ULTRA, DIG]);
 
@@ -22,8 +22,10 @@ const daysBetween = (from, to) => {
 };
 
 /** 그날 도전의 바탕 모드 */
-export const dailyBase = key =>
-  key < ROTATION_START ? SPRINT_40 : DAILY_ROTATION[daysBetween(ROTATION_START, key) % DAILY_ROTATION.length];
+export const dailyBase = key => {
+  const n = DAILY_ROTATION.length;
+  return DAILY_ROTATION[((daysBetween(ROTATION_ANCHOR, key) % n) + n) % n];
+};
 
 const cache = new Map();
 

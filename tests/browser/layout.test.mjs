@@ -248,7 +248,7 @@ test("영어: 브라우저가 영어면 영어로 뜨고, 설정에서 한국어
   await clickHome(page, "#open-records");
   assert.equal(await page.locator("#records-mode .select-value").textContent(), "40줄 스프린트");
   await page.click("#records-mode");
-  assert.equal(await page.locator('#records-mode-list [data-value="zen"]').textContent(), "무한 (이전 규칙)");
+  assert.equal(await page.locator('#records-mode-list [data-value="zen"]').count(), 0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await startMode(page, "endless");

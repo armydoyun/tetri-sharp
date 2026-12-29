@@ -200,9 +200,9 @@ test("블록 마감: 단색은 한 번, 안쪽 선(inset)과 프레임은 면 + 
     return calls.filter(([name]) => name === "fill" || name === "stroke").length;
   };
   assert.equal(count(THEMES.modern), 1);
-  assert.equal(count(THEMES.stone), 1);
+  assert.equal(count(THEMES.sand), 1);
   assert.equal(count(THEMES.frame), 2);
-  assert.equal(count(THEMES.minimal), 2, "블루프린트도 안쪽 선");
+  assert.equal(count(THEMES.blueprint), 2, "블루프린트도 안쪽 선");
   const ghost = [];
   THEMES.frame.ghost(fakeCtx(ghost), 0, 0, 30, "#fff");
   assert.deepEqual(
@@ -212,7 +212,7 @@ test("블록 마감: 단색은 한 번, 안쪽 선(inset)과 프레임은 면 + 
 });
 
 test("새 줄 삭제 모양(번쩍임·훑기·작은 네모·모이기·옅어지기·가라앉기)도 수명이 끝나면 사라진다", () => {
-  for (const id of ["graphite", "frame", "stone", "midnight", "forest", "white"]) {
+  for (const id of ["graphite", "frame", "sand", "midnight", "forest", "white"]) {
     const { motion } = THEMES[id];
     const fx = createEffects();
     fx.add([clearEvent], "full", 0, motion);
@@ -268,7 +268,7 @@ test("줄 삭제 표시가 차지하는 범위와 수명은 효과 수준에 따
   assert.deepEqual(marks("off", 30), []);
   assert.deepEqual(marks("full", studio.clearMs), []);
   assert.deepEqual(marks("full", 0, 0), []);
-  for (const { motion } of [THEMES.retro, THEMES.minimal]) {
+  for (const { motion } of [THEMES.retro, THEMES.blueprint]) {
     assert.deepEqual(
       marks("full", motion.clearMs / 2, 100, motion),
       marks("full", motion.clearMs * 0.625, 125, motion)
@@ -352,7 +352,7 @@ test("특수 줄 삭제는 테마별 강조를 그리되 줄임·끄기와 기�
     assert.ok(draws(chain, motion).length > draws(quad, motion).length);
   }
   assert.ok(draws(spin, THEMES.midnight.motion).some(([name]) => name === "arc"));
-  assert.ok(draws(spin, THEMES.stone.motion).some(([name]) => name === "lineTo"));
+  assert.ok(draws(spin, THEMES.sand.motion).some(([name]) => name === "lineTo"));
   assert.ok(draws(spin, studio).every(([name]) => name !== "arc" && name !== "lineTo"));
 });
 
@@ -395,14 +395,14 @@ test("빠른 이동은 한 칸 이상 뒤처지지 않고 회전·낙하는 즉�
   assert.deepEqual(s.at(1, 1, 1, 48, 50, 1), before, "한 칸 안에서 방향을 바꿀 때는 부드럽게 잇는다");
 });
 
-test("시각 설정 보정과 예전 형식 옮기기", () => {
+test("시각 설정 보정: 모르는 값과 항목은 기본값으로", () => {
   const v = sanitizeVisual({ effects: "loud", theme: "vapor", palette: 3 });
   assert.equal(v.theme, "modern");
   assert.ok(["full", "reduced"].includes(v.effects));
   assert.equal(v.palette, "theme");
-  const old = sanitizeVisual({ effects: "off", skin: "outline", palette: "default" });
+  const partial = sanitizeVisual({ effects: "off", skin: "outline", palette: "default" });
   assert.deepEqual(
-    old,
+    partial,
     {
       theme: "modern",
       effects: "off",

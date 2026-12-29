@@ -242,10 +242,10 @@ const lift = p => ({
 export const SOUND_SETS = Object.freeze({
   modern: STUDIO,
   retro: PAPER,
-  minimal: BLUEPRINT,
+  blueprint: BLUEPRINT,
   graphite: GRAPHITE,
   frame: FRAME,
-  stone: SAND,
+  sand: SAND,
   midnight: MIDNIGHT,
   forest: FOREST,
   white: WHITE,

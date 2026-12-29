@@ -129,12 +129,12 @@ test("저장소: 마지막 판과 기록별 최고 리플레이", () => {
   const { replay } = playRandom({ frames: 300 });
   replays.saveLast(replay);
   assert.equal(replays.last().seed, replay.seed);
-  replays.saveBest("marathon|modern", replay);
+  replays.saveRanked("marathon|modern", replay, [replay.result]);
   assert.equal(replays.best("marathon|modern").seed, replay.seed);
   assert.equal(replays.best("sprint40|modern"), null);
 });
 
-test("저장소: 상위 3개 기록의 리플레이를 기록 순서대로 남기고, 예전 형식도 읽는다", () => {
+test("저장소: 상위 3개 기록의 리플레이를 기록 순서대로 남긴다", () => {
   const store = createStore(memoryBackend());
   const replays = createReplayStore(store, findMode);
   const runs = [120, 200, 260, 330].map(frames => playRandom({ frames }).replay);
@@ -144,24 +144,24 @@ test("저장소: 상위 3개 기록의 리플레이를 기록 순서대로 남�
     pieces: r.result.pieces,
     score: r.result.score,
   });
-  // 예전 형식: 기록표마다 리플레이 하나
-  store.set("replay:best", { "zen|modern": runs[0] });
-  assert.equal(replays.ranked("zen|modern").length, 1);
+  // 목록이 아닌 값은 읽지 않는다
+  store.set("replay:best", { "endless|modern": runs[0] });
+  assert.equal(replays.ranked("endless|modern").length, 0);
 
   const top = [];
   for (const r of runs) {
     top.push(entry(r));
     top.sort((a, b) => b.frames - a.frames);
-    replays.saveRanked("zen|modern", r, top);
+    replays.saveRanked("endless|modern", r, top);
   }
-  const kept = replays.ranked("zen|modern");
+  const kept = replays.ranked("endless|modern");
   assert.deepEqual(
     kept.map(r => r.result.frames),
     top.slice(0, 3).map(e => e.frames)
   );
-  assert.equal(replays.forEntry("zen|modern", top[1]).result.frames, top[1].frames);
-  assert.equal(replays.forEntry("zen|modern", top[3]), null, "4위는 리플레이가 없다");
-  assert.equal(replays.best("zen|modern").result.frames, top[0].frames);
+  assert.equal(replays.forEntry("endless|modern", top[1]).result.frames, top[1].frames);
+  assert.equal(replays.forEntry("endless|modern", top[3]), null, "4위는 리플레이가 없다");
+  assert.equal(replays.best("endless|modern").result.frames, top[0].frames);
 });
 
 test("저장소: 공간이 모자라면 다른 기록표의 2·3위 리플레이부터 지운다", () => {
@@ -175,8 +175,8 @@ test("저장소: 공간이 모자라면 다른 기록표의 2·3위 리플레이
     pieces: r.result.pieces,
     score: r.result.score,
   }));
-  for (const r of runs) replays.saveRanked("zen|modern", r, entries);
-  assert.equal(replays.ranked("zen|modern").length, 3);
+  for (const r of runs) replays.saveRanked("endless|modern", r, entries);
+  assert.equal(replays.ranked("endless|modern").length, 3);
   const limit = backend.map.get("tetrisharp:replay:best").length + 200;
   const setItem = backend.setItem;
   backend.setItem = (k, v) => {
@@ -185,7 +185,7 @@ test("저장소: 공간이 모자라면 다른 기록표의 2·3위 리플레이
   };
   const extra = playRandom({ frames: 140 }).replay;
   assert.equal(replays.saveRanked("sprint40|modern", extra, [extra.result]), true);
-  assert.equal(replays.ranked("zen|modern").length, 1);
+  assert.equal(replays.ranked("endless|modern").length, 1);
   assert.equal(replays.best("sprint40|modern").result.frames, extra.result.frames);
 });
 

@@ -125,7 +125,6 @@ test("세 칸: 늘 셋이고, 큰 수치와 같은 칸은 피스로 바꾼다", 
   assert.equal(cells("ultra")[2][1], "—");
   assert.deepEqual(names({ stats: cells("marathon") }), ["줄", "레벨", "시간"]);
   assert.deepEqual(names({ stats: cells("endless") }), ["피스", "레벨", "시간"]);
-  assert.deepEqual(names({ stats: cells("zen") }), ["피스", "레벨", "시간"]);
   assert.deepEqual(names({ stats: cells("master") }), ["줄", "피스", "시간"]);
   assert.deepEqual(names({ stats: cells("survival") }), ["줄", "레벨", "피스"]);
   assert.deepEqual(names({ stats: cells("practice-free") }), ["줄", "피스", "시간"]);

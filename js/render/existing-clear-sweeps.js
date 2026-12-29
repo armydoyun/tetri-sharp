@@ -24,7 +24,7 @@ export const EXISTING_CLEAR_SWEEPS = {
       [0.08, 0.04, 0.4],
     ],
   },
-  minimal: {
+  blueprint: {
     shape: "split",
     pace: "even",
     travel: 0.74,
@@ -55,7 +55,7 @@ export const EXISTING_CLEAR_SWEEPS = {
       [-0.16, 0.045, 0.5],
     ],
   },
-  stone: {
+  sand: {
     shape: "chip",
     groups: 10,
     beat: "scatter",

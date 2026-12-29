@@ -5,10 +5,10 @@ import { EXISTING_CLEAR_SWEEPS } from "./existing-clear-sweeps.js";
 const ORIGINAL_PUBLIC_IDS = Object.freeze([
   "modern",
   "retro",
-  "minimal",
+  "blueprint",
   "graphite",
   "frame",
-  "stone",
+  "sand",
   "midnight",
   "forest",
   "white",
@@ -193,7 +193,6 @@ export const makeTheme = spec => {
  *  - 모던·깔끔: 납작한 면, 가는 선, 짧고 단정한 효과.
  *  - 명료: 일곱 피스는 보드와 3:1 넘게 대비되고 서로도 확실히 다르다(단위 테스트가 잰다).
  * 테마마다 보드색·격자(선·점·없음)·블록 마감·모서리·효과를 묶어 성격을 나눈다.
- * 저장 키는 예전 그대로 둔다(minimal = 블루프린트, stone = 샌드).
  */
 export const ORIGINAL_THEMES = Object.freeze({
   modern: makeTheme({
@@ -240,7 +239,7 @@ export const ORIGINAL_THEMES = Object.freeze({
       clearMs: 155,
     },
   }),
-  minimal: makeTheme({
+  blueprint: makeTheme({
     name: t("블루프린트"),
     description: t("코발트 도면 위에 옅은 색 타일, 가는 선 격자"),
     palette: ["#9fe0e8", "#a6bcff", "#ffc29a", "#f3dc8a", "#ade0a0", "#e3bcff", "#ffa9b3", "#5f78a6"],
@@ -306,7 +305,7 @@ export const ORIGINAL_THEMES = Object.freeze({
       clearMs: 210,
     },
   }),
-  stone: makeTheme({
+  sand: makeTheme({
     name: t("샌드"),
     description: t("모래빛 보드에 테라코타·머스터드 둥근 블록"),
     palette: ["#24787a", "#2f4f86", "#b4532c", "#9a7213", "#59782b", "#7a3f6d", "#a8352f", "#9c9180"],

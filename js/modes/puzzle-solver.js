@@ -22,7 +22,7 @@ const BUDGET = 1500000;
  * - hold: 홀드를 쓸 수 있다
  * - ceilingRows: 아래에서 이 줄 수까지만 놓아 본다(없으면 처음 판의 높이 — 기본 퍼즐)
  * - looseRows: 처음 판의 높이 안에서 먼저 찾고, 못 찾으면 이 줄 수까지 넓혀 다시 찾는다(빠르게 찾되 "못 풀어요"는 넓게 찾아 본 뒤에만)
- * @typedef {{ sonic?: boolean, irs?: boolean, lockNone?: boolean, tspin?: "threeCorner" | "none", spinPieces?: number, hold?: boolean, allow180?: boolean, legacyArsSpin?: boolean, ceilingRows?: number, looseRows?: number, perfectClear?: boolean }} SearchOptions
+ * @typedef {{ sonic?: boolean, irs?: boolean, lockNone?: boolean, tspin?: "threeCorner" | "none", spinPieces?: number, hold?: boolean, allow180?: boolean, ceilingRows?: number, looseRows?: number, perfectClear?: boolean }} SearchOptions
  */
 
 /**
@@ -31,7 +31,7 @@ const BUDGET = 1500000;
  * @param {any} rotation  js/rules/rotation 의 회전 시스템
  * @param {string} type
  * @param {Array<{ x: number, y: number, rot: number, first?: string, lastAction?: string, kick?: number, spinMoved?: boolean }>} starts
- * @param {{ half?: boolean, withPath?: boolean, budget?: { left: number }, sonic?: boolean, lockNone?: boolean, legacyArsSpin?: boolean, spins?: number, minY?: number }} [options]
+ * @param {{ half?: boolean, withPath?: boolean, budget?: { left: number }, sonic?: boolean, lockNone?: boolean, spins?: number, minY?: number }} [options]
  */
 export const reachable = (
   board,
@@ -44,7 +44,6 @@ export const reachable = (
     budget = { left: BUDGET },
     sonic = false,
     lockNone = false,
-    legacyArsSpin = false,
     spins = T_SPIN,
     minY = -Infinity,
   } = {}
@@ -85,8 +84,7 @@ export const reachable = (
         board,
         rotation,
         { type: piece, x: s.x, y: s.y, rot: s.rot, lastAction: s.last, kick: s.kick, spinMoved: s.spinMoved },
-        spins,
-        legacyArsSpin
+        spins
       );
       const k = `${s.x},${s.y},${s.rot},${spinPiece ?? tspin}`;
       const found = { ...s, tspin, spinPiece, key: key(s) };
@@ -332,7 +330,6 @@ export const findFirstMove = (puzzle, state, rest, rotation, opts = {}, control 
       budget,
       sonic: opts.sonic,
       lockNone: opts.lockNone,
-      legacyArsSpin: opts.legacyArsSpin,
       spins,
     };
     const deadEnds = new Set();

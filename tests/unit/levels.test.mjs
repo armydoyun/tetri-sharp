@@ -60,8 +60,8 @@ test("형식", () => {
   assert.equal(formatScore(1234567), "1,234,567");
 });
 
-test("Endless: 10줄마다 빨라지고 레벨 20에서 멈춘다. 이전 규칙(zen)은 메뉴에 없지만 찾을 수 있다", async () => {
-  const { ENDLESS, ENDLESS_MAX_LEVEL, MODES, RECORD_MODES, ZEN, findMode } = await import("../../js/modes/index.js");
+test("Endless: 10줄마다 빨라지고 레벨 20에서 멈춘다", async () => {
+  const { ENDLESS, ENDLESS_MAX_LEVEL, MODES } = await import("../../js/modes/index.js");
   const g = createGame({ rules: ENDLESS.rules, seed: 1, mode: ENDLESS });
   g.step();
   assert.equal(g.state.level, 1);
@@ -73,10 +73,6 @@ test("Endless: 10줄마다 빨라지고 레벨 20에서 멈춘다. 이전 규칙
   assert.ok(ENDLESS.gravityFor({ level: 2 }) > ENDLESS.gravityFor({ level: 1 }));
 
   assert.ok(MODES.includes(ENDLESS));
-  assert.ok(!MODES.includes(ZEN), "이전 규칙은 메뉴에서 뺀다");
-  assert.ok(RECORD_MODES.includes(ZEN), "기록 화면에서는 고를 수 있다");
-  assert.equal(findMode("zen"), ZEN, "저장된 리플레이·기록은 이전 규칙으로 다시 계산한다");
-  assert.equal(ZEN.gravityFor, undefined, "이전 규칙은 중력이 레벨 1 고정 그대로");
 });
 
 test("Master 등급: 100레벨마다 9급 → 1급, 900부터 초단, 999는 마스터", async () => {

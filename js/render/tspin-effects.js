@@ -17,10 +17,10 @@ const FINISHES = {
 const STROKES = {
   modern: ["matte", 0.12, "edge"],
   retro: ["paper", 0.109, "edge"],
-  minimal: ["ruler", 0.108, "edge"],
+  blueprint: ["ruler", 0.108, "edge"],
   graphite: ["matte", 0.095, "ink"],
   frame: ["double", 0.097, "edge"],
-  stone: ["grain", 0.103, "edge"],
+  sand: ["grain", 0.103, "edge"],
   midnight: ["double", 0.104, "piece"],
   forest: ["brush", 0.14, "edge"],
   white: ["matte", 0.109, "edge"],
