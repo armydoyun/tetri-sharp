@@ -57,7 +57,15 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
   const announce = e => {
     /** @type {string[]} */
     let lines = [];
-    if (e.type === "lock") {
+    if (e.type === "burstStart") {
+      lines = [t("시간 멈춤")];
+    } else if (e.type === "burstEnd") {
+      lines = e.lines
+        ? [t("{n}줄 몰아 지우기", { n: e.lines }), `+${formatScore(e.points)}`]
+        : [t("다시 시간이 흘러요")];
+    } else if (e.type === "lock" && e.stacked) {
+      lines = [t("{n}줄 모음", { n: e.kept })];
+    } else if (e.type === "lock") {
       const name = clearName(e);
       const showName = e.spinPiece || e.tspin !== "none" || e.lines >= 4;
       if (e.perfect) lines.push("PERFECT CLEAR");
@@ -118,7 +126,16 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
     const attack = events.find(e => e.type === "attack");
     const detail = attack ? announceAttack(attack) : "";
     for (const e of events) {
-      if (e.type === "lock") {
+      if (e.type === "burstStart") {
+        buzz(25);
+        say(t("시간 멈춤"));
+      } else if (e.type === "burstEnd") {
+        if (e.lines) buzz([25, 30, 25]);
+        say(e.lines ? t("{n}줄 몰아 지우기", { n: e.lines }) : t("다시 시간이 흘러요"));
+      } else if (e.type === "lock" && e.stacked) {
+        buzz(15);
+        say(t("{n}줄 모음", { n: e.kept }));
+      } else if (e.type === "lock") {
         if (e.lines > 0) {
           buzz(e.lines >= 4 || e.tspin !== "none" || e.spinPiece ? [25, 30, 25] : 15);
           const name = clearName(e);

@@ -160,7 +160,8 @@ export const createLoop = ({
     if (session.screen !== "play" || !session.game) return;
     if (session.goTimer > 0 && --session.goTimer === 0) countdownEl.hidden = true;
     const modeMask = sceneView.current?.target ? ~(BTN.HOLD | BTN.SOFT) : session.mode.lesson ? ~BTN.SOFT : -1;
-    const allowed = session.rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
+    const rulesMask = session.rules.allow180 === false ? modeMask & ~BTN.R180 : modeMask;
+    const allowed = session.mode.burst ? rulesMask : rulesMask & ~BTN.BURST;
     session.padIgnored &= pad.held;
     const buttonHeld = keyboard.held | (pad.held & ~session.padIgnored) | touch.held;
     const buttonPressed = keyboard.takePressed() | touch.takePressed();

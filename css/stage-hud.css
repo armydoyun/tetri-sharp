@@ -145,6 +145,69 @@
   color: var(--text-dim);
 }
 
+/* ---- 몰아 지우기 게이지: 이름·값 한 줄 + 막대. 상태가 바뀌어도 높이·폭이 같다 ---- */
+.burst-meter {
+  display: none;
+  gap: var(--space-1);
+  width: var(--hud-width);
+}
+
+body.has-burst .burst-meter {
+  display: grid;
+}
+
+.burst-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.burst-meter progress {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.burst-meter progress::-webkit-progress-bar {
+  background: var(--surface-3);
+}
+
+.burst-meter progress::-webkit-progress-value {
+  background: var(--border-strong);
+}
+
+.burst-meter progress::-moz-progress-bar {
+  background: var(--border-strong);
+}
+
+.burst-meter:is([data-state="ready"], [data-state="active"]) progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.burst-meter:is([data-state="ready"], [data-state="active"]) progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.burst-meter:is([data-state="ready"], [data-state="active"]) strong,
+.burst-meter:is([data-state="ready"], [data-state="active"]) span {
+  color: var(--accent);
+}
+
+/* 휴대폰: 보드 위 한 줄 정보 칸 아래. 이 모드는 목표 문구가 있어 정보 칸 전체 높이만큼 보드가 줄어든다 */
+@media (max-width: 720px) {
+  .burst-meter {
+    width: min(640px, 100cqi);
+  }
+}
+
 /* ---- 터치 버튼: 5×2 고정 격자, 보드와 같은 폭 ---- */
 .touchpad {
   --touch-btn: 56px;
@@ -198,6 +261,28 @@ body[data-screen="replay"] .touchpad {
 
 .touchpad button:disabled {
   opacity: 0.4;
+}
+
+/* 발동 버튼은 몰아 지우기에서만. 다른 모드의 5×2 배치는 그대로고, 이 모드만 오른쪽에 두 줄짜리 한 칸을 더한다 */
+.touchpad [data-touch="BURST"] {
+  display: none;
+}
+
+body.has-burst .touchpad {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+body.has-burst .touchpad [data-touch="BURST"] {
+  display: flex;
+  grid-column: 6;
+  grid-row: 1 / span 2;
+  height: auto;
+}
+
+body.has-burst .touchpad [data-touch="BURST"]:not(:disabled, .is-down) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .touchpad .touch-system {

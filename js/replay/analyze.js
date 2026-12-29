@@ -66,6 +66,8 @@ export const analyzeReplay = (replay, findMode) => {
     const { held, pressed } = player.input;
     const extra = tracker?.frame(held, pressed, hadActive, events) ?? 0;
     for (const e of events) {
+      if (e.type === "burstEnd" && e.lines)
+        markers.push({ frame: before, kind: "highlight", label: t("{n}줄 몰아 지우기", { n: e.lines }) });
       if (e.type !== "lock") continue;
       if (spawnedAt >= 0) pieces.push([spawnedAt, before]);
       if (extra > 0) {

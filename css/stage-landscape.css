@@ -199,6 +199,22 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
   .touchpad [data-touch="HARD"] { grid-area: hard; }
   .touchpad [data-touch="CW"] { grid-area: cw; }
 
+  /* 몰아 지우기: 오른쪽 묶음의 빈 가운데 칸 */
+  body.has-burst .touch-right {
+    grid-template-areas:
+      "r180 burst restart"
+      "ccw hard cw";
+  }
+
+  body.has-burst .touchpad [data-touch="BURST"] {
+    grid-area: burst;
+    height: 46px;
+  }
+
+  .burst-meter {
+    width: auto;
+  }
+
   /* 리플레이: 보드 아래가 아니라 오른쪽 한 칸 전체(위아래 두 줄)에 조작을 모은다 */
   body[data-screen="replay"] {
     --under-h: 0px;

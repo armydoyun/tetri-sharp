@@ -10,6 +10,7 @@
 //  - 위로 밀기: 홀드
 //  - 두드리기: 오른쪽 절반은 시계 방향, 왼쪽 절반은 반시계 방향 회전
 //  - 두 손가락으로 함께 두드리기: 180도 회전
+//  - 두 손가락으로 함께 위로 밀기: 몰아 지우기 발동(그 모드에서만 뜻이 있다)
 // 키보드·터치 버튼과 같은 { held, takePressed() } 모양이라 게임 루프가 그대로 합친다.
 import { BTN } from "../core/engine.js";
 import { createPressQueue } from "./press-queue.js";
@@ -20,6 +21,12 @@ const movedPastTap = (start, event) => Math.hypot(event.clientX - start.x0, even
 const FLICK_SPEED = 0.9; // px/ms: 아래로 이보다 빠르면 하드 드롭
 const AXIS_RATIO = 2; // 가로 이동량이 세로의 이 배수를 넘어야 가로로 잠근다
 const TUCK_UNLOCK = 1.5; // 칸: 세로로 잠근 뒤 이만큼 옆으로 밀면 밀어 넣기(한 칸 이동)
+const SWIPE_MS = 800; // 두 손가락 밀기를 마쳐야 하는 시간
+/** 댄 자리에서 두 칸 넘게, 옆보다 위로 더 많이 갔는가 */
+const swipedUp = (start, event, cell) => {
+  const up = start.y0 - event.clientY;
+  return up > cell * 2 && Math.abs(event.clientX - start.x0) < up;
+};
 
 /**
  * @param {{ root: HTMLElement, cellSize: () => number }} options  cellSize: 화면에서 보드 한 칸의 폭(px)
@@ -30,7 +37,8 @@ export const createGestures = ({ root, cellSize }) => {
   const pending = createPressQueue();
   /** @type {null | { id: number, pointerType: string, x0: number, y0: number, ax: number, t0: number, moved: boolean, soft: boolean, axis: null | "x" | "y", anchor: {x: number, y: number}, trail: {y: number, t: number}[] }} */
   let touch = null;
-  /** @type {null | { contacts: Map<number, { x0: number, y0: number }>, t0: number, valid: boolean }} */
+  /** swipes: 위로 민 채 떨어진 손가락 수(둘이면 발동). extra: 세 번째 손가락이 닿았다 */
+  /** @type {null | { contacts: Map<number, { x0: number, y0: number }>, t0: number, valid: boolean, swipes: number, extra: boolean }} */
   let twoFingerTap = null;
 
   const press = pending.press;
@@ -50,6 +58,7 @@ export const createGestures = ({ root, cellSize }) => {
       capture(e);
       twoFingerTap.contacts.set(e.pointerId, { x0: e.clientX, y0: e.clientY });
       twoFingerTap.valid = false;
+      twoFingerTap.extra = true;
       return;
     }
     if (touch) {
@@ -63,6 +72,8 @@ export const createGestures = ({ root, cellSize }) => {
         ]),
         t0: touch.t0,
         valid: true,
+        swipes: 0,
+        extra: false,
       };
       touch = null;
       return;
@@ -141,10 +152,13 @@ export const createGestures = ({ root, cellSize }) => {
       const start = twoFingerTap.contacts.get(e.pointerId);
       if (!start) return;
       if (e.type !== "pointerup" || movedPastTap(start, e)) twoFingerTap.valid = false;
+      if (e.type === "pointerup" && swipedUp(start, e, Math.max(8, cellSize()))) twoFingerTap.swipes += 1;
       twoFingerTap.contacts.delete(e.pointerId);
       // 두 손가락이 모두 떨어질 때 한 번만 입력한다. 취소된 탭도 남은 손가락을 일반 제스처로 넘기지 않는다.
       if (twoFingerTap.contacts.size === 0) {
-        if (twoFingerTap.valid && e.timeStamp - twoFingerTap.t0 < TAP_MS) press(BTN.R180);
+        const took = e.timeStamp - twoFingerTap.t0;
+        if (twoFingerTap.valid && took < TAP_MS) press(BTN.R180);
+        else if (twoFingerTap.swipes === 2 && !twoFingerTap.extra && took < SWIPE_MS) press(BTN.BURST);
         twoFingerTap = null;
       }
       return;

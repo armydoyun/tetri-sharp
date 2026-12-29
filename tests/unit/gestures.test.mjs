@@ -202,6 +202,38 @@ test("소프트 드롭 중에 다른 손가락을 얹어도 먼저 하던 조작
   assert.equal(g.takePressed(), 0);
 });
 
+test("두 손가락을 함께 위로 쓸면 발동 입력을 한 번만 보낸다", () => {
+  for (const first of [1, 2]) {
+    const { fire, g } = setup();
+    const x = id => 30 + id * 50;
+    fire("pointerdown", x(1), 200, 0, 1);
+    fire("pointerdown", x(2), 200, 20, 2);
+    for (const id of [1, 2]) fire("pointermove", x(id), 150, 200, id);
+    fire("pointerup", x(first), 130, 400, first);
+    assert.equal(g.takePressed(), 0);
+    fire("pointerup", x(3 - first), 130, 420, 3 - first);
+    assert.equal(g.takePressed(), BTN.BURST);
+    assert.equal(g.takePressed(), 0);
+    assert.equal(g.held, 0);
+  }
+});
+
+test("두 손가락 중 하나만 위로 쓸거나, 비스듬하거나, 너무 느리면 발동하지 않는다", () => {
+  for (const [name, dx, up, t] of [
+    ["one", 0, [70, 0], 200],
+    ["diagonal", 90, [70, 70], 200],
+    ["short", 0, [20, 20], 200],
+    ["slow", 0, [70, 70], 1200],
+  ]) {
+    const { fire, g } = setup();
+    fire("pointerdown", 40, 200, 0, 1);
+    fire("pointerdown", 140, 200, 20, 2);
+    fire("pointerup", 40 + dx, 200 - up[0], t, 1);
+    fire("pointerup", 140 + dx, 200 - up[1], t + 10, 2);
+    assert.equal(g.takePressed(), 0, String(name));
+  }
+});
+
 test("제스처를 끄면 떼는 중이던 두 손가락 탭이 지워진다", () => {
   const { fire, g } = setup();
   fire("pointerdown", 40, 100, 0, 1);

@@ -17,6 +17,7 @@ export const DEFAULT_PADMAP = Object.freeze({
   CCW: [0, 2],
   R180: [3],
   HOLD: [4, 5],
+  BURST: [6, 7],
   RESTART: [8],
   PAUSE: [9],
   UNDO: [],

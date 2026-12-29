@@ -11,6 +11,7 @@ import {
   inBounds,
   isEmpty,
   place,
+  sinkLines,
 } from "./board.js";
 import { CELL_ID, PIECES } from "./pieces.js";
 import { createRng } from "./rng.js";
@@ -30,6 +31,8 @@ export const BTN = Object.freeze({
   CCW: 32,
   R180: 64,
   HOLD: 128,
+  /** 몰아 지우기 발동(그 모드에서만 뜻이 있다) */
+  BURST: 256,
 });
 
 /** 보이는 영역의 맨 윗줄 y */
@@ -83,7 +86,11 @@ export const msToFrames = ms => (ms * 60) / 1000;
  * @property {(state: any) => boolean} [canHold]  홀드할 수 있는지(없으면 늘 된다)
  * @property {readonly string[]} [sequence]  정해진 피스 순서를 반복(연습 모드). 있으면 규칙의 생성기 대신 쓴다
  * @property {(state: any, lockEvent: any, events: any[], active: Active) => boolean | void} [onLock]  고정·줄 삭제 직후, 다음 피스 전에 불린다. 보드를 되돌렸으면 true
- * @property {(state: any, events: any[]) => void} [onFrame]  매 프레임 끝에 불린다(Survival의 쓰레기 줄 타이머 등)
+ * @property {(state: any, events: any[]) => number | void} [onFrame]  매 프레임 끝에 불린다(Survival의 쓰레기 줄 타이머 등).
+ *   바닥 줄을 없애 판이 내려갔으면 그 줄 수를 돌려준다(겹치게 된 피스도 함께 내린다)
+ * @property {(state: any, events: any[]) => void} [onBurst]  발동 버튼(BTN.BURST)을 새로 누른 프레임. 없는 모드에서는 그 버튼을 무시한다
+ * @property {(state: any) => boolean} [frozen]  중력이 멈춘 동안 true(소프트 드롭·하드 드롭·고정 지연은 그대로)
+ * @property {(state: any) => number | null} [keptRows]  꽉 찬 줄을 지우지 않고 바닥에 모으는 중이면 이미 모은 줄 수, 아니면 null
  * @property {(state: any, events: any[]) => boolean} [onBlocked]  막혔을 때(Block Out·Lock Out) 불린다. 판을 치우고 true면 판이 이어진다
  */
 
@@ -184,13 +191,15 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
   /** 이번 프레임에 IRS로 이미 쓴 회전 버튼(같은 프레임에 한 번 더 돌지 않게) */
   let consumed = 0;
 
-  const currentGravity = () => {
+  /** 멈춤과 상관없는 이 레벨·규칙의 중력 */
+  const baseGravity = () => {
     const g =
       mode?.gravityFor && !(mode.allowsFixedGravity && rules.gravityMode === "fixed")
         ? mode.gravityFor(state)
         : rules.gravity;
     return g >= 20 ? Infinity : g;
   };
+  const currentGravity = () => (mode?.frozen?.(state) ? 0 : baseGravity());
 
   /** @type {any[]} 이번 프레임에 일어난 일 */
   let events = [];
@@ -281,18 +290,28 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
   const lockPiece = () => {
     const a = /** @type {Active} */ (state.active);
     const shape = cells(a);
-    const { tspin, spinPiece } = detectSpin(board, rotation, a, enabledSpins);
+    let { tspin, spinPiece } = detectSpin(board, rotation, a, enabledSpins);
     place(board, shape, a.x, a.y, CELL_ID[a.type]);
     state.active = null;
     state.holdUsed = false;
     state.stats.pieces += 1;
 
     const clearedCells = [];
-    const cleared = clearLines(board, (_row, cells) => clearedCells.push(cells));
+    // 몰아 지우기 중: 줄을 지우지 않고 바닥에 모은다. T-spin·콤보·백투백은 세지도 끊지도 않는다
+    const kept = mode?.keptRows?.(state) ?? null;
+    const stacked = kept === null ? [] : sinkLines(board, kept);
+    if (kept !== null) {
+      tspin = "none";
+      spinPiece = undefined;
+    }
+    const cleared = kept === null ? clearLines(board, (_row, cells) => clearedCells.push(cells)) : [];
     const lines = cleared.length;
     const perfect = lines > 0 && isEmpty(board);
     const scoreLevel = mode?.scoreLevel ? mode.scoreLevel(state) : state.level;
-    const scored = scoring.scoreLock({ lines, tspin, b2b: state.b2b, combo: state.combo, perfect, level: scoreLevel });
+    const scored =
+      kept === null
+        ? scoring.scoreLock({ lines, tspin, b2b: state.b2b, combo: state.combo, perfect, level: scoreLevel })
+        : { points: 0, b2b: state.b2b, combo: state.combo, b2bApplied: false };
     state.score += scored.points;
     state.b2b = scored.b2b;
     state.combo = scored.combo;
@@ -312,6 +331,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       lines,
       rows: cleared,
       ...(lines > 0 ? { clearedCells } : {}),
+      ...(stacked.length ? { stacked: stacked.length } : {}),
       tspin,
       ...(spinPiece ? { spinPiece } : {}),
       ...(tspin !== "none" || spinPiece
@@ -326,7 +346,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
       perfect,
       points: scored.points,
       b2b: scored.b2bApplied,
-      combo: scored.combo,
+      combo: kept === null ? scored.combo : -1,
       level: state.level,
     });
 
@@ -353,6 +373,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     if (
       !reset &&
       !cleared.length &&
+      !stacked.length &&
       shape.every(([, cy]) => a.y + cy < VISIBLE_TOP) &&
       !mode?.onBlocked?.(state, events)
     ) {
@@ -513,7 +534,8 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
    * 중력(소프트 드롭 포함)만큼 내린다. 더 내려갈 수 없어 멈췄으면 true.
    */
   const fall = (a, held) => {
-    let g = currentGravity();
+    // 중력이 멈춰 있어도 직접 내리는 빠르기는 그대로다
+    let g = held & BTN.SOFT ? baseGravity() : currentGravity();
     // 소프트 드롭 = 중력 × 배율. 중력이 아주 낮거나 0이면(연습 모드) 그래도 내려오도록 1초에 1칸을 바탕으로 삼는다.
     // 중력이 1칸/초 이상이면 예전과 같은 값이라 기존 기록·리플레이는 그대로다.
     if (held & BTN.SOFT) g = handling.sdf === Infinity ? Infinity : Math.max(Math.max(g, 1 / 60) * handling.sdf, g);
@@ -535,7 +557,7 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
    * 옮기는 길에 있는 틈으로 들어간다.
    */
   const moveSoftFirst = (a, held, move) => {
-    const instant = handling.sdf === Infinity || Math.max(currentGravity(), 1 / 60) * handling.sdf >= 20;
+    const instant = handling.sdf === Infinity || Math.max(baseGravity(), 1 / 60) * handling.sdf >= 20;
     let blocked = fall(a, held);
     for (let i = 0; i < move.steps && shift(a, move.dir); i++) {
       if (!instant) continue;
@@ -563,7 +585,8 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
    */
   const step = input => {
     const out = advance(input);
-    if (!state.over && mode?.onFrame) mode.onFrame(state, out);
+    const dropped = !state.over && mode?.onFrame ? mode.onFrame(state, out) : 0;
+    if (dropped) settleActive(dropped);
     if (!state.over && mode?.check) {
       const done = mode.check(state, out);
       if (done) {
@@ -575,12 +598,24 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     return out;
   };
 
+  /** 판이 count줄 내려갔다: 그 자리에 둘 수 없게 된 피스는 함께 내리고, 고정 지연은 새로 센다 */
+  const settleActive = count => {
+    const a = state.active;
+    if (!a) return;
+    if (!fits(a, 0, 0)) a.y += count;
+    resetLock(a.y);
+  };
+
   const advance = ({ held = 0, pressed = 0 } = {}) => {
     events = [];
     if (state.over) return events;
     if (rules.allow180 === false) {
       held &= ~BTN.R180;
       pressed &= ~BTN.R180;
+    }
+    if (!mode?.onBurst) {
+      held &= ~BTN.BURST;
+      pressed &= ~BTN.BURST;
     }
     currentHeld = held;
     consumed = 0;
@@ -591,6 +626,8 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     pressed &= ~consumed;
     // 새로 누른 버튼 수(키 입력 수)
     for (let p = pressed; p; p &= p - 1) state.tally.inputs += 1;
+
+    if (pressed & BTN.BURST) mode.onBurst(state, events);
 
     const move = updateDas(held, pressed);
 

@@ -8,7 +8,7 @@ import { raiseGarbage, receiveGarbage } from "./garbage.js";
 import { findVersus } from "./versus.js";
 
 export { raiseGarbage, receiveGarbage };
-export { COMBO, TSD, PC_STREAK, VANISH, RELAXED };
+export { BURST, COMBO, TSD, PC_STREAK, VANISH, RELAXED };
 import { formatScore, formatTime } from "./format.js";
 import { t } from "../i18n/index.js";
 import { LINES_PER_LEVEL, MAX_LEVEL, elapsed, guidelineGravity, levelByLines } from "./mode-common.js";
@@ -16,6 +16,7 @@ import { LINES_PER_LEVEL, MAX_LEVEL, elapsed, guidelineGravity, levelByLines } f
 export { MAX_LEVEL, guidelineGravity };
 import { COMBO, TSD, PC_STREAK, VANISH } from "./challenges.js";
 import { RELAXED } from "./relaxed.js";
+import { BURST } from "./burst.js";
 
 /**
  * @typedef {Object} Mode
@@ -39,6 +40,7 @@ import { RELAXED } from "./relaxed.js";
  * @property {(state: any) => Record<string, number>} [entryFields]  기록표 항목에 더 적을 값(순위 기준이 공통 항목에 없을 때)
  * @property {(rules: import("../rules/presets.js").RuleSet) => import("../rules/presets.js").RuleSet} [rulesFor]
  *   모드가 성립하지 않는 규칙이면 대신 쓸 규칙을 돌려준다
+ * @property {boolean} [burst]  발동해 줄을 몰아 지우는 모드(게이지 칸·발동 버튼을 보인다)
  * @property {boolean} [persistentBoard]  끝이 없는 판: 입력 기록 대신 판 상태를 저장해 이어 간다(기록표·리플레이 없음)
  * @property {boolean} [challenge]  한 번 끊기면 끝나는 도전: 이룬 것이 있으면 짧게 끝나도 기록한다
  * @property {string} [objective]  판 위에 보일 한 줄 설명
@@ -409,6 +411,7 @@ export const MODES = Object.freeze([
   SPRINT_40,
   SPRINT_100,
   MARATHON,
+  BURST,
   ULTRA,
   MASTER,
   DIG_5,

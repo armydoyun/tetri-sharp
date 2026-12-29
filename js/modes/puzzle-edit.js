@@ -17,9 +17,14 @@ import { PUZZLES } from "./puzzles.js";
 export const sceneToPuzzle = (state, count = 7) => {
   const cells = new Uint8Array(PUZZLE_CELLS);
   const top = HEIGHT - VISIBLE_ROWS;
-  for (let row = 0; row < VISIBLE_ROWS; row++)
-    for (let col = 0; col < WIDTH; col++)
-      if (state.board.cells[(top + row) * state.board.width + col]) cells[row * WIDTH + col] = 1;
+  // 꽉 찬 줄(몰아 지우기 중에 모은 줄)은 곧 사라질 줄이라 빼고, 그 위를 내려 담는다
+  let to = VISIBLE_ROWS - 1;
+  for (let row = VISIBLE_ROWS - 1; row >= 0; row--) {
+    const line = Array.from({ length: WIDTH }, (_, col) => state.board.cells[(top + row) * state.board.width + col]);
+    if (line.every(Boolean)) continue;
+    for (let col = 0; col < WIDTH; col++) if (line[col]) cells[to * WIDTH + col] = 1;
+    to -= 1;
+  }
   const pieces = [...(state.active ? [state.active.type] : []), ...state.queue].slice(0, count).join("");
   return { cells, pieces, holdStart: state.hold ?? "" };
 };
