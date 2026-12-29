@@ -1,7 +1,10 @@
 // 게임 이벤트에 대한 반응: 보드 위 큰 글씨(액션 표시), 진동, 화면 읽기 알림.
 import { clearName } from "../rules/scoring/guideline.js";
 import { formatScore } from "../modes/format.js";
+import { STRATEGIES } from "../modes/melee.js";
 import { t } from "../i18n/index.js";
+
+const strategyName = id => STRATEGIES.find(s => s.id === id)?.name ?? "";
 
 const describeAttack = ({ cleared, tspin, spinPiece, lines, blocked, base, backToBack, combo, perfect }) => {
   const outcome = [];
@@ -79,6 +82,10 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
       lines = [e.success ? t("성공") : t("다시")];
     } else if (e.type === "levelUp") {
       lines = [`LEVEL ${e.level}`];
+    } else if (e.type === "ko" && e.by === 0) {
+      lines = ["KO"];
+    } else if (e.type === "target") {
+      lines = [t("대상"), strategyName(e.strategy)];
     }
     announceText(lines);
   };
@@ -152,7 +159,13 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
       } else if (e.type === "boardReset") say(t("막혀서 판을 비웠어요"));
       else if (e.type === "levelUp") say(t("레벨 {n}", { n: e.level }));
       else if (e.type === "garbage") buzz(20);
-      else if (e.type === "gameOver") buzz([60, 40, 90]);
+      else if (e.type === "ko" && e.by === 0) {
+        buzz([25, 30, 25]);
+        say(t("KO · 상대 {n}", { n: e.who }));
+      } else if (e.type === "target") {
+        buzz(10);
+        say(`${t("대상")} · ${strategyName(e.strategy)}`);
+      } else if (e.type === "gameOver") buzz([60, 40, 90]);
       else if (e.type === "finish") buzz([30, 30, 30]);
     }
   };

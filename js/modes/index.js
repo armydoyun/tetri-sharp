@@ -6,6 +6,7 @@ import { get, set } from "../core/board.js";
 import { findPractice } from "./practice.js";
 import { raiseGarbage, receiveGarbage } from "./garbage.js";
 import { findVersus } from "./versus.js";
+import { findMelee } from "./melee.js";
 
 export { raiseGarbage, receiveGarbage };
 export { BURST, COMBO, TSD, PC_STREAK, VANISH, RELAXED };
@@ -437,4 +438,5 @@ export const AMOUNT_FAMILIES = Object.freeze({
 export const AMOUNT_DEFAULTS = Object.freeze({ sprint: SPRINT_40, dig: DIG });
 /** "내 기록과 달리기"를 할 수 있는 모드 */
 export const RACE_MODES = Object.freeze(MODES.filter(m => m.race));
-export const findMode = id => MODES.find(m => m.id === id) ?? findPractice(id) ?? findVersus(id) ?? SPRINT_40;
+export const findMode = id =>
+  MODES.find(m => m.id === id) ?? findPractice(id) ?? findVersus(id) ?? findMelee(id) ?? SPRINT_40;

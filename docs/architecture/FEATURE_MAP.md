@@ -38,6 +38,7 @@
 | 몰아 지우기(게이지·발동 입력 `BTN.BURST`·멈춘 중력·바닥에 모이는 줄) | `js/modes/burst.js` `js/core/engine.js` `js/core/board.js` `js/input/keymap.js` `js/ui/hud.js` | `tests/unit/burst.test.mjs` `tests/browser/burst.test.mjs` `tests/unit/gestures.test.mjs` |
 | 느긋한 무한(판 상태 저장, 기록·리플레이 없음) | `js/modes/relaxed.js` `js/storage/relaxed-board.js` `js/app/run-saver.js` | `tests/browser/relaxed.test.mjs` `tests/unit/relaxed.test.mjs` |
 | CPU 대전 | `js/modes/versus.js` `js/ui/versus.js` `js/ai/bot.js` | `tests/browser/versus-daily.test.mjs` `tests/unit/versus.test.mjs` |
+| 생존전(CPU 여러 명·대상 입력 `BTN.TARGET`·KO 배지·순위·전적) | `js/modes/melee.js` `js/ui/melee.js` `js/app/mode-views/melee.js` `js/storage/melee-stats.js` `css/melee.css` | `tests/unit/melee.test.mjs` `tests/browser/melee.test.mjs` |
 | 오늘의 도전 | `js/modes/daily.js` `js/ui/daily.js` | `tests/browser/versus-daily.test.mjs` `tests/unit/daily.test.mjs` |
 | 오늘의 퍼즐 | `js/modes/daily-puzzle.js` `js/modes/daily-puzzle-generation.js` `js/ui/daily-puzzle.js` `js/app/solver.js` | `tests/browser/daily-puzzle.test.mjs` `tests/unit/daily-puzzle-preview.test.mjs` `tests/unit/daily-puzzle-solver.test.mjs` |
 | 연습·레슨 | `js/modes/practice.js` `js/ui/practice.js` | `tests/browser/practice.test.mjs` `tests/unit/practice.test.mjs` |

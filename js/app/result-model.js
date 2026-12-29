@@ -196,6 +196,7 @@ const sectionsModel = ({ mode, splits, sectionBests }) => {
  *   splits: number[], resultPbSplits: number[] | undefined, sectionBests?: (number | null)[],
  *   race?: { best: any, friend?: string } | null,
  *   versus: { cpu: { state: any } } | null, versusRecord?: { win: number, loss: number },
+ *   melee?: any, meleeRecord?: { played: number, bestRank: number, bestKo: number },
  *   reviewPractice: boolean, failedPuzzleMove: any, firstSprint: boolean, countsAchievements: boolean,
  *   hasNextStage: boolean, shareChallenge: boolean,
  *   pack: { cleared: any[], pack: { puzzles: any[] } } | null | undefined,
@@ -209,7 +210,9 @@ export const resultModel = run => {
   const rewind = Boolean(mode.timeShift) && state.over === "rewind";
   const survival = mode.id === "survival";
   const hasReplay = Boolean(run.lastReplay);
-  const view = resultViewOf(mode, Boolean(versus));
+  /** 상대와 함께라야 재현되는 판(1:1 대전·생존전) */
+  const battle = Boolean(versus || run.melee);
+  const view = resultViewOf(mode, battle);
 
   const summary = mode.summary(state);
   const detail = reviewPractice
@@ -230,7 +233,7 @@ export const resultModel = run => {
         ? raceResultText(mode, state, race.best, race.friend)
         : "";
   // 원래 리플레이가 마지막 판으로 남았을 판에만 알린다(리플레이가 없는 연습 레슨·대전은 길게 해도 남지 않는다)
-  const shortNote = tooShort && hasReplay && !versus ? t("너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요") : "";
+  const shortNote = tooShort && hasReplay && !battle ? t("너무 일찍 끝난 판은 기록과 리플레이를 남기지 않아요") : "";
   const packNote = !run.packSaved
     ? t("퍼즐 팩을 저장하지 못했어요.")
     : run.pack
@@ -312,7 +315,7 @@ export const resultModel = run => {
     },
     // 피스 몇 개 만에 막힌 판: 공유·"마지막 판"으로 남길 만한 판도 아니다(F11)
     share: {
-      disabled: !run.shareChallenge && !mode.trialCode && (!hasReplay || Boolean(versus) || tooShort),
+      disabled: !run.shareChallenge && !mode.trialCode && (!hasReplay || battle || tooShort),
       label: mode.trialCode ? t("퍼즐 편집") : t("공유"),
       ariaLabel: exportLabel,
       title: run.shareChallenge || mode.trialCode ? exportLabel : t("리플레이 공유(링크·파일)"),

@@ -64,7 +64,7 @@ export const createRunJournal = (options, saved = null) => {
 /** 엔진이 규칙 변경 등으로 다른 판을 재현했다면 그 판을 이어서 기록하지 않는다. */
 export const runFingerprint = (game, opponent = null) =>
   JSON.stringify(
-    [game, opponent].map(current => {
+    [game, ...(Array.isArray(opponent) ? opponent : [opponent])].map(current => {
       if (!current) return null;
       const { board, active, queue, hold, holdUsed, frame, score, level, stats, lock, das, are, garbage } =
         current.state;
@@ -85,6 +85,7 @@ export const runFingerprint = (game, opponent = null) =>
         garbage?.received,
         garbage?.sent,
         ...(current.state.burst ? [current.state.burst.gauge, current.state.burst.left, current.state.burst.rows] : []),
+        ...(current.state.melee ? [current.state.melee] : []),
         ...(current.state.timeShift
           ? [current.state.timeShift.past, current.state.timeShift.moves, current.state.timeShift.echoLines]
           : []),

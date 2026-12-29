@@ -263,16 +263,18 @@ body[data-screen="replay"] .touchpad {
   opacity: 0.4;
 }
 
-/* 발동 버튼은 몰아 지우기에서만. 다른 모드의 5×2 배치는 그대로고, 이 모드만 오른쪽에 두 줄짜리 한 칸을 더한다 */
-.touchpad [data-touch="BURST"] {
+/* 발동 버튼은 몰아 지우기에서만, 대상 바꾸기는 생존전에서만. 다른 모드의 5×2 배치는 그대로고,
+   그 모드만 오른쪽에 두 줄짜리 한 칸을 더한다(두 모드는 겹치지 않는다) */
+.touchpad :is([data-touch="BURST"], [data-touch="TARGET"]) {
   display: none;
 }
 
-body.has-burst .touchpad {
+body:is(.has-burst, .is-melee) .touchpad {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-body.has-burst .touchpad [data-touch="BURST"] {
+body.has-burst .touchpad [data-touch="BURST"],
+body.is-melee .touchpad [data-touch="TARGET"] {
   display: flex;
   grid-column: 6;
   grid-row: 1 / span 2;

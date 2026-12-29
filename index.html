@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="./css/home-responsive.css">
     <link rel="stylesheet" href="./css/scene-practice.css">
     <link rel="stylesheet" href="./css/replay-versus.css">
+    <link rel="stylesheet" href="./css/melee.css">
   </head>
   <body>
     <main id="app" class="app">
@@ -282,6 +283,17 @@
           </aside>
         </div>
 
+        <!-- 생존전: 남은 인원·대상·배지와 상대의 작은 판(js/ui/melee.js). 그 모드에서만 보인다 -->
+        <aside id="melee-panel" class="melee-panel" aria-label="생존전 상대">
+          <dl class="melee-stats">
+            <div><dt>남은 인원</dt><dd id="melee-alive" class="num">8/8</dd></div>
+            <div><dt>KO</dt><dd id="melee-kos" class="num">0</dd></div>
+            <div><dt>배지</dt><dd id="melee-badges" class="num">0/4</dd></div>
+            <div class="melee-stat-target"><dt>대상</dt><dd id="melee-target">무작위</dd></div>
+          </dl>
+          <div id="melee-foes" class="melee-foes"></div>
+        </aside>
+
         <!-- 보드 주변 UI는 다크 표면을 사용한다. 플레이 격자의 색은 테마가 정한다. -->
         <div class="board-wrap surface-game">
           <canvas id="board" class="board" aria-label="보드"></canvas>
@@ -472,6 +484,8 @@
             <button type="button" data-touch="RESTART" aria-label="다시 시작" class="touch-system"><span data-icon="restart"></span></button>
             <!-- 몰아 지우기 모드에서만 보인다. 게이지가 차야 눌린다 -->
             <button type="button" data-touch="BURST" aria-label="몰아 지우기 발동" class="touch-burst" disabled><span data-icon="burst"></span></button>
+            <!-- 생존전에서만 보인다 -->
+            <button type="button" data-touch="TARGET" aria-label="대상 바꾸기" class="touch-target"><span data-icon="target"></span></button>
           </div>
         </div>
       </section>

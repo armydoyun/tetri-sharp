@@ -354,7 +354,7 @@ export const createHome = ({
     if (mode.packStage) return $("open-puzzle-packs");
     if (mode.puzzle) return $("open-puzzles");
     if (mode.practice) return $("open-practice");
-    if (mode.versus) return row("versus");
+    if (mode.versus || mode.melee) return row("versus");
     if (mode.id.startsWith("daily-")) return row("daily");
     // 지금 첫 화면에 고른 분량과 다른 분량의 판이었으면(기록에서 달리기 등) 그 묶음의 줄
     return row(mode.id) ?? (mode.family ? document.querySelector(`button[data-family="${mode.family}"]`) : null);
