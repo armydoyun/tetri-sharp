@@ -8,7 +8,11 @@ import { formatSplitComparison, piecesPerSecond } from "./common.js";
 
 /** 먼저 보이는 세 칸을 고르는 묶음. 없는 모드(연습·원정·레슨)는 줄·피스·시간 */
 const FAMILY = {
+  sprint20: "time",
   sprint40: "time",
+  sprint100: "time",
+  dig18: "time",
+  dig100: "time",
   dig: "time",
   ultra: "ultra",
   marathon: "level",

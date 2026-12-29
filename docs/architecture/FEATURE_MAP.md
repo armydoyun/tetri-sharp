@@ -32,6 +32,7 @@
 
 | 기능 | 시작 파일 | 시험 |
 | --- | --- | --- |
+| 분량 고르기(스프린트 20·40·100줄, 파내기 5·10·18·100줄) | `js/modes/index.js` `js/storage/mode-amounts.js` `js/ui/home.js` | `tests/browser/mode-amounts.test.mjs` `tests/unit/mode-amounts.test.mjs` |
 | CPU 대전 | `js/modes/versus.js` `js/ui/versus.js` `js/ai/bot.js` | `tests/browser/versus-daily.test.mjs` `tests/unit/versus.test.mjs` |
 | 오늘의 도전 | `js/modes/daily.js` `js/ui/daily.js` | `tests/browser/versus-daily.test.mjs` `tests/unit/daily.test.mjs` |
 | 오늘의 퍼즐 | `js/modes/daily-puzzle.js` `js/modes/daily-puzzle-generation.js` `js/ui/daily-puzzle.js` `js/app/solver.js` | `tests/browser/daily-puzzle.test.mjs` `tests/unit/daily-puzzle-preview.test.mjs` `tests/unit/daily-puzzle-solver.test.mjs` |

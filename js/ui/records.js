@@ -63,15 +63,15 @@ const renderSprintHistory = (runs, personalBest) => {
  * }} options
  */
 export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayFor, onWatch, canRace, onRace }) => {
-  let modeId = modes[0].id;
+  let modeId = "sprint40";
   let rulesId = "modern";
   const notice = el("p", { class: "notice-slot", role: "status", id: "records-notice" });
 
   /** 이 모드에서 고를 수 있는 규칙: 프리셋 + 기록이 있는 Custom 조합 */
   const ruleOptions = mode => {
     const ids =
-      mode.id === "sprint40"
-        ? [...new Set([...records.rulesIdsFor(mode), ...sprintHistory.rulesIds()])]
+      mode.family === "sprint"
+        ? [...new Set([...records.rulesIdsFor(mode), ...sprintHistory.rulesIds(mode)])]
         : records.rulesIdsFor(mode);
     const customs = ids.filter(id => !PRESET_LIST.some(p => p.id === id));
     return [
@@ -81,7 +81,8 @@ export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayF
   };
 
   const render = () => {
-    const mode = modes.find(m => m.id === modeId) ?? modes[0];
+    // 목록에 없는 모드(오늘의 도전 등)를 받으면 40줄 스프린트
+    const mode = modes.find(m => m.id === modeId) ?? modes.find(m => m.id === "sprint40");
     const options = ruleOptions(mode);
     if (!options.some(([id]) => id === rulesId)) rulesId = options[0][0];
     const rules = { id: rulesId };
@@ -224,7 +225,7 @@ export const createRecordsUI = ({ dialog, modes, records, sprintHistory, replayF
       ...(list.length
         ? [el("table", { class: "records-table" }, el("thead", {}, head), el("tbody", {}, ...rows))]
         : [empty]),
-      ...(mode.id === "sprint40" ? [renderSprintHistory(sprintHistory.list(rulesId), list[0])] : [])
+      ...(mode.family === "sprint" ? [renderSprintHistory(sprintHistory.list(mode, rules), list[0])] : [])
     );
     const watchable = replays.filter(Boolean).length;
     notice.textContent = list.length

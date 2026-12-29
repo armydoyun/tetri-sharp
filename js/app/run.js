@@ -2,7 +2,7 @@
 // 결과 화면(finish)·돌아갈 목록(backList)·설정·리플레이 화면은 main.js가 조립해 넘긴다. 뒤에 만들어지는 모듈은 부를 때 찾는다.
 import { createGame } from "../core/engine.js";
 import { createBot } from "../ai/bot.js";
-import { MODES } from "../modes/index.js";
+import { AMOUNT_FAMILIES, MODES } from "../modes/index.js";
 import { PUZZLES } from "../modes/puzzles.js";
 import { isRankedRules } from "../modes/ranks.js";
 import { advanceSplits } from "../modes/splits.js";
@@ -191,12 +191,12 @@ export const createRun = ({
     session.confirming = null;
     if (session.screen === "replay") replayView().stop();
     session.mode = m;
+    // 처음 안내는 어느 분량이든 스프린트를 한 번도 하지 않았을 때만
     session.firstSprint =
-      m.id === "sprint40" &&
+      m.family === "sprint" &&
       !target &&
       !session.finishedSprintHere &&
-      !sprintHistory.rulesIds().length &&
-      !records.rulesIdsFor(m).length;
+      AMOUNT_FAMILIES.sprint.every(s => !sprintHistory.rulesIds(s).length && !records.rulesIdsFor(s).length);
     sprintGuide.reset();
     puzzleReview.reset();
     session.failedPuzzleMove = null;

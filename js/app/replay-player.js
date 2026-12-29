@@ -271,7 +271,7 @@ export const createReplayPlayer = deps => {
 
   replayProgress.addEventListener("input", () => seekReplay(Number(replayProgress.value), true));
 
-  const canPracticeScene = () => ownReplay && playing?.mode === "sprint40" && player && !player.done;
+  const canPracticeScene = () => ownReplay && player?.mode.family === "sprint" && !player.done;
 
   const updateReplayBar = () => {
     // 재생 중에도 누를 수 있다: 누르면 멈추고 지금 장면을 연습한다(이유 없이 꺼져 있던 것, U43)
@@ -357,7 +357,7 @@ export const createReplayPlayer = deps => {
       replayMore.setAttribute("aria-expanded", "false");
       replayBar.scrollTop = 0;
     }
-    replayPractice.hidden = !ownReplay || replay.mode !== "sprint40";
+    replayPractice.hidden = !ownReplay || findMode(replay.mode).family !== "sprint";
     replayNote.textContent = note;
     $("replay-title").textContent = `${session.mode.name} · ${ruleLabel(session.rules.name)}`;
     renderMarkers();
