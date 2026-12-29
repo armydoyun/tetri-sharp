@@ -240,7 +240,7 @@ export const MASTER = Object.freeze({
 });
 
 // ---- Dig: 바닥에 깔린 쓰레기 줄(줄마다 구멍 하나)을 모두 파내기.
-// 판에는 한 번에 10줄까지만 깔고, 남은 줄은 파낸 만큼 아래에서 올라온다(18·100줄). ----
+// 판에는 한 번에 10줄까지만 깔고, 남은 줄은 파낸 만큼 아래에서 올라온다(18·100줄). 5줄은 낮게 시작한다. ----
 
 const DIG_VISIBLE = 10;
 
@@ -324,6 +324,7 @@ const digMode = goal => {
   });
 };
 
+export const DIG_5 = digMode(5);
 export const DIG = digMode(10);
 export const DIG_18 = digMode(18);
 export const DIG_100 = digMode(100);
@@ -411,17 +412,20 @@ export const MODES = Object.freeze([
   MARATHON,
   ULTRA,
   MASTER,
+  DIG_5,
   DIG,
   DIG_18,
   DIG_100,
   SURVIVAL,
   ENDLESS,
 ]);
-/** 분량을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 첫 값이 처음 고른 분량이다 */
+/** 분량을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 적은 순서가 선택 목록의 순서다 */
 export const AMOUNT_FAMILIES = Object.freeze({
-  sprint: Object.freeze([SPRINT_40, SPRINT_20, SPRINT_100]),
-  dig: Object.freeze([DIG, DIG_18, DIG_100]),
+  sprint: Object.freeze([SPRINT_20, SPRINT_40, SPRINT_100]),
+  dig: Object.freeze([DIG_5, DIG, DIG_18, DIG_100]),
 });
+/** 고른 적이 없을 때의 분량 */
+export const AMOUNT_DEFAULTS = Object.freeze({ sprint: SPRINT_40, dig: DIG });
 /** "내 기록과 달리기"를 할 수 있는 모드 */
 export const RACE_MODES = Object.freeze(MODES.filter(m => m.race));
 export const findMode = id => MODES.find(m => m.id === id) ?? findPractice(id) ?? findVersus(id) ?? SPRINT_40;

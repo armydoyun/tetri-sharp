@@ -1,5 +1,5 @@
-// 첫 화면에서 고른 분량(스프린트 20·40·100줄, 파내기 10·18·100줄). 저장 형식: { [묶음]: 모드 id }.
-import { AMOUNT_FAMILIES } from "../modes/index.js";
+// 첫 화면에서 고른 분량(스프린트 20·40·100줄, 파내기 5·10·18·100줄). 저장 형식: { [묶음]: 모드 id }.
+import { AMOUNT_DEFAULTS, AMOUNT_FAMILIES } from "../modes/index.js";
 
 export const MODE_AMOUNTS_KEY = "mode:amounts";
 
@@ -21,7 +21,7 @@ export const createModeAmounts = store => {
     /** 그 묶음에서 고른 모드(고른 적 없으면 처음 분량) */
     selected: family => {
       const id = read()[family];
-      return AMOUNT_FAMILIES[family].find(m => m.id === id) ?? AMOUNT_FAMILIES[family][0];
+      return AMOUNT_FAMILIES[family].find(m => m.id === id) ?? AMOUNT_DEFAULTS[family];
     },
     select: (family, id) => store.set(MODE_AMOUNTS_KEY, sanitizeModeAmounts({ ...read(), [family]: id })),
   };

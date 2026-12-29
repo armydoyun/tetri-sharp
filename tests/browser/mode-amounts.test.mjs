@@ -1,4 +1,4 @@
-// 분량을 고르는 모드(스프린트 20·40·100줄, 파내기 10·18·100줄): 첫 화면의 선택, 시작 → 완료 → 기록 → 리플레이,
+// 분량을 고르는 모드(스프린트 20·40·100줄, 파내기 5·10·18·100줄): 첫 화면의 선택, 시작 → 완료 → 기록 → 리플레이,
 // 이어서 하기·다시 시작, 터치 화면의 선택.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -122,7 +122,7 @@ for (const mode of [...AMOUNT_FAMILIES.sprint, ...AMOUNT_FAMILIES.dig]) {
 test("새 분량: 다시 시작과 이어서 하기가 같은 분량의 판을 잇는다", async () => {
   const { context, page, errors } = await openPage(setup, undefined, { frameClock: true });
   try {
-    const mode = AMOUNT_FAMILIES.dig[2];
+    const mode = AMOUNT_FAMILIES.dig.at(-1);
     await pickAmount(page, mode);
     await startMode(page, mode.id);
     const keys = solution(mode);

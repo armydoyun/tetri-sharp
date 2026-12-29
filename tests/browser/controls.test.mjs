@@ -185,7 +185,7 @@ test("게임패드: A로 메뉴 선택, 십자키 위로 하드 드롭, Start로
   assert.equal(await page.locator(":focus").getAttribute("id"), "amount-sprint");
   // 목록을 열고 아래로 옮겨 고른 뒤, 다시 열어 40줄로 되돌린다
   for (const [step, id] of [
-    [13, "sprint20"],
+    [13, "sprint100"],
     [12, "sprint40"],
   ]) {
     await tap(0);
