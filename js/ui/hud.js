@@ -42,6 +42,7 @@ function customPuzzleDetails(p) {
 /** 정보 칸 위의 목표 문구 */
 export function modeObjective(m) {
   if (m.timeShift) return m.description;
+  if (m.objective) return m.objective;
   if (m.expedition != null) return `${m.description} ${t("추가 목표 · {goal}", { goal: m.bonus })}`;
   if (m.dailyPuzzle || m.practice) return m.description;
   if (m.puzzle?.custom) return customPuzzleDetails(m.puzzle.custom);

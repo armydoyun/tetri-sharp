@@ -23,6 +23,8 @@ export const isShortGame = (mode, state) => {
   // 퍼즐은 원래 피스 몇 개로 금방 끝난다 → "너무 일찍 끝난 판"이 아니다(4차 평가 F37)
   if (mode.puzzle) return false;
   if (state.over === "clear" || state.frame >= SHORT_GAME_SECONDS * 60) return false;
+  // 도전 모드는 피스 몇 개로도 기록이 나온다(콤보) → 아무것도 못 이은 판만 짧은 판이다
+  if (mode.challenge) return !mode.isRecordable(state);
   // 버틴 시간이 기록인 모드(Survival)는 줄을 안 지워도 제대로 된 판일 수 있다 → 피스 수만 본다
   const survives = mode.record?.metric === "frames" && mode.record.order === "desc";
   return state.stats.pieces < SHORT_GAME_PIECES || (!survives && state.stats.lines === 0);

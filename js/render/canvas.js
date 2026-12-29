@@ -202,7 +202,10 @@ export const createRenderer = (canvas, { getVisual, compact = false }) => {
       game &&
       motion &&
       accentEnabled(visual, "danger") &&
-      board.cells.subarray(0, (VISIBLE_TOP + DANGER_ROWS) * board.width).some(Boolean);
+      board.cells
+        .subarray(0, (VISIBLE_TOP + DANGER_ROWS) * board.width)
+        // 우물 바깥의 벽(콤보 레이스)은 쌓인 것이 아니다
+        .some((v, i) => v && (!state.well || (i % board.width >= state.well[0] && i % board.width <= state.well[1])));
     const feedback = game && motion ? accents.frame(now, visual, theme, dangerous) : null;
     const ink = accentInk(theme);
 

@@ -142,6 +142,10 @@ export const createRun = ({
         session.game?.state.over !== "clear"
     );
     document.body.classList.toggle("has-lesson-hints", hasHintControls(session.mode) && next !== "menu");
+    document.body.classList.toggle(
+      "has-objective",
+      Boolean(session.mode.objective) && next !== "menu" && next !== "replay"
+    );
     document.body.classList.toggle("is-finesse-lesson", Boolean(session.mode.lesson) && next !== "menu");
     // 기록이 남는 판(기본 모드·오늘의 도전·CPU 대전): 일시정지 중에는 보드와 다음 피스를 가린다(css/stage.css, 5차 검수 G4)
     document.body.classList.toggle("is-ranked", next !== "menu" && playCounts());
@@ -151,7 +155,7 @@ export const createRun = ({
     $("session-title").classList.remove("is-secret");
     $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(session.mode);
     $("time-shift-preview-status").textContent = "";
-    if (session.mode.timeShift && next !== "menu") hudView.measureSideHud();
+    if ((session.mode.timeShift || session.mode.objective) && next !== "menu") hudView.measureSideHud();
   };
 
   /** @param {boolean} [initial] 처음 열 때 @param {boolean} [keepFocus] 포커스는 옮기지 않는다(대화상자를 닫고 다시 그릴 때) */
@@ -203,7 +207,7 @@ export const createRun = ({
     session.reviewPractice = false;
     if (!runs.restoring && !m.practice && !m.timeShift && m.expedition == null && m.id !== "custom-puzzle")
       store.set("lastMode", m.id);
-    session.rules = selectedRules;
+    session.rules = m.rulesFor?.(selectedRules) ?? selectedRules;
     // 결과·메뉴에서 이 판을 연 패드 버튼(A 등)이 아직 눌려 있으면 새 판의 조작으로 새지 않게 뗄 때까지 무시한다
     session.padIgnored = padHeld();
     session.recordCheckJob?.cancel();
