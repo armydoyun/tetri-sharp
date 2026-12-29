@@ -83,7 +83,7 @@ test("조작감 프리셋: 기본 설정은 '보통'이고, 값이 하나라도 
     assert.equal(handlingPresetOf(p), id);
     assert.deepEqual(
       sanitizeSettings({ handling: p }).handling,
-      { ...p, dcd: 0 },
+      { ...p, dcd: 0, safeLock: false, dasCancel: true, softFirst: false },
       `${id}는 허용 범위 안(DCD는 기본 끄기)`
     );
   }

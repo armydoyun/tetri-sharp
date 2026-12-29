@@ -1,7 +1,7 @@
-// 설정 "조작" 탭: 조작감 프리셋·DAS·ARR·SDF·DCD 슬라이더, 터치 버튼·방식, 게임 중 다시 시작 키.
+// 설정 "조작" 탭: 조작감 프리셋·DAS·ARR·SDF·DCD 슬라이더, 조작 안전 옵션, 터치 버튼·방식, 게임 중 다시 시작 키.
 import { HANDLING_LIMITS, HANDLING_PRESETS, SDF_INFINITE, handlingPresetOf } from "../../storage/settings.js";
 import { el, fieldRow } from "../dom.js";
-import { rangeRow, segmented, slider } from "../components.js";
+import { rangeRow, segmented, slider, toggle } from "../components.js";
 import { t } from "../../i18n/index.js";
 
 const HANDLING_ROWS = [
@@ -20,6 +20,25 @@ const HANDLING_ROWS = [
     key: "dcd",
     label: t("DCD (자동 이동 끊김)"),
     hint: t("자동 이동 중 새 피스가 나오거나 돌리면 다시 기다리는 시간. 0이면 끄기"),
+  },
+];
+
+/** 조작 안전 옵션(켬·끔) */
+const SAFETY_ROWS = [
+  {
+    key: "safeLock",
+    label: t("실수 하드 드롭 막기"),
+    hint: t("피스가 저절로 고정되면 다음 피스는 아주 잠깐 하드 드롭을 받지 않아요"),
+  },
+  {
+    key: "dasCancel",
+    label: t("방향 바꿀 때 DAS 끊기"),
+    hint: t("끄면 반대쪽으로 갔다가 누르고 있던 쪽에 돌아올 때 충전이 남아 있어요"),
+  },
+  {
+    key: "softFirst",
+    label: t("소프트 드롭 우선"),
+    hint: t("소프트 드롭을 누르는 동안에는 좌우 이동보다 낙하를 먼저 해요"),
   },
 ];
 
@@ -84,7 +103,7 @@ export const createControlSection = ({ dialog, getSettings, update, render, setA
           options: PRESET_OPTIONS,
           value: handlingPresetOf(getSettings().handling) ?? "",
           onChange: v => {
-            // 프리셋은 DAS·ARR·SDF만 정한다 — DCD는 그대로 둔다
+            // 프리셋은 DAS·ARR·SDF만 정한다 — DCD와 조작 안전 옵션은 그대로 둔다
             update({ handling: { ...getSettings().handling, ...HANDLING_PRESETS[v] } });
             render();
           },
@@ -109,6 +128,19 @@ export const createControlSection = ({ dialog, getSettings, update, render, setA
           refreshPreset();
         });
         return fieldRow({ id, label, hint, control: rangeRow(input, output, v => formatValue(key, v)) });
+      }),
+      ...SAFETY_ROWS.map(({ key, label, hint }) => {
+        const id = `set-${key}`;
+        return fieldRow({
+          id,
+          label,
+          hint,
+          control: toggle({
+            id,
+            checked: getSettings().handling[key],
+            onChange: on => update({ handling: { ...getSettings().handling, [key]: on } }),
+          }),
+        });
       }),
       fieldRow({
         id: "set-touch",

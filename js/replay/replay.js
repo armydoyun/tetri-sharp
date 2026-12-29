@@ -14,22 +14,30 @@ const APP = "tetri-sharp";
 const MAX_INPUTS = 500000;
 
 /** JSON에는 Infinity가 없으므로 SDF ∞는 -1로 적는다. */
-// dcd는 켰을 때만 적는다(0 = 끄기)
+// dcd와 조작 안전 옵션은 처음 값이 아닐 때만 적는다
 const encodeHandling = h => ({
   das: h.das,
   arr: h.arr,
   sdf: h.sdf === Infinity ? -1 : h.sdf,
   ...(h.dcd > 0 ? { dcd: h.dcd } : {}),
+  ...safety(h),
+});
+const safety = h => ({
+  ...(h?.safeLock === true ? { safeLock: true } : {}),
+  ...(h?.dasCancel === false ? { dasCancel: false } : {}),
+  ...(h?.softFirst === true ? { softFirst: true } : {}),
 });
 const decodeHandling = h => {
   const num = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
-  const sdf = Number(h?.sdf);
+  // 읽어 둔 리플레이를 다시 JSON으로 적으면(공유·파일·이어서 하기의 상대) ∞가 null이 된다
+  const sdf = h?.sdf === null ? Infinity : Number(h?.sdf);
   const dcd = num(Number(h?.dcd), 0, 60, 0);
   return {
     das: num(Number(h?.das), 0, 120, 8),
     arr: num(Number(h?.arr), 0, 60, 0.6),
     sdf: sdf === -1 || sdf === Infinity ? Infinity : num(sdf, 1, 1000, 20),
     ...(dcd > 0 ? { dcd } : {}),
+    ...safety(h),
   };
 };
 

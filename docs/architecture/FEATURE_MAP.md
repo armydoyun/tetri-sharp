@@ -10,7 +10,7 @@
 | 조립(저장소·렌더러·화면 모듈 잇기) | `js/main.js` `index.html` | `tests/browser/controls.test.mjs` |
 | 판 상태 · 시작·일시정지·확인·나가기 | `js/app/session.js` `js/app/run.js` | `tests/browser/controls.test.mjs` `tests/browser/resume.test.mjs` |
 | 게임 루프 | `js/app/loop.js` | `tests/browser/controls.test.mjs` `tests/unit/highspeed.test.mjs` |
-| 키·터치·게임패드 | `js/app/system-input.js` `js/input/keyboard.js` `js/input/touch.js` `js/input/gestures.js` `js/input/gamepad.js` | `tests/unit/keymap.test.mjs` `tests/unit/gestures.test.mjs` `tests/unit/dig-gamepad.test.mjs` `tests/browser/play-screen.test.mjs` |
+| 키·터치·게임패드 | `js/app/system-input.js` `js/input/keyboard.js` `js/input/touch.js` `js/input/gestures.js` `js/input/gamepad.js` | `tests/unit/handling-safety.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/keymap.test.mjs` `tests/unit/gestures.test.mjs` `tests/unit/dig-gamepad.test.mjs` `tests/browser/play-screen.test.mjs` |
 | 브라우저 뒤로가기 | `js/app/back-guard.js` | `tests/browser/long-screens.test.mjs` |
 | 링크 진입(`#…`) | `js/app/link-import.js` `js/app/links.js` | `tests/browser/replay.test.mjs` `tests/browser/rules.test.mjs` `tests/browser/puzzle-play.test.mjs` `tests/browser/versus-daily.test.mjs` |
 | 빌드·배포본·오프라인 | `tools/build.mjs` `tools/inline-html.mjs` `tools/sw-template.js` | `tests/browser/build.test.mjs` `tests/browser/pages.test.mjs` `tests/unit/inline-html.test.mjs` |
@@ -59,7 +59,7 @@
 | 맞춤 규칙 편집·공유 | `js/ui/rules.js` `js/rules/presets.js` `js/rules/share.js` | `tests/browser/rules.test.mjs` `tests/unit/share.test.mjs` `tests/unit/rule-slots.test.mjs` |
 | 기록·통계 | `js/ui/records.js` `js/ui/stats.js` `js/storage/records.js` | `tests/browser/records.test.mjs` `tests/unit/modes-records.test.mjs` |
 | 업적 | `js/ui/achievements.js` `js/storage/achievements.js` | `tests/browser/long-screens.test.mjs` `tests/unit/achievements.test.mjs` |
-| 리플레이·공유·장면 연습 | `js/app/replay-player.js` `js/replay/replay.js` `js/ui/share.js` `js/app/scene-practice.js` | `tests/browser/replay.test.mjs` `tests/unit/replay.test.mjs` `tests/unit/analyze.test.mjs` |
+| 리플레이·공유·장면 연습 | `js/app/replay-player.js` `js/replay/replay.js` `js/ui/share.js` `js/app/scene-practice.js` | `tests/browser/replay.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/replay.test.mjs` `tests/unit/analyze.test.mjs` |
 | 저장소 · 이어서 하기 · 백업 | `js/storage/store.js` `js/app/run-saver.js` `js/storage/suspended-run.js` `js/app/backup.js` `js/storage/backup.js` | `tests/browser/resume.test.mjs` `tests/browser/settings.test.mjs` `tests/unit/backup.test.mjs` `tests/unit/progress.test.mjs` |
 
 ## 그리기·소리·문구
