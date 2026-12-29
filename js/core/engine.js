@@ -104,8 +104,8 @@ export const createGame = ({ rules, handling = DEFAULT_HANDLING, seed = 1, mode,
     if (!rules.fixedHandling) return h;
     const { instantSoftDrop, ...fixed } = rules.fixedHandling;
     // 조작감을 고정한 규칙에서는 조작 안전 옵션도 처음 값으로 둔다.
-    const personal = { das: h.das, arr: h.arr, sdf: h.sdf, dcd: h.dcd };
-    return { ...personal, ...fixed, sdf: instantSoftDrop ? Infinity : fixed.sdf };
+    // 남는 개인 값은 DCD뿐이다(규칙이 DCD를 정하지 않았을 때).
+    return { ...(h.dcd === undefined ? {} : { dcd: h.dcd }), ...fixed, sdf: instantSoftDrop ? Infinity : fixed.sdf };
   };
   handling = withRules(handling);
 
