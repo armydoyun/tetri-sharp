@@ -66,6 +66,7 @@
 | 맞춤 규칙 편집·공유 | `js/ui/rules.js` `js/rules/presets.js` `js/rules/share.js` | `tests/browser/rules.test.mjs` `tests/unit/share.test.mjs` `tests/unit/rule-slots.test.mjs` |
 | 판 중 피네스 알림 · 정보 칸 실시간 수치 | `js/modes/finesse-alert.js` `js/app/loop.js` `js/ui/hud.js` | `tests/browser/finesse-alert.test.mjs` `tests/unit/finesse-alert.test.mjs` |
 | 기록·통계 | `js/ui/records.js` `js/ui/stats.js` `js/storage/records.js` | `tests/browser/records.test.mjs` `tests/unit/modes-records.test.mjs` |
+| 기록 추이 그래프(모드×규칙 최근 50판, 기록표에 넣는 판만) | `js/storage/trend.js` `js/ui/trend-chart.js` `js/ui/records.js` `js/app/finish.js` `css/records.css` | `tests/unit/trend.test.mjs` `tests/browser/records.test.mjs` |
 | Master 구간 시간 · 최고 구간 | `js/modes/index.js`(`sections`) `js/storage/section-bests.js` `js/app/result-model.js` `js/ui/hud.js` | `tests/browser/sections-totals.test.mjs` `tests/unit/sections-totals.test.mjs` |
 | 누적 통계(끝난 판의 합) | `js/storage/play-totals.js` `js/app/finish.js` `js/ui/records.js` | `tests/browser/sections-totals.test.mjs` `tests/unit/sections-totals.test.mjs` |
 | 업적 | `js/ui/achievements.js` `js/storage/achievements.js` | `tests/browser/long-screens.test.mjs` `tests/unit/achievements.test.mjs` |

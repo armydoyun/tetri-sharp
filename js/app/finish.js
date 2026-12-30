@@ -33,7 +33,6 @@ export const saveResult = (run, stores) => {
   const cleared = state.over === "clear";
 
   const sprintPlayed = mode.family === "sprint" && state.stats.pieces > 0;
-  if (sprintPlayed) stores.sprintHistory.add(mode, rules, state.frame, cleared);
   if (cleared && run.guided) stores.practiceProgress.mark(mode.id, run.usedHint);
 
   const timeShiftSaved = mode.timeShiftSource !== "official" || !cleared || stores.timeShiftProgress.mark(mode.id);
@@ -43,7 +42,7 @@ export const saveResult = (run, stores) => {
   const tooShort = isShortGame(mode, state);
   let outcome = null;
   if (!tooShort && mode.isRecordable(state)) {
-    outcome = stores.records.add(mode, rules, {
+    const entry = {
       frames: state.frame,
       lines: state.stats.lines,
       pieces: state.stats.pieces,
@@ -53,7 +52,10 @@ export const saveResult = (run, stores) => {
       ...(mode.splits ? { splits: run.splits } : {}),
       playerName: run.playerName,
       date: new Date().toISOString(),
-    });
+    };
+    outcome = stores.records.add(mode, rules, entry);
+    // 추이 그래프도 기록표와 같은 판만
+    stores.trend.add(mode, rules, entry);
   }
   const best = stores.records.best(mode, rules);
   // Master 최고 구간: 비교 상대는 고치기 전의 값

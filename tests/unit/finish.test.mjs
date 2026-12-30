@@ -13,7 +13,7 @@ const setup = () => {
   const records = createRecords(createStore(memoryBackend()));
   const stores = {
     records,
-    sprintHistory: { add: ignore },
+    trend: { add: ignore },
     achievements: { evaluate: () => [] },
     achievementContext: () => ({}),
     replays: { saveLast: ignore, saveRanked: ignore },

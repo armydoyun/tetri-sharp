@@ -47,7 +47,7 @@ import { BATTLE_LESSONS } from "./modes/battle-lessons.js";
 import { GESTURE_LESSONS } from "./modes/gesture-lessons.js";
 import { INTRO_LESSONS } from "./modes/intro-lessons.js";
 import { createPracticeProgress } from "./storage/practice-progress.js";
-import { SPRINT_HISTORY_KEY, createSprintHistory } from "./storage/sprint-history.js";
+import { TREND_KEY, createTrend } from "./storage/trend.js";
 import { FINESSE_LESSONS } from "./modes/finesse-lessons.js";
 import { createFinesseTracker } from "./modes/finesse.js";
 import { createReplayPlayer } from "./app/replay-player.js";
@@ -129,7 +129,7 @@ const replays = createReplayStore(store, findMode);
 const practiceProgress = createPracticeProgress(store);
 const expeditionProgress = createExpeditionProgress(store);
 const timeShiftProgress = createTimeShiftProgress(store);
-const sprintHistory = createSprintHistory(store);
+const trend = createTrend(store);
 const sprintGuide = createSprintGuide($("sprint-guide"));
 let settings = loadSettings(store);
 let bindings = compileKeymap(settings.keymap);
@@ -508,7 +508,6 @@ const run = createRun({
   store,
   records,
   replays,
-  sprintHistory,
   puzzleProgress: () => puzzleProgress,
   achievements: () => achievements,
   panels,
@@ -773,7 +772,7 @@ const finish = () => {
       counted: playCounts(),
     },
     {
-      sprintHistory,
+      trend,
       practiceProgress,
       timeShiftProgress,
       expeditionProgress,
@@ -913,7 +912,7 @@ const settingsUI = createSettingsUI({
       store.set("records", {});
       store.set("replay:best", {});
       store.set("replay:last", null);
-      store.set(SPRINT_HISTORY_KEY, null);
+      store.set(TREND_KEY, null);
       store.set("versus:stats", {});
       store.set(MELEE_STATS_KEY, {});
       store.set(SECTION_BESTS_KEY, null);
@@ -1277,7 +1276,7 @@ const recordsUI = createRecordsUI({
   dialog: /** @type {HTMLDialogElement} */ ($("records")),
   modes: RECORD_MODES,
   records,
-  sprintHistory,
+  trend,
   playTotals,
   replayFor: (key, entry) => replays.forEntry(key, entry),
   onWatch: replay => replayView.start(replay, "menu", "", true),

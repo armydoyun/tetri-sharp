@@ -38,7 +38,7 @@ test("백업 → JSON → 다른 브라우저(빈 저장소)로 그대로 옮긴
   const file = JSON.parse(JSON.stringify(createBackup(from)));
   const parsed = parseBackup(file, findMode);
   assert.ok(parsed);
-  assert.deepEqual(parsed.summary, { records: 1, replays: 1, puzzles: 0, practice: 0, attempts: 0 });
+  assert.deepEqual(parsed.summary, { records: 1, replays: 1, puzzles: 0, practice: 0, trend: 0 });
 
   const to = createStore(memoryBackend());
   assert.equal(restoreBackup(to, parsed), true);
@@ -85,7 +85,7 @@ test("백업 파일이 아니거나 망가진 항목은 받지 않는다", () =>
   assert.equal("replay:last" in parsed.data, false);
   assert.deepEqual(parsed.data["replay:best"], {});
   assert.equal("unknown" in parsed.data, false);
-  assert.deepEqual(parsed.summary, { records: 1, replays: 0, puzzles: 0, practice: 0, attempts: 0 });
+  assert.deepEqual(parsed.summary, { records: 1, replays: 0, puzzles: 0, practice: 0, trend: 0 });
 });
 
 test("불러오면 백업에 없는 기록은 사라지고 설정은 기본값이 된다", () => {
@@ -106,18 +106,19 @@ test("진행도 미리보기에는 검사에 통과한 항목만 센다", () => 
       data: {
         "puzzle:cleared": [1, 1, 2, -1],
         "practice:progress": { "intro-1": "clear", "intro-2": "no-hints", "intro-3": "invalid" },
-        "sprint:history": {
+        "records:trend": {
           "sprint40|modern": [
-            { frames: 40, cleared: false },
-            { frames: -1, cleared: true },
+            { value: -1, date: "d" },
+            { value: 40, date: 3 },
           ],
-          "sprint100|retro": [{ frames: 80, cleared: true }],
+          "sprint100|retro": [{ value: 80, date: "d" }],
+          "sprint40|arcade": [{ value: 90, date: "d" }],
         },
       },
     },
     findMode
   );
-  assert.deepEqual(parsed.summary, { records: 0, replays: 0, puzzles: 2, practice: 2, attempts: 2 });
+  assert.deepEqual(parsed.summary, { records: 0, replays: 0, puzzles: 2, practice: 2, trend: 2 });
 });
 
 test("복원 쓰기가 실패하면 예전 키와 이미 복원한 데이터가 보존된다", () => {

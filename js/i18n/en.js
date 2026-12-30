@@ -433,14 +433,16 @@ export const EN = {
   "원하는 단계를 골라 다시 연습할 수 있어요.": "Choose any stage to practice again.",
   완료: "Completed",
   "힌트 없이 완료": "Completed without hints",
-  미완주: "Did not finish",
-  "{n}번째 판 · {value}": "Run {n} · {value}",
-  "최근 20판": "Last 20 runs",
-  "개인 최고 {best} · 최근 완주 최대 5회의 중앙값 {median}":
-    "Personal best {best} · Median of up to 5 recent finishes {median}",
-  "왼쪽부터 오래된 순서 · 낮을수록 빠름 · 빈 막대는 미완주":
-    "Oldest on the left · Shorter bars are faster · Outlined bars are unfinished",
-  "이 기능이 추가된 뒤부터 최근 판이 쌓여요.": "Recent runs appear after you play.",
+  "줄 수": "Lines",
+  "{metric} · 낮을수록 좋아요": "{metric} · lower is better",
+  "{metric} · 높을수록 좋아요": "{metric} · higher is better",
+  "위쪽일수록 좋은 기록": "Higher on the graph is better",
+  "최근 {n}판 선 그래프. {direction}. 처음 {first}, 최근 {last}, 이 중 최고 {best}.":
+    "Line graph of the last {n} runs. {direction}. First {first}, latest {last}, best {best}.",
+  "아직 그래프에 올릴 판이 없어요.": "No runs to graph yet.",
+  "기록 추이 · 최근 {max}판 중 {n}판": "Trend · {n} of last {max} runs",
+  "이 중 최고": "Best here",
+  최근: "Latest",
   "쓰레기 줄이 남았어요": "Garbage rows remain",
   "쓰레기 줄을 모두 지웠어요!": "All garbage cleared!",
   "남은 쓰레기 줄": "Garbage rows left",
@@ -1177,8 +1179,8 @@ export const EN = {
   "읽을 수 없는 백업 파일이에요.": "Can't read this backup file.",
   "백업{when}에는 기록 {records}개, 리플레이 {replays}개가 있어요.":
     "The backup{when} has {records} records and {replays} replays.",
-  "퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 스프린트 시도 {attempts}개":
-    "Puzzles cleared {puzzles} · Practice stages cleared {practice} · Sprint runs {attempts}",
+  "퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 추이 그래프 {trend}판":
+    "Puzzles cleared {puzzles} · Practice stages cleared {practice} · Trend runs {trend}",
   "설정·기록·리플레이·진행도·업적·내 규칙은 교체돼요. 백업에 없으면 설정은 기본값으로, 나머지는 빈 상태로 돌아가요.":
     "Settings, records, replays, progress, achievements and custom rules are replaced. If missing from the backup, settings reset to defaults and the rest is cleared.",
   "내 퍼즐, 받은 퍼즐, 퍼즐 팩은 이 기기의 목록과 합쳐요.":
