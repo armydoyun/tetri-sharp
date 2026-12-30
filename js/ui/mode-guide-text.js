@@ -6,6 +6,7 @@ import {
   ENDLESS,
   ENDLESS_MAX_LEVEL,
   MARATHON,
+  START_LEVELS,
   MASTER,
   MASTER_MAX,
   SURVIVAL,
@@ -65,6 +66,10 @@ const master20g = () => Array.from({ length: MASTER_MAX + 1 }, (_, i) => i).find
 
 const levelUp = () =>
   t("{n}줄마다 레벨이 올라 빨라져요. 가장 높은 레벨은 {max}예요.", { n: LINES_PER_LEVEL, max: MAX_LEVEL });
+const startLevel = () =>
+  t("시작 레벨({levels})을 골라요. 지운 줄이 따라잡을 때까지 그 레벨이에요. 랭크·모드 업적은 레벨 1만 줘요.", {
+    levels: list(START_LEVELS),
+  });
 const clearLinesEnd = n => t("{n}줄을 지우면 완료, 막히면 끝나요.", { n });
 const timeRecord = () => t("걸린 시간. 완료한 판만 남아요.");
 const blockedEnd = () => t("막히면 끝나요.");
@@ -91,7 +96,7 @@ export const guideEntries = () => [
     goal: t("{n}줄을 지우며 점수를 높여요.", { n: MARATHON.goal }),
     end: clearLinesEnd(MARATHON.goal),
     record: t("점수"),
-    rules: [levelUp()],
+    rules: [levelUp(), startLevel()],
   },
   {
     id: "ultra",
@@ -158,6 +163,7 @@ export const guideEntries = () => [
     record: t("지운 줄 수"),
     rules: [
       t("{n}줄마다 빨라지고, 레벨 {max}에서 가장 빨라요.", { n: LINES_PER_LEVEL, max: ENDLESS_MAX_LEVEL }),
+      startLevel(),
       t("규칙 편집의 시험 플레이도 이 방식이에요. 시험 플레이는 기록이 남지 않아요."),
     ],
   },

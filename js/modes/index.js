@@ -12,7 +12,7 @@ export { raiseGarbage, receiveGarbage };
 export { BURST, COMBO, TSD, PC_STREAK, VANISH, RELAXED };
 import { formatScore, formatTime } from "./format.js";
 import { t } from "../i18n/index.js";
-import { LINES_PER_LEVEL, MAX_LEVEL, elapsed, guidelineGravity, levelByLines } from "./mode-common.js";
+import { LINES_PER_LEVEL, MAX_LEVEL, elapsed, guidelineGravity } from "./mode-common.js";
 
 export { MAX_LEVEL, guidelineGravity };
 import { COMBO, TSD, PC_STREAK, VANISH } from "./challenges.js";
@@ -46,7 +46,7 @@ import { BURST } from "./burst.js";
  * @property {boolean} [challenge]  한 번 끊기면 끝나는 도전: 이룬 것이 있으면 짧게 끝나도 기록한다
  * @property {string} [objective]  판 위에 보일 한 줄 설명
  * @property {(state: any) => boolean} isRecordable  이번 판을 기록에 남길지
- * @property {"sprint" | "dig"} [family]  분량을 고르는 모드 묶음. amount는 그 분량(줄 수)
+ * @property {"sprint" | "dig" | "marathon" | "endless"} [family]  분량을 고르는 모드 묶음. amount는 그 분량(줄 수, 마라톤·무한은 시작 레벨)
  * @property {number} [amount]
  * @property {number} [goal]  지우면 끝나는 줄 수
  * @property {number} [timeLimit]  끝나는 시간(틱)
@@ -102,28 +102,52 @@ export const SPRINT_100 = sprintMode(100);
 
 const MARATHON_GOAL = 150;
 
-/** @type {Mode} */
-export const MARATHON = Object.freeze({
-  id: "marathon",
-  hud: Object.freeze(["time", "score", "level", "lines", "pieces", "pps"]),
-  name: t("마라톤"),
-  description: t("150줄 · 10줄마다 빨라진다"),
-  rules: MODERN,
-  goal: MARATHON_GOAL,
-  check: state => (state.stats.lines >= MARATHON_GOAL ? { result: "clear" } : null),
-  levelFor: levelByLines,
-  allowsFixedGravity: true,
-  gravityFor: state => guidelineGravity(state.level),
-  hudLines: state => ({ label: t("줄"), value: `${state.stats.lines}/${MARATHON_GOAL}` }),
-  hudTime: elapsed,
-  summary: state => ({
-    title: state.over === "clear" ? t("완료!") : t("게임 오버"),
-    metric: t("{n}점", { n: formatScore(state.score) }),
-  }),
-  record: Object.freeze({ metric: "score", order: "desc" }),
-  formatRecord: recordScore,
-  isRecordable: state => state.score > 0,
+/** 마라톤·무한에서 고를 수 있는 시작 레벨. 첫 값(1)이 지금까지의 모드 id를 그대로 쓴다 */
+export const START_LEVELS = Object.freeze([1, 5, 10, 15]);
+
+/**
+ * 시작 레벨이 있는 모드의 공통 값. 레벨 1이 아니면 id가 달라 기록표·추이·리플레이가 따로다(랭크·모드 업적은 없다).
+ * 지운 줄이 10×(시작 레벨−1)이 되기 전에는 시작 레벨에 머물고, 그 뒤는 줄 수대로 오른다.
+ * @param {"marathon" | "endless"} family
+ * @param {string} name
+ * @param {number} start
+ * @param {number} max
+ */
+const startLevelFields = (family, name, start, max) => ({
+  id: start === 1 ? family : `${family}${start}`,
+  family,
+  amount: start,
+  name: start === 1 ? name : t("{name} · 레벨 {n}", { name, n: start }),
+  levelFor: state => Math.min(max, Math.max(start, 1 + Math.floor(state.stats.lines / LINES_PER_LEVEL))),
 });
+
+/**
+ * @param {number} start
+ * @returns {Mode}
+ */
+const marathonMode = start =>
+  Object.freeze({
+    ...startLevelFields("marathon", t("마라톤"), start, MAX_LEVEL),
+    hud: Object.freeze(["time", "score", "level", "lines", "pieces", "pps"]),
+    description: start === 1 ? t("150줄 · 10줄마다 빨라진다") : t("150줄 · 레벨 {n}에서 시작", { n: start }),
+    rules: MODERN,
+    goal: MARATHON_GOAL,
+    check: state => (state.stats.lines >= MARATHON_GOAL ? { result: "clear" } : null),
+    allowsFixedGravity: true,
+    gravityFor: state => guidelineGravity(state.level),
+    hudLines: state => ({ label: t("줄"), value: `${state.stats.lines}/${MARATHON_GOAL}` }),
+    hudTime: elapsed,
+    summary: state => ({
+      title: state.over === "clear" ? t("완료!") : t("게임 오버"),
+      metric: t("{n}점", { n: formatScore(state.score) }),
+    }),
+    record: Object.freeze({ metric: "score", order: "desc" }),
+    formatRecord: recordScore,
+    isRecordable: state => state.score > 0,
+  });
+
+const MARATHON_MODES = Object.freeze(START_LEVELS.map(marathonMode));
+export const MARATHON = MARATHON_MODES[0];
 
 const ULTRA_FRAMES = 2 * 60 * 60;
 
@@ -389,31 +413,34 @@ export const ENDLESS_MAX_LEVEL = 20;
 /**
  * Endless: 10줄마다 레벨이 오르고 레벨 20(가이드라인 곡선의 끝, 약 20G)까지 빨라진다 → 언젠가는 막힌다.
  * 기록은 지운 줄 수.
- * @type {Mode}
+ * @param {number} start
+ * @returns {Mode}
  */
-export const ENDLESS = Object.freeze({
-  id: "endless",
-  hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
-  name: t("무한"),
-  description: t("10줄마다 빨라지며 막힐 때까지"),
-  rules: MODERN,
-  check: () => null,
-  hudLines: state => ({ label: t("줄"), value: String(state.stats.lines) }),
-  hudTime: elapsed,
-  summary: state => ({ title: t("게임 오버"), metric: t("{n}줄", { n: state.stats.lines }) }),
-  record: Object.freeze({ metric: "lines", order: "desc" }),
-  formatRecord: recordLines,
-  isRecordable: state => state.stats.lines > 0,
-  levelFor: state => Math.min(ENDLESS_MAX_LEVEL, 1 + Math.floor(state.stats.lines / LINES_PER_LEVEL)),
-  allowsFixedGravity: true,
-  gravityFor: state => guidelineGravity(state.level),
-});
+const endlessMode = start =>
+  Object.freeze({
+    ...startLevelFields("endless", t("무한"), start, ENDLESS_MAX_LEVEL),
+    hud: Object.freeze(["time", "level", "lines", "pieces", "pps"]),
+    description: start === 1 ? t("10줄마다 빨라지며 막힐 때까지") : t("레벨 {n}에서 시작 · 막힐 때까지", { n: start }),
+    rules: MODERN,
+    check: () => null,
+    hudLines: state => ({ label: t("줄"), value: String(state.stats.lines) }),
+    hudTime: elapsed,
+    summary: state => ({ title: t("게임 오버"), metric: t("{n}줄", { n: state.stats.lines }) }),
+    record: Object.freeze({ metric: "lines", order: "desc" }),
+    formatRecord: recordLines,
+    isRecordable: state => state.stats.lines > 0,
+    allowsFixedGravity: true,
+    gravityFor: state => guidelineGravity(state.level),
+  });
+
+const ENDLESS_MODES = Object.freeze(START_LEVELS.map(endlessMode));
+export const ENDLESS = ENDLESS_MODES[0];
 
 export const MODES = Object.freeze([
   SPRINT_20,
   SPRINT_40,
   SPRINT_100,
-  MARATHON,
+  ...MARATHON_MODES,
   BURST,
   ULTRA,
   MASTER,
@@ -422,7 +449,7 @@ export const MODES = Object.freeze([
   DIG_18,
   DIG_100,
   SURVIVAL,
-  ENDLESS,
+  ...ENDLESS_MODES,
   COMBO,
   TSD,
   PC_STREAK,
@@ -431,13 +458,20 @@ export const MODES = Object.freeze([
 ]);
 /** 기록표가 있는 모드(기록 화면의 모드 고르기) */
 export const RECORD_MODES = Object.freeze(MODES.filter(m => !m.persistentBoard));
-/** 분량을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 적은 순서가 선택 목록의 순서다 */
+/** 분량(마라톤·무한은 시작 레벨)을 고르는 모드 묶음(첫 화면은 묶음마다 한 줄). 적은 순서가 선택 목록의 순서다 */
 export const AMOUNT_FAMILIES = Object.freeze({
   sprint: Object.freeze([SPRINT_20, SPRINT_40, SPRINT_100]),
   dig: Object.freeze([DIG_5, DIG, DIG_18, DIG_100]),
+  marathon: MARATHON_MODES,
+  endless: ENDLESS_MODES,
 });
 /** 고른 적이 없을 때의 분량 */
-export const AMOUNT_DEFAULTS = Object.freeze({ sprint: SPRINT_40, dig: DIG });
+export const AMOUNT_DEFAULTS = Object.freeze({
+  sprint: SPRINT_40,
+  dig: DIG,
+  marathon: MARATHON,
+  endless: ENDLESS,
+});
 /** "내 기록과 달리기"를 할 수 있는 모드 */
 export const RACE_MODES = Object.freeze(MODES.filter(m => m.race));
 export const findMode = id =>
