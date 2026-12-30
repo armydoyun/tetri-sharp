@@ -276,6 +276,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
         const tried = Boolean(checkedNow & CHECKED_TRIED);
         const solvable = Boolean(checkedNow & CHECKED_AUTO) && canSearch(current());
         share.copy.disabled = !code || !(tried || solvable);
+        if (share.send) share.send.disabled = share.copy.disabled;
         save();
         info.showSaved(saveState);
         share.hideLink();
@@ -351,7 +352,7 @@ export const createPuzzleEditor = ({ dialog, comparisonDialog, getVisual, solver
           share.link
         ),
         notice,
-        actions: [share.trial, share.copy],
+        actions: [share.trial, share.copy, ...(share.send ? [share.send] : [])],
         closeId: "puzzle-editor-close",
       });
       const editorBody = /** @type {HTMLElement} */ (dialog.querySelector(".puzzle-editor"));

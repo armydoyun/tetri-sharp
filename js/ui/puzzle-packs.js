@@ -3,6 +3,7 @@ import { goalLabel } from "../modes/custom-puzzle-mode.js";
 import { encodePack, MAX_PACK_STAGES, MAX_PACK_TITLE, MIN_PACK_STAGES, packLink } from "../modes/puzzle-pack.js";
 import { MAX_PACKS } from "../storage/puzzle-packs.js";
 import { copyText, revealForCopy } from "./clipboard.js";
+import { shareButton } from "./share-sheet.js";
 import { button, confirmButton, iconButton, menuRow, textInput } from "./components.js";
 import { el, fieldRow } from "./dom.js";
 import { fillDialog } from "./dialog-frame.js";
@@ -90,6 +91,15 @@ export const createPuzzlePacksUI = ({ dialog, packs, customs, onPlay }) => {
         }
       },
     });
+    const send = shareButton({
+      id: "pack-send",
+      size: "m",
+      iconOnly: true,
+      variant: "default",
+      class: "share-send",
+      url: () => packLink(code, location.href),
+      onFail: () => share.click(),
+    });
     const rows = pack.puzzles.map((puzzleCode, index) => {
       const puzzle = decodePuzzle(puzzleCode);
       return menuRow({
@@ -119,7 +129,7 @@ export const createPuzzlePacksUI = ({ dialog, packs, customs, onPlay }) => {
         el("div", { class: "menu-list" }, ...rows),
         link
       ),
-      [share],
+      send ? [share, send] : [share],
       `#pack-stage-${focusedIndex >= 0 ? focusedIndex : Math.max(0, next)}`
     );
   };

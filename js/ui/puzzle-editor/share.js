@@ -3,6 +3,7 @@ import { t } from "../../i18n/index.js";
 import { encodePuzzle, puzzleLink } from "../../modes/custom-puzzle.js";
 import { copyText, revealForCopy } from "../clipboard.js";
 import { button, textInput } from "../components.js";
+import { shareButton } from "../share-sheet.js";
 
 /**
  * @param {{
@@ -31,12 +32,27 @@ export const createEditorShare = ({ dialog, current, keyNow, checkedFor, notice,
     dialog.close();
     onTry(code);
   });
+  // 받는 쪽에 보일 확인 표시: 자동 확인으로 풀 수 있었는지, 만든 사람이 직접 풀어 봤는지
+  const linkFor = code => {
+    const checked = checkedFor(keyNow());
+    return puzzleLink(encodePuzzle({ ...current(), checked }, { checked: true }) ?? code, location.href);
+  };
+  const send = shareButton({
+    id: "puzzle-send",
+    size: "m",
+    iconOnly: true,
+    variant: "default",
+    class: "share-send",
+    url: () => {
+      const code = encodePuzzle(current());
+      return code && !copy.disabled ? linkFor(code) : null;
+    },
+    onFail: () => copy.click(),
+  });
   copy.addEventListener("click", async () => {
     const code = encodePuzzle(current());
     if (!code || copy.disabled) return;
-    // 받는 쪽에 보일 확인 표시: 자동 확인으로 풀 수 있었는지, 만든 사람이 직접 풀어 봤는지
-    const checked = checkedFor(keyNow());
-    const url = puzzleLink(encodePuzzle({ ...current(), checked }, { checked: true }) ?? code, location.href);
+    const url = linkFor(code);
     const copied = await copyText(url);
     // 복사하는 사이 퍼즐을 고쳤거나 대화상자를 닫았으면 알리지 않는다
     if (encodePuzzle(current()) !== code || !dialog.open || !dialog.contains(link)) return;
@@ -50,6 +66,7 @@ export const createEditorShare = ({ dialog, current, keyNow, checkedFor, notice,
   return {
     trial,
     copy,
+    send,
     link,
     /** 지난 링크 칸을 접는다(퍼즐이 바뀌었을 수 있다) */
     hideLink() {
