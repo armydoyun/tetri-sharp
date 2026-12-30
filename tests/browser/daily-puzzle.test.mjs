@@ -210,33 +210,64 @@ for (const [name, breakWorker] of [
   });
 }
 
-test("휴대폰: 오늘의 퍼즐 대화상자는 버튼이 한 줄이고 몸통이 스크롤 없이 들어간다", { timeout: 90_000 }, async () => {
-  for (const locale of ["ko-KR", "en-US"])
-    for (const font of [null, "DejaVu Sans"]) {
-      const { context, page, errors } = await openPage(null, undefined, {
-        locale,
-        viewport: { width: 360, height: 640 },
-        hasTouch: true,
-        isMobile: true,
-      });
-      await page.clock.setFixedTime(new Date("2026-12-25T03:00:00Z"));
-      if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
-      await page.tap("#open-daily-puzzle");
-      await page.locator("#daily-puzzle-play:enabled").waitFor({ timeout: 30_000 });
-      const where = `${locale} ${font ?? "기본 글꼴"}`;
-      assert.deepEqual(await page.evaluate(auditInPage), [], where);
-      const layout = await page.evaluate(() => {
-        const dialog = document.getElementById("daily-puzzle");
-        const body = dialog.querySelector(".dialog-body");
-        return {
-          buttons: [...dialog.querySelectorAll(".dialog-foot > .btn")].map(b => b.getBoundingClientRect().top),
-          scroll: body.scrollHeight - body.clientHeight,
-        };
-      });
-      assert.equal(layout.buttons.length, 3, where);
-      assert.equal(new Set(layout.buttons).size, 1, `${where}: 버튼 셋이 한 줄 ${layout.buttons}`);
-      assert.ok(layout.scroll <= 1, `${where}: 몸통 스크롤 ${layout.scroll}px`);
-      assert.deepEqual(errors, []);
-      await context.close();
-    }
-});
+test(
+  "오늘의 퍼즐 대화상자: 발의 버튼 셋은 안쪽 여백 안에 한 줄로 있고 몸통이 스크롤 없이 들어간다",
+  { timeout: 180_000 },
+  async () => {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1440, 900],
+    ])
+      for (const locale of ["ko-KR", "en-US"])
+        for (const font of [null, "DejaVu Sans"]) {
+          const touch = width < 900;
+          const { context, page, errors } = await openPage(null, undefined, {
+            locale,
+            viewport: { width, height },
+            hasTouch: touch,
+            isMobile: touch,
+          });
+          await page.clock.setFixedTime(new Date("2026-12-25T03:00:00Z"));
+          if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+          await page.click("#open-daily-puzzle");
+          await page.locator("#daily-puzzle-play:enabled").waitFor({ timeout: 30_000 });
+          const where = `${width}×${height} ${locale} ${font ?? "기본 글꼴"}`;
+          assert.deepEqual(await page.evaluate(auditInPage), [], where);
+          const layout = await page.evaluate(() => {
+            const dialog = document.getElementById("daily-puzzle");
+            const body = dialog.querySelector(".dialog-body");
+            const foot = dialog.querySelector(".dialog-foot");
+            const style = getComputedStyle(foot);
+            const rect = foot.getBoundingClientRect();
+            const left = rect.left + parseFloat(style.paddingLeft);
+            const right = rect.right - parseFloat(style.paddingRight);
+            const buttons = [...foot.querySelectorAll(":scope > .btn")].map(button => {
+              const box = button.getBoundingClientRect();
+              const label = button.querySelector(".btn-label");
+              return {
+                name: label.textContent,
+                outside: Math.max(left - box.left, box.right - right),
+                middle: Math.round(box.top + box.height / 2),
+                lines: Math.round(
+                  label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)
+                ),
+                clipped: button.scrollWidth - button.clientWidth,
+              };
+            });
+            return { buttons, scroll: body.scrollHeight - body.clientHeight };
+          });
+          assert.equal(layout.buttons.length, 3, where);
+          for (const { name, outside, lines, clipped } of layout.buttons) {
+            assert.ok(outside <= 0.5, `${where}: "${name}" 버튼이 안쪽 여백을 ${outside}px 넘음`);
+            assert.equal(lines, 1, `${where}: "${name}" 글자가 한 줄`);
+            assert.ok(clipped <= 1, `${where}: "${name}" 글자 잘림 ${clipped}px`);
+          }
+          assert.equal(new Set(layout.buttons.map(b => b.middle)).size, 1, `${where}: 버튼 셋이 한 줄`);
+          assert.ok(layout.scroll <= 1, `${where}: 몸통 스크롤 ${layout.scroll}px`);
+          assert.deepEqual(errors, []);
+          await context.close();
+        }
+  }
+);
