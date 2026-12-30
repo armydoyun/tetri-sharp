@@ -1728,17 +1728,6 @@ export const EN = {
   "두 손가락으로 함께 위로 밀기": "Swipe up with two fingers",
   "몰아 지우기 발동 (그 모드에서만)": "Activate burst (Burst Clear only)",
   모래시계: "Hourglass",
-  "몰아 지우기 (다른 모드)": "Burst Clear (More modes)",
-  "줄을 8개 지우면 게이지가 차고, 그때 발동할 수 있어요.":
-    "Clearing 8 lines fills the gauge. Only then can you activate.",
-  "발동하면 10초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.":
-    "For 10 seconds pieces stop falling on their own. Dropping and locking work as usual.",
-  "가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.":
-    "Full rows sink to the bottom and clear together when time runs out or you get blocked.",
-  "많이 모을수록 점수가 크게 늘어요. 4줄 1,000점, 8줄 3,600점, 12줄 7,800점에 레벨을 곱해요.":
-    "Bigger stacks score far more: 4 lines 1,000, 8 lines 3,600, 12 lines 7,800, each times the level.",
-  "발동 중에는 게이지가 차지 않고, T-spin 점수가 없으며 콤보·백투백은 그대로 남아요.":
-    "During a burst the gauge does not fill, T-spins score nothing extra, and combo and back-to-back are kept.",
 
   // ---- 생존전 ----
   생존전: "Survival",

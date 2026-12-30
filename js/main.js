@@ -1393,8 +1393,6 @@ const helpUI = createHelpUI({
   getSettings: () => (gestureTrainingOn() ? { ...settings, touchMode: "gestures" } : settings),
   isTouch: () => Boolean(gestureTrainingOn()) || touchVisible(settings.touch, isTouchScreen()),
   canStart: () => session.screen === "menu",
-  // 도움말은 터치 기기면 터치 조작을 보여 주므로 안내 문장도 같은 조작으로
-  burstHow: () => activationHint.sentence("BURST"),
   onStart: () => start(findMode("sprint40"), MODERN),
   onIntro: () => start(INTRO_LESSONS[0], MODERN),
   onOpenSettings: tab => {

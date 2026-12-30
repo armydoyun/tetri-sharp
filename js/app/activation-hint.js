@@ -62,8 +62,9 @@ export const createActivationHint = ({ getSettings, getControls }) => {
       const controls = getControls();
       for (const id of /** @type {const} */ (["BURST", "TARGET"])) targets[id].replaceChildren(...parts(id, controls));
     },
-    /** 읽어 주는 문장·도움말 한 줄 @param {"BURST" | "TARGET"} id @param {Controls} [controls] */
-    sentence(id, controls = getControls()) {
+    /** 읽어 주는 문장 @param {"BURST" | "TARGET"} id */
+    sentence(id) {
+      const controls = getControls();
       const a = ACTIVATIONS[id];
       if (controls === "gestures") return a.byGesture;
       if (controls === "touch") return a.byTouch;

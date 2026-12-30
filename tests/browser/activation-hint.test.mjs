@@ -67,7 +67,7 @@ const CODES = {
   [BTN.R180]: "KeyA",
 };
 
-test("키보드: 바꾼 키를 키캡으로 보이고, 게이지가 처음 차면 방법까지 한 번 읽는다 · 도움말", async () => {
+test("키보드: 바꾼 키를 키캡으로 보이고, 게이지가 처음 차면 방법까지 한 번 읽는다 · 도움말에 모드 설명 없음", async () => {
   const { context, page, errors } = await openPage(setup, { keymap: { BURST: ["KeyB"] } }, { frameClock: true });
   try {
     await startBurst(page);
@@ -94,8 +94,13 @@ test("키보드: 바꾼 키를 키캡으로 보이고, 게이지가 처음 차�
     assert.match(await text(page, "burst-value"), /초 남음/);
     assert.deepEqual(await rects(page, ["#board", "#burst-meter"]), before, "발동 중에도 크기·위치 그대로");
 
+    // 도움말은 조작 목록만: 특정 모드를 설명하는 구역은 없다
     await page.click("#open-help");
-    assert.equal(await text(page, "help-burst-how"), "B 키로 발동해요.");
+    assert.deepEqual(await page.locator("#help h3").allTextContents(), [
+      "이렇게 시작해요",
+      "키보드 조작",
+      "편하게 하기",
+    ]);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

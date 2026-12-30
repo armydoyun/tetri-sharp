@@ -17,8 +17,7 @@ import { t } from "../i18n/index.js";
  *   onStart: () => void,
  *   onIntro: () => void,
  *   canStart: () => boolean,
- *   burstHow: () => string,
- * }} options  burstHow: 지금 조작으로 몰아 지우기를 발동하는 방법 한 문장
+ * }} options
  */
 export const createHelpUI = ({
   dialog,
@@ -29,7 +28,6 @@ export const createHelpUI = ({
   onStart,
   onIntro,
   canStart,
-  burstHow,
 }) => {
   const notice = el("p", { class: "notice-slot", role: "status" });
 
@@ -121,23 +119,6 @@ export const createHelpUI = ({
         ...(canStart() ? [el("div", { class: "help-actions" }, intro, start)] : [])
       ),
       section(isTouch() ? t("터치 조작") : t("키보드 조작"), isTouch() ? touchList() : keyList()),
-      section(
-        t("몰아 지우기 (다른 모드)"),
-        el(
-          "ul",
-          { class: "help-tips" },
-          el("li", { text: t("줄을 8개 지우면 게이지가 차고, 그때 발동할 수 있어요.") }),
-          el("li", { id: "help-burst-how", text: burstHow() }),
-          el("li", { text: t("발동하면 10초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.") }),
-          el("li", { text: t("가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.") }),
-          el("li", {
-            text: t("많이 모을수록 점수가 크게 늘어요. 4줄 1,000점, 8줄 3,600점, 12줄 7,800점에 레벨을 곱해요."),
-          }),
-          el("li", {
-            text: t("발동 중에는 게이지가 차지 않고, T-spin 점수가 없으며 콤보·백투백은 그대로 남아요."),
-          })
-        )
-      ),
       section(
         t("편하게 하기"),
         el(
