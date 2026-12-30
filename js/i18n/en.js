@@ -1204,8 +1204,7 @@ export const EN = {
   "{n}위 리플레이 보기": "Watch replay #{n}",
   모드: "Mode",
   "상위 {n}개 기록의 리플레이를 볼 수 있어요": "replays of the top {n} records are available",
-  "상위 {n}개 기록의 리플레이는 이 기능이 생긴 뒤 세운 기록부터 남아요":
-    "Replays of the top {n} records are kept for records set from now on",
+  "상위 {n}개 기록의 리플레이를 남겨요": "replays of the top {n} records are kept",
   "아직 기록이 없어요": "No records yet",
 
   // ---- 연습 ----

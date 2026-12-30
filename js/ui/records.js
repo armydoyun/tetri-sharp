@@ -230,7 +230,7 @@ export const createRecordsUI = ({ dialog, modes, records, trend, playTotals, rep
     notice.textContent = list.length
       ? watchable
         ? `${mode.name} · ${options.find(([id]) => id === rulesId)[1]} — ${t("상위 {n}개 기록의 리플레이를 볼 수 있어요", { n: MAX_RANKED })}`
-        : t("상위 {n}개 기록의 리플레이는 이 기능이 생긴 뒤 세운 기록부터 남아요", { n: MAX_RANKED })
+        : t("상위 {n}개 기록의 리플레이를 남겨요", { n: MAX_RANKED })
       : "";
     const scroll = dialog.querySelector(".dialog-body")?.scrollTop ?? 0;
     // 이 모드·규칙의 최고 기록 리플레이와 같은 블록 순서로 달리기(달릴 수 있을 때만 보인다)

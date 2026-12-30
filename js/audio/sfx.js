@@ -36,6 +36,13 @@ export const limiterCurve = (points = 4097) => {
 export { SOUND_NAMES, SOUND_SETS } from "./sound-sets.js";
 /** @typedef {import("./sound-kit.js").Part} Part */
 
+/** 판이 끝난 까닭 → 소리: 해냈으면(완주·대전 승리) 목표 달성, 실패면 게임 오버, 나머지(시간 종료·도전 끝)는 끝 알림 */
+const finishSound = result => {
+  if (result === "clear" || result === "win") return "clearGoal";
+  if (result === "fail" || result === "echoBlocked") return "gameOver";
+  return "timeUp";
+};
+
 /**
  * 이벤트 한 프레임 분량 → 낼 소리 이름들(순서대로, 중복 없음)
  * @param {any[]} events
@@ -77,7 +84,7 @@ export const soundsFor = events => {
     else if (e.type === "garbage") add("garbage");
     else if (e.type === "practice" && !e.reset) add(e.success ? "success" : "miss");
     else if (e.type === "gameOver") add("gameOver");
-    else if (e.type === "finish") add(e.result === "clear" ? "clearGoal" : "timeUp");
+    else if (e.type === "finish") add(finishSound(e.result));
   }
   return out;
 };
