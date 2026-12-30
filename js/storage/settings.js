@@ -83,6 +83,9 @@ const sanitizeHudStats = raw =>
 /** 터치 조작 방식: buttons(보드 아래 버튼) · gestures(보드를 밀고 두드리기) */
 const TOUCH_MODE_OPTIONS = Object.freeze(["buttons", "gestures"]);
 
+/** 터치 버튼 크기: normal이 기본 높이(css/stage-hud.css) */
+export const TOUCH_SIZE_OPTIONS = Object.freeze(["small", "normal", "large"]);
+
 /** 조작감 프리셋(ms·배율). 처음 하는 사람이 숫자를 몰라도 고를 수 있게 */
 export const HANDLING_PRESETS = Object.freeze({
   relaxed: Object.freeze({ das: 200, arr: 50, sdf: 10 }),
@@ -136,6 +139,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gameSurface: "dark",
   access: Object.freeze(defaultAccess()),
   touchMode: "buttons",
+  touchSize: "normal",
+  /** 터치 버튼 좌우 바꾸기: 이동 버튼과 회전·드롭 버튼의 자리를 맞바꾼다 */
+  touchSwap: false,
   finesseAlert: "off",
   hudStats: DEFAULT_HUD_STATS,
 });
@@ -206,6 +212,8 @@ export const sanitizeSettings = raw => {
     gameSurface: GAME_SURFACE_OPTIONS.includes(s.gameSurface) ? s.gameSurface : "dark",
     access: sanitizeAccess(s.access),
     touchMode: TOUCH_MODE_OPTIONS.includes(s.touchMode) ? s.touchMode : "buttons",
+    touchSize: TOUCH_SIZE_OPTIONS.includes(s.touchSize) ? s.touchSize : "normal",
+    touchSwap: s.touchSwap === true,
     finesseAlert: FINESSE_ALERT_OPTIONS.includes(s.finesseAlert) ? s.finesseAlert : "off",
     hudStats: sanitizeHudStats(s.hudStats),
   };

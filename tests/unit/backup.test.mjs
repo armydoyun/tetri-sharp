@@ -23,7 +23,7 @@ const sampleReplay = () => {
 
 const filledStore = () => {
   const store = createStore(memoryBackend());
-  saveSettings(store, { ...DEFAULT_SETTINGS, volume: 20 });
+  saveSettings(store, { ...DEFAULT_SETTINGS, volume: 20, touchSize: "large", touchSwap: true });
   const records = createRecords(store);
   records.setPlayerName("테스터");
   records.add(SPRINT_40, MODERN, { frames: 3000, lines: 40, pieces: 100, date: "2026-01-01T00:00:00Z" });
@@ -43,6 +43,8 @@ test("백업 → JSON → 다른 브라우저(빈 저장소)로 그대로 옮긴
   const to = createStore(memoryBackend());
   assert.equal(restoreBackup(to, parsed), true);
   assert.equal(loadSettings(to).volume, 20);
+  assert.equal(loadSettings(to).touchSize, "large", "터치 버튼 배치도 함께 옮긴다");
+  assert.equal(loadSettings(to).touchSwap, true);
   const records = createRecords(to);
   assert.equal(records.playerName, "테스터");
   assert.equal(records.best(SPRINT_40, MODERN).frames, 3000);

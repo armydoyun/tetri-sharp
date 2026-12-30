@@ -883,6 +883,7 @@ const settingsUI = createSettingsUI({
     renderKeyHelp();
   },
   onPreviewSound: () => sfx.play("clear2"),
+  touchButtonsShown: () => touchVisible(settings.touch, isTouchScreen()),
   onPreviewTheme: themeId => sfx.preview(soundSetFor(themeId)),
   openedThemes: () => (achievements.unlocked()["secret-sharp"] ? ["sharp"] : []),
   // 모드 이름처럼 시작할 때 만든 글자까지 바꾸려면 다시 불러오는 게 가장 확실하다.
@@ -1386,6 +1387,9 @@ const renderSprintGuide = () => {
 };
 const applyTouch = () => {
   document.body.classList.toggle("touch-on", touchVisible(settings.touch, isTouchScreen()));
+  // 버튼 크기·좌우(설정의 배치 미리보기도 같은 값을 본다)
+  document.body.dataset.touchSize = settings.touchSize;
+  document.body.classList.toggle("touch-swap", settings.touchSwap);
   // 제스처 방식: 보드 아래 버튼 대신 보드를 밀고 두드린다
   document.body.classList.toggle("gestures-mode", gesturesOn());
   gestures.setEnabled((session.screen === "play" || session.screen === "countdown") && gesturesOn());

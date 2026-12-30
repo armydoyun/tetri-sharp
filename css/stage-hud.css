@@ -253,11 +253,35 @@ body[data-screen="replay"] .activation-hint {
   }
 }
 
-/* ---- 터치 버튼: 5×2 고정 격자, 보드와 같은 폭 ---- */
+/* ---- 터치 버튼 크기(설정 "터치 버튼 크기", body[data-touch-size]) ----
+   배치마다 보통 높이(--touch-btn-base)만 정하고, 작게·크게는 거기서 더하고 뺀다. 누르는 곳은 늘 44px 이상.
+   설정의 배치 미리보기(css/settings.css)도 같은 값을 줄여서 쓴다 */
+body {
+  --touch-btn-base: 56px;
+  --touch-grow: 0px;
+  --touch-icon: 22px;
+  --touch-btn: max(44px, calc(var(--touch-btn-base) + var(--touch-grow)));
+}
+
+body[data-touch-size="small"] {
+  --touch-grow: -10px;
+  --touch-icon: 19px;
+}
+
+body[data-touch-size="large"] {
+  --touch-grow: 10px;
+  --touch-icon: 26px;
+}
+
+/* ---- 터치 버튼: 5×2 고정 격자, 보드와 같은 폭 ----
+   "좌우 바꾸기"(body.touch-swap)는 거울처럼: 이동은 오른쪽 끝, 하드 드롭·회전은 그 왼쪽, 홀드는 오른쪽,
+   일시정지·다시 시작은 왼쪽 끝. 좌우 화살표와 반시계·시계의 순서는 그대로다 */
 .touchpad {
-  --touch-btn: 56px;
   display: none;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas:
+    "hold ccw r180 cw pause"
+    "left soft hard right restart";
   gap: var(--space-2);
   width: 100%;
   touch-action: none;
@@ -265,6 +289,25 @@ body[data-screen="replay"] .activation-hint {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+body.touch-swap .touchpad {
+  grid-template-areas:
+    "pause ccw r180 cw hold"
+    "restart hard left soft right";
+}
+
+.touchpad [data-touch="HOLD"] { grid-area: hold; }
+.touchpad [data-touch="CCW"] { grid-area: ccw; }
+.touchpad [data-touch="R180"] { grid-area: r180; }
+.touchpad [data-touch="CW"] { grid-area: cw; }
+.touchpad [data-touch="PAUSE"] { grid-area: pause; }
+.touchpad [data-touch="LEFT"] { grid-area: left; }
+.touchpad [data-touch="SOFT"] { grid-area: soft; }
+.touchpad [data-touch="HARD"] { grid-area: hard; }
+.touchpad [data-touch="RIGHT"] { grid-area: right; }
+.touchpad [data-touch="RESTART"] { grid-area: restart; }
+/* 몰아 지우기 발동·대상 바꾸기는 모드가 겹치지 않아 같은 칸을 쓴다 */
+.touchpad :is([data-touch="BURST"], [data-touch="TARGET"]) { grid-area: mode; }
 
 body.touch-on:not(.gestures-mode):is([data-screen="play"], [data-screen="countdown"]) .touchpad {
   display: grid;
@@ -287,7 +330,7 @@ body[data-screen="replay"] .touchpad {
   background: var(--surface);
   box-shadow: inset 0 -4px 0 var(--ledge-color);
   color: var(--text);
-  font-size: 22px;
+  font-size: var(--touch-icon);
   transition: background-color var(--dur) var(--ease);
 }
 
@@ -309,20 +352,27 @@ body[data-screen="replay"] .touchpad {
 }
 
 /* 발동 버튼은 몰아 지우기에서만, 대상 바꾸기는 생존전에서만. 다른 모드의 5×2 배치는 그대로고,
-   그 모드만 오른쪽에 두 줄짜리 한 칸을 더한다(두 모드는 겹치지 않는다) */
+   그 모드만 회전·드롭 쪽 끝에 두 줄짜리 한 칸을 더한다(두 모드는 겹치지 않는다) */
 .touchpad :is([data-touch="BURST"], [data-touch="TARGET"]) {
   display: none;
 }
 
 body:is(.has-burst, .is-melee) .touchpad {
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    "hold ccw r180 cw pause mode"
+    "left soft hard right restart mode";
+}
+
+body.touch-swap:is(.has-burst, .is-melee) .touchpad {
+  grid-template-areas:
+    "mode pause ccw r180 cw hold"
+    "mode restart hard left soft right";
 }
 
 body.has-burst .touchpad [data-touch="BURST"],
 body.is-melee .touchpad [data-touch="TARGET"] {
   display: flex;
-  grid-column: 6;
-  grid-row: 1 / span 2;
   height: auto;
 }
 
