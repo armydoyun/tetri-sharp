@@ -26,6 +26,13 @@ test("줄 삭제 종류마다 다른 소리, B2B·콤보는 덧붙인다", () =>
   assert.deepEqual(soundsFor([lock({ combo: 40, lines: 1 })]), ["clear1", "combo12"]);
 });
 
+test("승리는 완주와 같은 소리, 실패는 게임 오버 소리", () => {
+  const sound = result => soundsFor([{ type: "finish", result }]);
+  for (const result of ["clear", "win"]) assert.deepEqual(sound(result), ["clearGoal"], result);
+  for (const result of ["fail", "echoBlocked"]) assert.deepEqual(sound(result), ["gameOver"], result);
+  for (const result of ["timeUp", "comboBreak", "rewind"]) assert.deepEqual(sound(result), ["timeUp"], result);
+});
+
 test("고르는 소리는 모두 정의돼 있다", () => {
   const lock = o => ({ type: "lock", lines: 0, tspin: "none", perfect: false, b2b: false, combo: -1, ...o });
   const all = [

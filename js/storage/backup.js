@@ -8,7 +8,7 @@ import { MELEE_STATS_KEY, sanitizeMeleeStats } from "./melee-stats.js";
 import { PRACTICE_PROGRESS_KEY, sanitizePracticeProgress } from "./practice-progress.js";
 import { EXPEDITION_PROGRESS_KEY, sanitizeExpeditionProgress } from "./expedition-progress.js";
 import { TIME_SHIFT_PROGRESS_KEY, sanitizeTimeShiftProgress } from "./time-shift-progress.js";
-import { SPRINT_HISTORY_KEY, sanitizeSprintHistory } from "./sprint-history.js";
+import { TREND_KEY, sanitizeTrend } from "./trend.js";
 import { ACHIEVEMENTS_KEY, ACHIEVEMENT_TOTALS_KEY, sanitizeAchievements, sanitizeTotals } from "./achievements.js";
 import { RULE_SLOTS_KEY, sanitizeRuleSlots } from "./rule-slots.js";
 import { CUSTOM_PUZZLES_KEY, mergeCustomPuzzles, sanitizeCustomPuzzles } from "./custom-puzzles.js";
@@ -45,7 +45,7 @@ const BACKUP_KEYS = Object.freeze([
   PRACTICE_PROGRESS_KEY,
   EXPEDITION_PROGRESS_KEY,
   TIME_SHIFT_PROGRESS_KEY,
-  SPRINT_HISTORY_KEY,
+  TREND_KEY,
   ACHIEVEMENTS_KEY,
   ACHIEVEMENT_TOTALS_KEY,
   RULE_SLOTS_KEY,
@@ -75,7 +75,7 @@ const shortText = v => (typeof v === "string" ? v.slice(0, MAX_TEXT) : undefined
 
 /**
  * 파일에서 읽은 값을 검사해 저장해도 되는 항목만 남긴다. 백업 파일이 아니면 null.
- * @returns {null | { date: string, data: Record<string, any>, summary: { records: number, replays: number, puzzles: number, practice: number, attempts: number } }}
+ * @returns {null | { date: string, data: Record<string, any>, summary: { records: number, replays: number, puzzles: number, practice: number, trend: number } }}
  */
 export const parseBackup = (raw, findMode) => {
   if (!isPlainObject(raw) || raw.app !== APP || raw.kind !== BACKUP_KIND || raw.v !== BACKUP_VERSION) return null;
@@ -101,7 +101,7 @@ export const parseBackup = (raw, findMode) => {
     data[EXPEDITION_PROGRESS_KEY] = sanitizeExpeditionProgress(src[EXPEDITION_PROGRESS_KEY]);
   if (Array.isArray(src[TIME_SHIFT_PROGRESS_KEY]))
     data[TIME_SHIFT_PROGRESS_KEY] = sanitizeTimeShiftProgress(src[TIME_SHIFT_PROGRESS_KEY]);
-  if (src[SPRINT_HISTORY_KEY] !== undefined) data[SPRINT_HISTORY_KEY] = sanitizeSprintHistory(src[SPRINT_HISTORY_KEY]);
+  if (src[TREND_KEY] !== undefined) data[TREND_KEY] = sanitizeTrend(src[TREND_KEY]);
   if (src[ACHIEVEMENTS_KEY] !== undefined) data[ACHIEVEMENTS_KEY] = sanitizeAchievements(src[ACHIEVEMENTS_KEY]);
   if (src[ACHIEVEMENT_TOTALS_KEY] !== undefined)
     data[ACHIEVEMENT_TOTALS_KEY] = sanitizeTotals(src[ACHIEVEMENT_TOTALS_KEY]);
@@ -172,7 +172,7 @@ export const parseBackup = (raw, findMode) => {
       replays: replayCount,
       puzzles: data["puzzle:cleared"]?.length ?? 0,
       practice: Object.keys(data[PRACTICE_PROGRESS_KEY] ?? {}).length,
-      attempts: Object.values(data[SPRINT_HISTORY_KEY] ?? {}).reduce((count, attempts) => count + attempts.length, 0),
+      trend: Object.values(data[TREND_KEY] ?? {}).reduce((count, runs) => count + runs.length, 0),
     },
   };
 };

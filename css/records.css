@@ -193,3 +193,76 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---- 기록 추이: 판이 0·1개여도 같은 크기. 위쪽이 좋은 기록 ---- */
+.trend h3,
+.trend-help {
+  margin: var(--space-3) 0 0;
+}
+
+.trend-help {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.trend-plot {
+  position: relative;
+  height: 96px;
+  margin: var(--space-2) 0;
+  border: var(--border-w) solid var(--border);
+  background: var(--surface-3);
+}
+
+.trend-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trend-plot p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+.trend-line,
+.trend-last {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-last {
+  stroke-width: 7;
+}
+
+.trend-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.trend-stats dt,
+.trend-date {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.trend-stats dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.trend-stats dd.trend-date {
+  font-weight: 500;
+}

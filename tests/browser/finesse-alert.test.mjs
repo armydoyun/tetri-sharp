@@ -100,7 +100,7 @@ test("실수하면 다시 시작: 새 판이 시작되고 그만둔 판은 기�
     await drop(page, false);
     assert.equal(await text(page, "hud-pieces"), "1");
     const stored = await page.evaluate(() =>
-      ["records", "replay:last", "sprint:history"].map(key => localStorage.getItem(`tetrisharp:${key}`))
+      ["records", "replay:last", "records:trend"].map(key => localStorage.getItem(`tetrisharp:${key}`))
     );
     assert.ok(
       stored.every(v => !v || v === "{}" || v === "null"),

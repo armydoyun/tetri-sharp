@@ -12,16 +12,20 @@ import { MODERN } from "../../js/rules/presets.js";
 
 /** 앱이 고르는 시드를 고정한다. 0.01이면 쉬움·3명에서 내가 가만히 있어도 상대 하나가 먼저 탈락한다. */
 const RANDOM = 0.01;
-const setup = ({ random, touchMode }) => {
+const setup = ({ random, touchMode, effects }) => {
   Math.random = () => random;
   localStorage.setItem("tetrisharp:welcomeSeen", "true");
   localStorage.setItem(
     "tetrisharp:settings",
-    JSON.stringify({ access: { countdown: "off" }, ...(touchMode && { touchMode }) })
+    JSON.stringify({
+      access: { countdown: "off" },
+      ...(touchMode && { touchMode }),
+      ...(effects && { visual: { effects } }),
+    })
   );
 };
-const open = ({ random = RANDOM, touchMode, ...options } = {}) =>
-  openPage(setup, { random, touchMode }, { frameClock: true, ...options });
+const open = ({ random = RANDOM, touchMode, effects, ...options } = {}) =>
+  openPage(setup, { random, touchMode, effects }, { frameClock: true, ...options });
 
 /** 같은 판을 앱 없이 계산한다: 아무것도 누르지 않고 끝까지 */
 const expected = () => {
@@ -158,6 +162,35 @@ test("CPU 대전 화면 → 생존전: 상대 탈락 → 내 순위 → 결과·
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
+  }
+});
+
+test("상대가 탈락하면 그 작은 판 테두리만 잠깐 깜빡이고, 효과를 끄거나 동작을 줄이면 깜빡이지 않는다", async () => {
+  const { firstKo } = expected();
+  for (const { effects, motion } of [{}, { effects: "off" }, { effects: "reduced" }, { motion: "reduce" }]) {
+    const app = await open({ effects });
+    try {
+      const { page } = app;
+      if (motion) await page.emulateMedia({ reducedMotion: motion });
+      await choose(page, "easy");
+      const before = await rects(page, ["#board", "#melee-panel", ".melee-foe"]);
+      const seen = await page.evaluate(ko => {
+        let lit = 0;
+        for (let i = 0; i < ko + 60; i++) {
+          window.advanceFrame();
+          if (document.querySelector(".melee-foe.is-out.is-hit")) lit++;
+        }
+        return { lit, left: document.querySelectorAll(".melee-foe.is-out.is-hit").length };
+      }, firstKo);
+      const expectFlash = !effects && !motion;
+      assert.equal(seen.lit > 0, expectFlash, JSON.stringify({ effects, motion, seen }));
+      assert.ok(seen.lit <= 12, String(seen.lit));
+      assert.equal(seen.left, 0);
+      assert.deepEqual(await rects(page, ["#board", "#melee-panel", ".melee-foe"]), before);
+      assert.deepEqual(app.errors, []);
+    } finally {
+      await app.context.close();
+    }
   }
 });
 

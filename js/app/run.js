@@ -40,7 +40,6 @@ export const countdownFrames = settings => COUNTDOWN_FRAMES[settings.access.coun
  *   store: any,
  *   records: any,
  *   replays: any,
- *   sprintHistory: any,
  *   puzzleProgress: () => any,
  *   achievements: () => any,
  *   panels: Record<string, HTMLElement>,
@@ -76,7 +75,6 @@ export const createRun = ({
   store,
   records,
   replays,
-  sprintHistory,
   puzzleProgress,
   achievements,
   panels,
@@ -209,7 +207,7 @@ export const createRun = ({
       m.family === "sprint" &&
       !target &&
       !session.finishedSprintHere &&
-      AMOUNT_FAMILIES.sprint.every(s => !sprintHistory.rulesIds(s).length && !records.rulesIdsFor(s).length);
+      AMOUNT_FAMILIES.sprint.every(s => !records.rulesIdsFor(s).length);
     sprintGuide.reset();
     puzzleReview.reset();
     session.failedPuzzleMove = null;

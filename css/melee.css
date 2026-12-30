@@ -88,6 +88,11 @@ body.is-melee .melee-panel {
   border-color: var(--accent);
 }
 
+/* 공격을 주고받거나 탈락한 순간: 테두리 색만 잠깐 바꾼다(크기는 그대로). 대상 테두리보다 뒤에 둔다 */
+.melee-foe.is-hit {
+  border-color: var(--text);
+}
+
 .melee-board {
   display: block;
   width: 100%;

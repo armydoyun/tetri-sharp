@@ -1,12 +1,12 @@
 // 기록 화면(대화상자): 모드 × 규칙별 상위 10개, 1위 기록의 리플레이 보기.
 // 표는 늘 10줄이라 고르는 조건이 바뀌어도 대화상자 크기가 그대로다(원칙 2).
-import { recentSprintMedian } from "../storage/sprint-history.js";
-import { formatDate, formatScore, formatTime } from "../modes/format.js";
+import { formatDate, formatScore } from "../modes/format.js";
 import { PRESET_LIST } from "../rules/presets.js";
 import { ruleLabel } from "../i18n/rule-label.js";
 import { recordKey } from "../storage/records.js";
 import { MAX_RANKED } from "../replay/replay.js";
 import { el, fieldRow } from "./dom.js";
+import { renderTrend } from "./trend-chart.js";
 import { fillDialog } from "./dialog-frame.js";
 import { button, textInput } from "./components.js";
 import { dropdown } from "./select.js";
@@ -50,47 +50,12 @@ const renderPlayTotals = totals => {
   );
 };
 
-const renderSprintHistory = (runs, personalBest) => {
-  const median = recentSprintMedian(runs);
-  const maximum = Math.max(1, ...runs.filter(run => run.cleared).map(run => run.frames));
-  const bars = runs.map(({ frames, cleared }, index) => {
-    const value = cleared ? formatTime(frames) : t("미완주");
-    const label = t("{n}번째 판 · {value}", { n: index + 1, value });
-    const bar = el(
-      "li",
-      { class: cleared ? "" : "sprint-dnf", title: label },
-      el("span", { class: "sr-only", text: label })
-    );
-    bar.style.setProperty("--run-height", cleared ? `${Math.max(9, (frames / maximum) * 100)}%` : "9%");
-    return bar;
-  });
-  return el(
-    "details",
-    { class: "field-section sprint-history", id: "sprint-history" },
-    el("summary", { text: t("최근 20판") }),
-    el("p", {
-      text: t("개인 최고 {best} · 최근 완주 최대 5회의 중앙값 {median}", {
-        best: personalBest ? formatTime(personalBest.frames) : "—",
-        median: median === null ? "—" : formatTime(median),
-      }),
-    }),
-    runs.length
-      ? el(
-          "div",
-          {},
-          el("ol", { class: "sprint-history-chart" }, ...bars),
-          el("p", { text: t("왼쪽부터 오래된 순서 · 낮을수록 빠름 · 빈 막대는 미완주") })
-        )
-      : el("p", { text: t("이 기능이 추가된 뒤부터 최근 판이 쌓여요.") })
-  );
-};
-
 /**
  * @param {{
  *   dialog: HTMLDialogElement,
  *   modes: readonly any[],
  *   records: ReturnType<typeof import("../storage/records.js").createRecords>,
- *   sprintHistory: ReturnType<typeof import("../storage/sprint-history.js").createSprintHistory>,
+ *   trend: ReturnType<typeof import("../storage/trend.js").createTrend>,
  *   playTotals: ReturnType<typeof import("../storage/play-totals.js").createPlayTotals>,
  *   replayFor: (key: string, entry: any) => any,
  *   onWatch: (replay: any) => void,
@@ -98,27 +63,14 @@ const renderSprintHistory = (runs, personalBest) => {
  *   onRace: (modeId: string, rulesId: string) => void,
  * }} options
  */
-export const createRecordsUI = ({
-  dialog,
-  modes,
-  records,
-  sprintHistory,
-  playTotals,
-  replayFor,
-  onWatch,
-  canRace,
-  onRace,
-}) => {
+export const createRecordsUI = ({ dialog, modes, records, trend, playTotals, replayFor, onWatch, canRace, onRace }) => {
   let modeId = "sprint40";
   let rulesId = "modern";
   const notice = el("p", { class: "notice-slot", role: "status", id: "records-notice" });
 
   /** 이 모드에서 고를 수 있는 규칙: 프리셋 + 기록이 있는 Custom 조합 */
   const ruleOptions = mode => {
-    const ids =
-      mode.family === "sprint"
-        ? [...new Set([...records.rulesIdsFor(mode), ...sprintHistory.rulesIds(mode)])]
-        : records.rulesIdsFor(mode);
+    const ids = records.rulesIdsFor(mode);
     const customs = ids.filter(id => !PRESET_LIST.some(p => p.id === id));
     return [
       ...PRESET_LIST.map(p => [p.id, ruleLabel(p.name)]),
@@ -271,14 +223,14 @@ export const createRecordsUI = ({
       ...(list.length
         ? [el("table", { class: "records-table" }, el("thead", {}, head), el("tbody", {}, ...rows))]
         : [empty]),
-      ...(mode.family === "sprint" ? [renderSprintHistory(sprintHistory.list(mode, rules), list[0])] : []),
+      renderTrend(mode, trend.list(mode, rules)),
       renderPlayTotals(playTotals.read())
     );
     const watchable = replays.filter(Boolean).length;
     notice.textContent = list.length
       ? watchable
         ? `${mode.name} · ${options.find(([id]) => id === rulesId)[1]} — ${t("상위 {n}개 기록의 리플레이를 볼 수 있어요", { n: MAX_RANKED })}`
-        : t("상위 {n}개 기록의 리플레이는 이 기능이 생긴 뒤 세운 기록부터 남아요", { n: MAX_RANKED })
+        : t("상위 {n}개 기록의 리플레이를 남겨요", { n: MAX_RANKED })
       : "";
     const scroll = dialog.querySelector(".dialog-body")?.scrollTop ?? 0;
     // 이 모드·규칙의 최고 기록 리플레이와 같은 블록 순서로 달리기(달릴 수 있을 때만 보인다)

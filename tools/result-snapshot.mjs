@@ -734,7 +734,6 @@ const CASES = {
     await snap("두 번째 결과");
   }),
   "sprint40-over-midway": fromRun(() => journal({ id: "sprint40", player: botPlayer({ dropAfter: 1100 }) }), {
-    storage: { "sprint:history": { modern: { plays: 1 } } },
     probes: true,
   }),
   "sprint40-over-before-split": fromRun(() => journal({ id: "sprint40", player: botPlayer({ dropAfter: 300 }) }), {
