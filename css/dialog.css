@@ -182,9 +182,21 @@
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
 }
 
+/* 좁으면 글자 폭대로 놓고, 넓은 글꼴에서 모자라면 아랫줄로 내린다 */
 @media (max-width: 760px) {
   .dialog-foot:has(#puzzle-trial):has(> .share-send) {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .dialog-foot:has(#puzzle-trial):has(> .share-send) > .notice-slot {
+    flex: 1 0 100%;
+  }
+
+  .dialog-foot:has(#puzzle-trial):has(> .share-send) > .btn:not(.btn-icon-only) {
+    --btn-px: var(--space-2);
+    flex: 1 0 auto;
   }
 }
 
