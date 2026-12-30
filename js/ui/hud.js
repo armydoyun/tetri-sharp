@@ -108,6 +108,7 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
   const burstLabel = $("burst-label");
   const burstValue = $("burst-value");
   const burstBar = /** @type {HTMLProgressElement} */ ($("burst-bar"));
+  const burstHint = $("burst-hint");
   const burstButton = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="BURST"]'));
   let splitPulse;
   let lastHud;
@@ -132,6 +133,8 @@ export const createHud = ({ read, onSceneProgress, shouldMeasure }) => {
     const ready = !running && burst.gauge >= BURST_GAUGE;
     const state = running ? "active" : ready ? "ready" : "charging";
     if (burstMeter.dataset.state !== state) burstMeter.dataset.state = state;
+    // 발동 중에는 안내를 가리되 자리는 남긴다
+    burstHint.classList.toggle("is-invisible", running);
     setText(burstLabel, running ? t("모은 줄 {n}", { n: burst.rows }) : t("게이지"));
     setText(
       burstValue,

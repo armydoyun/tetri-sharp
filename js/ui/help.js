@@ -17,7 +17,8 @@ import { t } from "../i18n/index.js";
  *   onStart: () => void,
  *   onIntro: () => void,
  *   canStart: () => boolean,
- * }} options
+ *   burstHow: () => string,
+ * }} options  burstHow: 지금 조작으로 몰아 지우기를 발동하는 방법 한 문장
  */
 export const createHelpUI = ({
   dialog,
@@ -28,6 +29,7 @@ export const createHelpUI = ({
   onStart,
   onIntro,
   canStart,
+  burstHow,
 }) => {
   const notice = el("p", { class: "notice-slot", role: "status" });
 
@@ -125,6 +127,7 @@ export const createHelpUI = ({
           "ul",
           { class: "help-tips" },
           el("li", { text: t("줄을 8개 지우면 게이지가 차고, 그때 발동할 수 있어요.") }),
+          el("li", { id: "help-burst-how", text: burstHow() }),
           el("li", { text: t("발동하면 10초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.") }),
           el("li", { text: t("가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.") }),
           el("li", {
