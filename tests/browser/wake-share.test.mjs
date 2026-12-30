@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { encodePuzzle, PUZZLE_CELLS } from "../../js/modes/custom-puzzle.js";
 import { encodePack } from "../../js/modes/puzzle-pack.js";
 import { auditInPage } from "../helpers/ui-audit.mjs";
+import { botDailyReplay } from "../helpers/daily.mjs";
 import { openPage, clickHome, url, browser } from "../helpers/app-harness.mjs";
 import { clickHomeMode } from "../helpers/ui-scenarios.mjs";
 
@@ -221,3 +222,97 @@ for (const [width, height] of [
     assert.deepEqual(problems, []);
   });
 }
+
+const SIZES = [
+  [360, 640],
+  [390, 844],
+  [844, 390],
+  [1440, 900],
+];
+
+/** 지금 화면을 기본 글꼴과 DejaVu Sans로 검수한다 */
+const auditBothFonts = async (page, where) => {
+  const problems = [];
+  for (const font of ["", ':root { --font-ui: "DejaVu Sans"; }']) {
+    const style = font ? await page.addStyleTag({ content: font }) : null;
+    await page.waitForTimeout(50);
+    const found = await page.evaluate(auditInPage);
+    problems.push(...found.map(p => `${where} ${font ? "DejaVu" : "기본"}: ${p}`));
+    await style?.evaluate(el => el.remove());
+  }
+  return problems;
+};
+
+test("오늘의 도전: 기록이 있는 대화상자에 넘침·잘림·겹침 없음(공유창 있음·없음)", { timeout: 120000 }, async () => {
+  const date = "2026-12-25";
+  const replay = botDailyReplay(date);
+  const key = `${replay.mode}|modern`;
+  const storage = {
+    "tetrisharp:records": { [key]: [{ ...replay.result, date }] },
+    "tetrisharp:replay:best": { [key]: [replay] },
+  };
+  const init = ({ storage, share }) => {
+    for (const [name, value] of Object.entries(storage)) localStorage.setItem(name, JSON.stringify(value));
+    Object.defineProperty(navigator, "share", { value: share ? async () => {} : undefined });
+  };
+  const problems = [];
+  for (const share of [true, false]) {
+    for (const locale of ["ko-KR", "en-US"]) {
+      for (const [width, height] of SIZES) {
+        const { context, page, errors } = await openPage(
+          init,
+          { storage, share },
+          {
+            locale,
+            viewport: { width, height },
+            hasTouch: width < 900,
+          }
+        );
+        await page.clock.setFixedTime(new Date(2026, 11, 25, 12));
+        await clickHomeMode(page, "daily");
+        await page.locator("#daily-code").waitFor();
+        assert.equal(await page.locator("#daily-send").count(), share ? 1 : 0);
+        const where = `${locale} ${width}×${height} ${share ? "공유" : "복사만"}`;
+        problems.push(...(await auditBothFonts(page, where)));
+        await page.locator("#daily-link").scrollIntoViewIfNeeded();
+        problems.push(...(await auditBothFonts(page, `${where} 아래`)));
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("시간차 공유창: 넘침·잘림·겹침 없음", { timeout: 120000 }, async () => {
+  const problems = [];
+  const init = () => {
+    localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } }));
+    Object.defineProperty(navigator, "share", { value: async () => {} });
+  };
+  for (const locale of ["ko-KR", "en-US"]) {
+    for (const [width, height] of SIZES) {
+      const { context, page, errors } = await openPage(init, undefined, {
+        locale,
+        frameClock: true,
+        viewport: { width, height },
+        hasTouch: width < 900,
+      });
+      const advance = () => page.evaluate(() => window.advanceFrame());
+      await clickHomeMode(page, "time-shift-1");
+      await page.click('[data-time-shift-stage="time-shift-1"]');
+      await advance();
+      for (const key of ["ArrowLeft", "Space", "ArrowRight", "Space"]) {
+        await page.keyboard.press(key);
+        await advance();
+        if (key === "Space") await advance();
+      }
+      await page.click('#results [data-action="export"]');
+      await page.locator("#time-shift-send").waitFor();
+      problems.push(...(await auditBothFonts(page, `${locale} ${width}×${height}`)));
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+});
