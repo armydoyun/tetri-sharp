@@ -125,7 +125,12 @@
   }
 
   .records-table :is(th, td):first-child {
-    width: 34px;
+    width: 42px;
+  }
+
+  /* 영어 "Place"가 두 줄로 끊기지 않게 */
+  .records-table th:first-child {
+    padding-inline: 0;
   }
 
   .records-table :is(th, td):last-child {
