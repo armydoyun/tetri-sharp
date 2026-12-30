@@ -401,7 +401,8 @@ test("대화상자: 열면 맨 위부터 보이고, 끝까지 내려도 마지�
       let bottom = 0;
       for (const e of body.querySelectorAll("*")) {
         const r = e.getBoundingClientRect();
-        if (r.height) bottom = Math.max(bottom, r.bottom);
+        // 접힌 <details> 안은 보이지 않지만 상자 크기는 잡힌다 → 보이는 것만 잰다
+        if (r.height && e.checkVisibility()) bottom = Math.max(bottom, r.bottom);
       }
       return body.getBoundingClientRect().bottom - bottom;
     });

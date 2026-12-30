@@ -301,7 +301,7 @@ test("네트워크 없이 단일 HTML에서 백업을 확인하고 안전하게 
     await page.click("#ask-ok");
     await page.waitForFunction(() => document.getElementById("menu-notice")?.textContent.includes("저장하지 못했어요"));
     assert.match(messages[0], /기록 1개, 리플레이 2개/);
-    assert.match(messages[0], /퍼즐 완료 0개 · 훈련 완료 0개 · 스프린트 시도 0개/);
+    assert.match(messages[0], /퍼즐 완료 0개 · 훈련 완료 0개 · 추이 그래프 0판/);
     assert.equal(await best(page), "");
     assert.equal(await page.locator("#watch-last").isDisabled(), true);
 
