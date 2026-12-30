@@ -741,7 +741,7 @@ export const EN = {
   "{mode} 시작 레벨": "{mode} starting level",
   "{name} · 레벨 {n}": "{name} · Level {n}",
   "150줄 · 레벨 {n}에서 시작": "150 lines · starts at level {n}",
-  "레벨 {n}에서 시작 · 막힐 때까지": "Starts at level {n} · until you top out",
+  "레벨 {n}에서 시작 · 막힐 때까지": "Starts at level {n}",
   "시작 레벨({levels})을 골라요. 지운 줄이 따라잡을 때까지 그 레벨이에요. 랭크·모드 업적은 레벨 1만 줘요.":
     "Pick a starting level ({levels}). It holds until your lines catch up. Ranks and mode achievements: level 1 only.",
   생존: "Survival",
@@ -758,7 +758,7 @@ export const EN = {
   "레벨 999까지 · 500부터 20G": "Up to level 999 · 20G from 500",
   "쓰레기 {n}줄을 가장 빨리 파내기": "Dig {n} garbage lines fast",
   "올라오는 쓰레기 줄 버티기 · 줄을 지우면 막아요": "Survive rising garbage · clearing lines blocks it",
-  "10줄마다 빨라지며 막힐 때까지": "Speeds up every 10 lines until you top out",
+  "10줄마다 빨라지며 막힐 때까지": "Faster every 10 lines",
   "남은 줄": "Lines left",
   "남은 시간": "Time left",
   "남은 쓰레기": "Garbage left",

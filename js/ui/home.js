@@ -328,7 +328,7 @@ export const createHome = ({
           /** @type {HTMLElement | null} */ ($(`amount-${family}`))?.focus({ preventScroll: true });
         },
       });
-      return el("div", { class: "mode-choice", "data-family": family }, row, picker);
+      return el("div", { class: byLevel ? "mode-choice is-level" : "mode-choice", "data-family": family }, row, picker);
     };
     $("mode-list").replaceChildren(familyRow("sprint"), familyRow("endless"), versusRow());
     $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
