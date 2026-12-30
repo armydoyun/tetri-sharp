@@ -30,7 +30,7 @@ const GO_FRAMES = 20; // "GO!" — 이 동안에는 이미 플레이 중
  *   renderKeyHelp: () => void,
  *   renderSprintGuide: () => void,
  *   announce: (event: any) => void,
- *   announceText: (lines: string[]) => void,
+ *   announceText: (lines: string[], overCountdown?: boolean) => void,
  *   feedback: (events: any[]) => void,
  *   restartForFinesse: () => void,
  * }} deps
@@ -101,7 +101,7 @@ export const createLoop = ({
     // 끝난 판(마지막 피스의 실수)은 결과를 남긴다. 새 판이 시작되므로 이번 프레임의 나머지는 버린다
     if (alert === "restart" && !session.game.state.over) {
       restartForFinesse();
-      announceText([t("피네스 +{n}", { n: extra }), t("다시 시작")]);
+      announceText([t("피네스 +{n}", { n: extra }), t("다시 시작")], true);
       sfx.play("miss");
       return;
     }

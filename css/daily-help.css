@@ -194,6 +194,81 @@
   min-width: 0;
 }
 
+/* 오늘의 퍼즐: [판 | 이름·난이도 / 설명·피스]. 좁으면 설명·피스는 판 아래 폭 전체(좁은 칸에서 길게 늘어져 몸통이 잘리지 않게) */
+.daily-puzzle-split {
+  grid-template-areas:
+    "board head"
+    "board rest";
+  grid-template-rows: auto 1fr;
+  row-gap: var(--space-2);
+}
+
+.daily-puzzle-split .daily-puzzle-board {
+  grid-area: board;
+}
+
+.daily-puzzle-head {
+  grid-area: head;
+}
+
+.daily-puzzle-rest {
+  grid-area: rest;
+}
+
+@media (max-width: 420px) {
+  .daily-puzzle-split {
+    grid-template-areas:
+      "board head"
+      "rest rest";
+    grid-template-rows: auto auto;
+  }
+}
+
+/* 발의 버튼이 셋(지난 퍼즐 · 플레이 · 닫기): 알림은 윗줄, 버튼은 한 줄 오른쪽에 — 두 개용 격자에서는 닫기가 셋째 줄로 밀린다 */
+#daily-puzzle .dialog-foot {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+
+#daily-puzzle .dialog-foot > .btn {
+  --btn-px: var(--space-3);
+}
+
+@media (min-width: 561px) {
+  /* 넓으면 알림이 버튼 왼쪽 */
+  #daily-puzzle .dialog-foot > :not(.notice-slot):first-of-type {
+    grid-column: 2;
+  }
+}
+
+/* 좁으면 발을 flex로: 격자의 빈 첫 칸이 틈만큼 밀지 않는다. 글꼴이 넓어 한 줄에 안 들어가면
+   안쪽 여백을 넘지 않고 아랫줄로 내려간다 */
+@media (max-width: 560px) {
+  #daily-puzzle .dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  #daily-puzzle .dialog-foot > .notice-slot {
+    flex: 1 0 100%;
+  }
+
+  #daily-puzzle .dialog-foot > .btn {
+    --btn-px: var(--space-2);
+  }
+}
+
+/* 가장 좁은 휴대폰(320px)에서도 영어·넓은 글꼴의 버튼 셋이 한 줄 */
+@media (max-width: 340px) {
+  #daily-puzzle .dialog-foot {
+    column-gap: var(--space-1);
+  }
+
+  #daily-puzzle .dialog-foot > .btn {
+    --btn-px: var(--space-1);
+  }
+}
+
 /* 좁은 화면에서도 알림 줄의 자리를 남긴다(dialog-compact.css는 빈 알림을 감춘다) */
 #daily-puzzle .dialog-foot > .notice-slot:empty {
   display: block;
@@ -213,6 +288,8 @@
 @media (orientation: landscape) and (max-height: 400px) {
   #daily-puzzle .daily-puzzle-body {
     gap: var(--space-2);
+    /* 낮은 화면은 아래 여백을 줄여야 스크롤 없이 들어간다 */
+    padding-bottom: var(--space-1);
   }
 
   #daily-puzzle .daily-puzzle-picker .select {

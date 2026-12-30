@@ -111,45 +111,42 @@ export const createDailyPuzzleUI = ({ dialog, solver, progress, getVisual, onPla
     const levels = [1, 2, 3].map(dailyPuzzleLevel);
     const difficultyText = (planning, execution) => t("판단 {planning} · 조작 {execution}", { planning, execution });
     const piecesLabel = () => el("p", { class: "field-help", text: t("피스 순서") });
-    // 생성 중·날짜를 바꿀 때 대화상자 크기가 그대로이게, 가장 긴 문구로 채운 보이지 않는 정보 칸을 겹쳐 둔다
-    const sizer = el(
-      "div",
-      { class: "daily-puzzle-info is-invisible", "aria-hidden": "true" },
-      stack("h3", "", texts.names),
-      stack("p", "field-help", levels),
-      stack(
-        "p",
-        "field-help",
-        levels.flatMap(planning => levels.map(execution => difficultyText(planning, execution)))
-      ),
-      stack("p", "field-help", texts.types),
-      stack("p", "field-help", texts.goals),
-      el("div", {}, piecesLabel(), el("p", { class: "num", text: LONGEST_PIECES }))
+    // 생성 중·날짜를 바꿀 때 대화상자 크기가 그대로이게, 가장 긴 문구로 채운 보이지 않는 정보 칸을 겹쳐 둔다.
+    // 정보는 두 덩어리(이름·난이도 / 설명·피스)다: 좁은 화면에서는 둘째 덩어리가 판 아래 폭 전체를 쓴다
+    const slot = (area, sizer, info) =>
+      el(
+        "div",
+        { class: `daily-puzzle-slot daily-puzzle-${area}` },
+        el("div", { class: "daily-puzzle-info is-invisible", "aria-hidden": "true" }, ...sizer),
+        el("div", { class: "daily-puzzle-info" }, ...info)
+      );
+    const head = slot(
+      "head",
+      [
+        stack("h3", "", texts.names),
+        stack("p", "field-help", levels),
+        stack(
+          "p",
+          "field-help",
+          levels.flatMap(planning => levels.map(execution => difficultyText(planning, execution)))
+        ),
+      ],
+      [title, level, difficulty]
+    );
+    const rest = slot(
+      "rest",
+      [
+        stack("p", "field-help", texts.types),
+        stack("p", "field-help", texts.goals),
+        el("div", {}, piecesLabel(), el("p", { class: "num", text: LONGEST_PIECES })),
+      ],
+      [detail, objective, el("div", {}, piecesLabel(), pieces)]
     );
     const body = el(
       "div",
       { class: "daily-puzzle-body" },
       el("div", { class: "daily-puzzle-picker" }, el("span", { class: "field-label", text: dateLabel }), datePicker),
-      el(
-        "div",
-        { class: "daily-puzzle-layout" },
-        canvas,
-        el(
-          "div",
-          { class: "daily-puzzle-slot" },
-          sizer,
-          el(
-            "div",
-            { class: "daily-puzzle-info" },
-            title,
-            level,
-            difficulty,
-            detail,
-            objective,
-            el("div", {}, piecesLabel(), pieces)
-          )
-        )
-      )
+      el("div", { class: "daily-puzzle-layout daily-puzzle-split" }, canvas, head, rest)
     );
     const openArchive = button({
       id: "daily-puzzle-archive",

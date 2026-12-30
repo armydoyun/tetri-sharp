@@ -585,3 +585,96 @@ test("리플레이: 끝까지 보면 재생 단추가 '다시 재생'이 되고,
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("휴대폰 리플레이: 360×640에서 안내 줄이 있어도 한 화면에 들어간다", async () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL("../fixtures/sprint-pb.json", import.meta.url), "utf8"));
+  const wrong = structuredClone(fixture.replay);
+  wrong.result.score += 1;
+  // 내 판(장면 연습까지 도구 4개), 받은 링크(안내 1줄), 결과가 다른 링크(안내 2줄)
+  const cases = [
+    ["own", ""],
+    ["link", `#replay=${await encodeReplayCode(fixture.replay, "친구")}`],
+    ["mismatch", `#replay=${await encodeReplayCode(wrong, "친구")}`],
+  ];
+  for (const locale of ["ko-KR", "en-US"])
+    for (const font of [null, "DejaVu Sans"])
+      for (const [kind, hash] of cases) {
+        const context = await browser.newContext({
+          locale,
+          viewport: { width: 360, height: 640 },
+          hasTouch: true,
+          isMobile: true,
+        });
+        await context.addInitScript(replay => {
+          localStorage.setItem("tetrisharp:replay:last", JSON.stringify(replay));
+        }, fixture.replay);
+        const page = await context.newPage();
+        await page.goto(url + hash);
+        await page.waitForFunction(() => document.documentElement.dataset.ready === "1");
+        if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+        if (kind === "own") await clickHome(page, "#watch-last");
+        await page.waitForFunction(() => document.body.dataset.screen === "replay");
+        await page.waitForTimeout(100);
+        const where = `${locale} ${font ?? "기본 글꼴"} ${kind}`;
+        if (kind !== "own") assert.equal(await visible(page, "replay-note"), true, where);
+        const size = await page.evaluate(() => ({
+          page: document.documentElement.scrollHeight,
+          screen: innerHeight,
+          bar: document.getElementById("replay-bar").getBoundingClientRect().bottom,
+        }));
+        assert.ok(size.page <= size.screen && size.bar <= size.screen, `${where}: ${JSON.stringify(size)}`);
+        await context.close();
+      }
+});
+
+test("휴대폰 리플레이: 진행 막대 표시는 모양은 작아도 위아래 32px 띠에서 눌린다", async () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL("../fixtures/sprint-pb.json", import.meta.url), "utf8"));
+  const { context, page, errors } = await openPage(
+    replay => localStorage.setItem("tetrisharp:replay:last", JSON.stringify(replay)),
+    fixture.replay,
+    { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }
+  );
+  await clickHome(page, "#watch-last");
+  await page.locator(".replay-mark").first().waitFor();
+  const position = () => page.locator("#replay-progress").evaluate(input => Number(input.value));
+  const geometry = await page.evaluate(() => {
+    const rect = el => el.getBoundingClientRect().toJSON();
+    return {
+      marks: [...document.querySelectorAll(".replay-mark")].map(rect),
+      strip: rect(document.getElementById("replay-markers")),
+      close: rect(document.querySelector('[data-replay="exit"]')),
+      input: rect(document.getElementById("replay-progress")),
+    };
+  });
+  const mark = geometry.marks[3];
+  assert.ok(mark.height <= 7 && mark.width <= 8, "표시 모양은 그대로");
+  // 띠의 위 끝: 닫기 단추 바로 아래. 아래 끝: 막대 바로 위. 둘 사이가 32px 이상
+  const top = geometry.close.bottom + 1;
+  const bottom = geometry.input.top - 1;
+  assert.ok(geometry.input.top - geometry.close.bottom >= 32, JSON.stringify(geometry.strip));
+  const x = mark.x + mark.width / 2;
+  await page.touchscreen.tap(x, mark.y + mark.height / 2);
+  const selected = await position();
+  assert.ok(selected > 0);
+  for (const [dx, y] of [
+    [0, top],
+    [0, bottom],
+    [7, top],
+    [-7, bottom],
+  ]) {
+    await page.locator("#replay-progress").fill("0");
+    await page.touchscreen.tap(x + dx, y);
+    assert.equal(await position(), selected, `표시에서 (${dx}, ${Math.round(y - mark.y)})px`);
+  }
+  // 띠는 둘레 조작을 가리지 않는다
+  // 막대는 터치 보호 칸(.range-gesture)이 덮고 있다
+  const hit = (px, py) =>
+    page.evaluate(
+      ([px, py]) => document.elementFromPoint(px, py)?.closest("button, input, .range-gesture")?.outerHTML ?? "",
+      [px, py]
+    );
+  assert.match(await hit(geometry.close.x + 10, geometry.close.bottom - 1), /data-replay="exit"/);
+  assert.match(await hit(x, geometry.input.top + 1), /range-gesture|id="replay-progress"/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

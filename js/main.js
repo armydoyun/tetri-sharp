@@ -331,13 +331,23 @@ const keyHelp = createKeyHelp({
   padConnected: () => Boolean(padRef?.connected),
 });
 const keysOf = keyHelp.keysOf;
+/** 마지막에 누른 것: 패드를 꽂은 채 키보드를 쓸 수 있다. 아직 아무것도 안 눌렀으면 null @type {"keys" | "pad" | null} */
+let lastUsed = null;
 /** 지금 쓰는 조작 수단(터치 판정 함수는 아래에 있어 부를 때 읽는다) */
 const currentControls = () => {
   if (gesturesOn()) return "gestures";
   if (touchVisible(settings.touch, isTouchScreen())) return "touch";
-  return padRef?.connected ? "pad" : "keys";
+  return padRef?.connected && lastUsed !== "keys" ? "pad" : "keys";
 };
 const activationHint = createActivationHint({ getSettings: () => settings, getControls: currentControls });
+/** @param {"keys" | "pad"} used */
+const noteInput = used => {
+  if (lastUsed === used) return;
+  lastUsed = used;
+  activationHint.render();
+};
+// 게임패드 메뉴 조작이 목록에 보내는 키 이벤트(js/app/system-input.js)는 사람이 누른 것이 아니다
+window.addEventListener("keydown", e => e.isTrusted && noteInput("keys"), true);
 const renderKeyHelp = () => {
   keyHelp.render();
   activationHint.render();
@@ -481,7 +491,7 @@ const hudView = createHud({
   onSceneProgress: state => sceneView.updateSplitProgress(state),
   shouldMeasure: () =>
     session.screen === "play" &&
-    Boolean(hasHintControls(session.mode) || session.mode.timeShift || session.mode.objective),
+    Boolean(hasHintControls(session.mode) || session.mode.timeShift || session.mode.objective || session.mode.practice),
 });
 
 // ---- 화면 흐름(js/app/run.js) ----
@@ -1383,7 +1393,12 @@ const applyTouch = () => {
 coarse?.addEventListener?.("change", applyTouch);
 noHover?.addEventListener?.("change", applyTouch);
 
-const pad = createGamepad({ onSystem: handleSystem, onMenu: handlePadMenu, getMap: () => padBindings });
+const pad = createGamepad({
+  onSystem: handleSystem,
+  onMenu: handlePadMenu,
+  onUse: () => noteInput("pad"),
+  getMap: () => padBindings,
+});
 padRef = pad;
 
 // ---- 도움말 · 처음 오신 분 안내 ----

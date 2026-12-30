@@ -93,12 +93,15 @@
   overflow-wrap: anywhere;
 }
 
+/* 안내(보낸 사람·결과 다름)는 제목 아래 줄: 따로 한 줄을 만들면 작은 화면에서 리플레이가 한 화면을 넘는다 */
 .replay-note {
+  flex-basis: 100%;
   margin: 0;
   padding-left: var(--space-2);
   border-left: 2px solid var(--border-strong);
   color: var(--text-dim);
-  font-size: var(--text-m);
+  font-size: var(--text-s);
+  line-height: 1.3;
 }
 
 .replay-note:empty {

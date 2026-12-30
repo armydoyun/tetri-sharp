@@ -40,6 +40,25 @@
   margin-left: -4px;
 }
 
+/* 터치: 표시 모양은 그대로 두고, 막대 위 띠 전체(높이 32px 이상)를 누를 곳으로 — 띠를 누르면 가장 가까운 표시로 간다
+   (js/app/replay-player.js). 위로는 정보 줄 아래 빈 자리(9px), 아래로는 막대까지의 간격(4px)만 쓴다. */
+@media (pointer: coarse) {
+  .replay-markers {
+    position: relative;
+  }
+
+  .replay-markers:has(> :only-child) {
+    padding-top: 9px;
+  }
+
+  .replay-markers:not(:empty)::before {
+    content: "";
+    position: absolute;
+    inset: -9px -8px -4px;
+    pointer-events: auto;
+  }
+}
+
 /* 누르기 쉽게 보이지 않는 여유를 둔다 */
 .replay-mark::before {
   content: "";
