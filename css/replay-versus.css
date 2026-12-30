@@ -211,6 +211,11 @@ body[data-battle-replay] .replay-info {
     grid-auto-columns: minmax(0, 1fr);
   }
 
+  /* 버튼이 둘 이하면(대전·생존전·일반 다시 보기) 넘김 버튼 옆자리에 그대로 둔다 */
+  .replay-actions:not(:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]))) {
+    flex-basis: auto;
+  }
+
   .replay-bar .replay-actions .btn {
     --btn-px: 2px;
     --btn-gap: 4px;
