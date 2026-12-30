@@ -148,6 +148,8 @@ export const createMelee = ({ me, mode, seed, source }) => {
         target: /** @type {number | null} */ (null),
         /** 마지막으로 내게 쓰레기를 보낸 사람(KO를 가져간다) */
         lastAttacker: /** @type {number | null} */ (null),
+        /** 나와 공격을 주고받았거나 탈락한 마지막 프레임(작은 판 테두리 깜빡임). 판 진행에는 쓰지 않는다 */
+        hitFrame: /** @type {number | null} */ (null),
         bot:
           index && !source
             ? createBot({ game, rotation, level: { ...mode.melee, style }, seed: (seed + index * 0x9e37) >>> 0 })
@@ -191,6 +193,8 @@ export const createMelee = ({ me, mode, seed, source }) => {
       const to = players[p.target];
       to.game.state.garbage.pending += g.outgoing;
       to.lastAttacker = p.index;
+      if (p === own) to.hitFrame = me.state.frame;
+      else if (to === own) p.hitFrame = me.state.frame;
       g.outgoing = 0;
       // 무작위는 한 번 보낼 때마다 대상을 새로 고른다
       if (p !== own || STRATEGIES[state.strategy].id === "random") choose(p);
@@ -205,6 +209,7 @@ export const createMelee = ({ me, mode, seed, source }) => {
     for (const p of dead) {
       p.alive = false;
       p.rank = before;
+      p.hitFrame = me.state.frame;
     }
     for (const p of dead) {
       if (p.lastAttacker === null) continue;

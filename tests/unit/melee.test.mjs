@@ -193,6 +193,32 @@ test("순위: 내가 막히면 그때 남은 인원이 순위이고, 같은 프�
   assert.equal(tied.mode.summary(tied.me.state).title, "4위");
 });
 
+test("테두리 깜빡임 시각: 나와 주고받은 상대와 탈락한 상대에만 남고, CPU끼리의 공격은 남기지 않는다", () => {
+  const { players, step, me } = stage({ count: 7 });
+  const hits = () => players.slice(1).filter(p => p.hitFrame !== null);
+  players[2].target = 3;
+  players[2].game.state.garbage.outgoing = 2;
+  step();
+  assert.deepEqual(hits(), []);
+
+  me.state.garbage.outgoing = 4;
+  const [to] = [players[players[0].target]];
+  step();
+  assert.deepEqual(hits(), [to]);
+  assert.equal(to.hitFrame, me.state.frame);
+
+  const from = players.slice(1).find(p => p !== to);
+  from.target = 0;
+  from.game.state.garbage.outgoing = 1;
+  step();
+  assert.equal(from.hitFrame, me.state.frame);
+
+  const dead = players.slice(1).find(p => p !== to && p !== from);
+  dead.game.state.over = "blockOut";
+  step();
+  assert.equal(dead.hitFrame, me.state.frame);
+});
+
 test("마지막까지 남으면 승리(1위)", () => {
   const { players, me, mode, step } = stage({ count: 3 });
   step();
