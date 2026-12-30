@@ -161,6 +161,20 @@ export const createReplayPlayer = deps => {
     if (session.screen === "replay") renderTimelineMarks();
   }).observe(replayMarkers);
 
+  // 터치에서는 표시 띠 전체가 누를 곳(css/replay-timeline.css): 표시를 빗나가도 옆 16px 안의 가장 가까운 것을 누른다
+  replayMarkers.addEventListener("click", e => {
+    if (e.target !== replayMarkers) return;
+    let nearest = null;
+    let best = Infinity;
+    for (const mark of /** @type {NodeListOf<HTMLButtonElement>} */ (replayMarkers.querySelectorAll(".replay-mark"))) {
+      const r = mark.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const distance = Math.hypot(dx, e.clientY - (r.top + r.height / 2));
+      if (Math.abs(dx) <= 16 && distance < best) [nearest, best] = [mark, distance];
+    }
+    nearest?.click();
+  });
+
   // 리플레이 조작 줄의 실제 높이: 휴대폰 세로에서 보드가 남는 높이를 정확히 쓰게 한다(css/replay-versus.css).
   // 조작 줄 높이는 언어·화면 폭에 따라 240~300px로 달라 고정값으로 빼면 보드가 너무 작아지거나 화면을 넘친다.
   new ResizeObserver(() => {

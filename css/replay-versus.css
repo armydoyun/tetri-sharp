@@ -200,6 +200,28 @@ body[data-battle-replay] .replay-info {
   }
 }
 
+/* 휴대폰·세로 태블릿 리플레이의 도구 버튼(장면 연습·공유·퍼즐로·달리기)은 한 줄: 긴 이름은 칸 안에서 두 줄로 꺾는다.
+   여러 줄로 흩어지면 360×640에서 화면을, 844×390에서 조작 칸을 넘친다 */
+@media (max-width: 900px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+  .replay-actions {
+    /* 자리가 있으면(세로 태블릿) 프레임 버튼 옆에, 없으면 아랫줄 전체에 */
+    flex: 1 1 280px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  /* 버튼이 둘 이하면(대전·생존전·일반 다시 보기) 넘김 버튼 옆자리에 그대로 둔다 */
+  .replay-actions:not(:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]))) {
+    flex-basis: auto;
+  }
+
+  .replay-bar .replay-actions .btn {
+    --btn-px: 2px;
+    --btn-gap: 4px;
+  }
+}
+
 .time-shift-overview {
   display: grid;
   gap: var(--space-3);

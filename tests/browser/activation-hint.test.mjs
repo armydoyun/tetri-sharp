@@ -34,11 +34,11 @@ const startMelee = async (page, count = 7) => {
   await frames(page, 1);
 };
 
-/** 안내 줄의 글자(화살표 키캡은 아이콘 이름으로) */
+/** 보이는 안내 줄의 글자(화살표 키캡은 아이콘 이름으로) */
 const hint = (page, id) =>
   page.evaluate(
     id =>
-      [...document.getElementById(id).children].map(
+      [...document.querySelector(`#${id} > :not(.is-invisible)`).children].map(
         node => node.textContent || node.querySelector("[aria-label]")?.getAttribute("aria-label") || node.localName
       ),
     id
@@ -48,7 +48,7 @@ const hint = (page, id) =>
 const onTop = (page, id) =>
   page.evaluate(id => {
     const root = document.getElementById(id);
-    const parts = [...root.children];
+    const parts = [...root.querySelector(":scope > :not(.is-invisible)").children];
     return (
       parts.length > 0 &&
       parts.every(part => {
@@ -143,6 +143,60 @@ test("게임패드를 연결하면 설정한 버튼으로, 빼면 다시 키로"
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
+  }
+});
+
+/** 가짜 게임패드 하나를 꽂는다. press(i)는 i번 버튼을 한 프레임 눌렀다 뗀다 */
+const plugPad = async page => {
+  await page.evaluate(() => {
+    const pad = { index: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0] };
+    window.pads = [pad];
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => window.pads });
+  });
+  await frames(page, 1);
+};
+const pressPad = async (page, button) => {
+  for (const pressed of [true, false]) {
+    await page.evaluate(([i, down]) => (window.pads[0].buttons[i].pressed = down), [button, pressed]);
+    await frames(page, 1);
+  }
+};
+
+test("게임패드를 꽂은 채 키보드를 쓰면 마지막에 누른 쪽의 방법을 보이고, 크기·위치는 그대로", async () => {
+  // 생존전 대상 바꾸기: 키는 긴 것 둘, 패드는 하나 — 겹쳐 두므로 바뀌어도 안내 줄과 그 아래가 움직이지 않는다
+  for (const [start, id, keymap, padmap, keys, padded] of [
+    [startBurst, "burst-hint", { BURST: ["ShiftRight", "ControlRight"] }, { BURST: [5] }, 3, ["RB", "발동"]],
+    [startMelee, "melee-target-hint", { TARGET: ["KeyT"] }, { TARGET: [6, 7] }, 2, ["LT", "RT", "대상 바꾸기"]],
+  ]) {
+    const { context, page, errors } = await openPage(setup, { keymap, padmap }, { frameClock: true });
+    try {
+      await start(page);
+      const boxes = () => rects(page, ["#board", `#${id}`, `#${id === "burst-hint" ? "burst-meter" : "melee-foes"}`]);
+      await plugPad(page);
+      assert.deepEqual(await hint(page, id), padded, "막 꽂으면 패드");
+      const before = await boxes();
+
+      await page.keyboard.press("ShiftLeft");
+      assert.equal((await hint(page, id)).length, keys, "키보드를 누르면 키");
+      assert.deepEqual(await boxes(), before);
+
+      await pressPad(page, 4);
+      assert.deepEqual(await hint(page, id), padded, "패드를 누르면 다시 패드");
+      assert.deepEqual(await boxes(), before);
+
+      // 스틱을 기울여도 패드. 기운 채로 있는 것은 새로 누른 것이 아니다
+      await page.keyboard.press("ShiftLeft");
+      await page.evaluate(() => (window.pads[0].axes = [-1, 0]));
+      await frames(page, 1);
+      assert.deepEqual(await hint(page, id), padded);
+      await page.keyboard.press("ShiftLeft");
+      await frames(page, 2);
+      assert.equal((await hint(page, id)).length, keys, "기운 스틱이 키보드를 이기지 않는다");
+      assert.deepEqual(await page.evaluate(auditInPage), []);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
   }
 });
 

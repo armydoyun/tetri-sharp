@@ -204,11 +204,8 @@ body.has-burst .burst-meter {
 
 /* 발동·대상 바꾸기 방법(js/app/activation-hint.js): 작은 키캡 높이(18px)는 늘 잡아 조작 수단이 바뀌어도 한 줄은 같다 */
 .activation-hint {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 2px var(--space-1);
+  display: grid;
+  align-items: start;
   min-width: 0;
   min-height: 18px;
   margin: 0;
@@ -217,6 +214,17 @@ body.has-burst .burst-meter {
   line-height: 1.4;
   text-align: end;
   word-break: keep-all;
+}
+
+/* 키보드·게임패드 안내를 같은 칸에 겹친다(보이는 것은 지금 것 하나) */
+.activation-hint-line {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px var(--space-1);
+  min-width: 0;
 }
 
 .activation-hint .icon {

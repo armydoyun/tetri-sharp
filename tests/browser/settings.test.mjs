@@ -607,3 +607,34 @@ test("모바일 테마: 목록 끝을 골라도 미리보기와 재생·소리 �
     }
   }
 });
+
+test("설정 블록 색: 선택지 이름은 좁은 칸·넓은 글꼴에서도 한 줄이다", async () => {
+  for (const [width, height] of [
+    [844, 390],
+    [1440, 900],
+    [768, 1024],
+  ]) {
+    const { context, page, errors } = await openPage(null, undefined, { locale: "en-US", viewport: { width, height } });
+    await page.addStyleTag({ content: ':root { --font-ui: "DejaVu Sans"; }' });
+    await page.click("#open-settings");
+    await page.click('#settings .dialog-tabs [data-value="visual"]');
+    const lines = await page.locator("#set-palette > button").evaluateAll(buttons =>
+      buttons.map(button => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return [button.textContent, new Set([...range.getClientRects()].map(r => Math.round(r.top))).size];
+      })
+    );
+    assert.deepEqual(
+      lines,
+      [
+        ["Theme", 1],
+        ["Color-safe", 1],
+        ["Custom", 1],
+      ],
+      `${width}×${height}`
+    );
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

@@ -454,73 +454,97 @@ test("휴대폰: 일시정지·결과 카드가 잘리지 않고, 리플레이 �
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(url);
-    assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
+    // 가끔 30초를 넘긴 적이 있는데 원인을 모른다: 실패하면 어느 단계였고 화면이 어땠는지 남긴다
+    let step = "첫 화면";
+    const describe = () =>
+      page.evaluate(() => ({
+        screen: document.body.dataset.screen,
+        ready: document.documentElement.dataset.ready,
+        visibility: document.visibilityState,
+        time: document.getElementById("hud-time")?.textContent,
+        pieces: document.getElementById("hud-pieces")?.textContent,
+        dialogs: [...document.querySelectorAll("dialog[open]")].map(d => d.id),
+        buttons: [...document.querySelectorAll("#pause .btn, #confirm .btn, #results .actions .btn, .replay-bar .btn")]
+          .filter(b => b.checkVisibility({ visibilityProperty: true }))
+          .map(b => b.textContent.trim()),
+      }));
+    try {
+      await page.goto(url);
+      assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
 
-    /** 버튼이 화면 안에 다 보이고, 가운데를 누르면 그 버튼이 눌리는가 */
-    const reachable = async (selector, scroll = false) => {
-      const unreachable = [];
-      for (const button of await page.locator(`${selector}:visible`).all()) {
-        if (scroll) await button.scrollIntoViewIfNeeded();
-        const problem = await button.evaluate(el => {
-          const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-          return inside && !!hit && el.contains(hit) ? null : el.textContent.trim() || el.getAttribute("aria-label");
-        });
-        if (problem) unreachable.push(problem);
+      /** 버튼이 화면 안에 다 보이고, 가운데를 누르면 그 버튼이 눌리는가 */
+      const reachable = async (selector, scroll = false) => {
+        const unreachable = [];
+        for (const button of await page.locator(`${selector}:visible`).all()) {
+          if (scroll) await button.scrollIntoViewIfNeeded();
+          const problem = await button.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const inside = r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+            return inside && !!hit && el.contains(hit) ? null : el.textContent.trim() || el.getAttribute("aria-label");
+          });
+          if (problem) unreachable.push(problem);
+        }
+        return unreachable;
+      };
+      /** 글자가 한 줄을 넘게 꺾인 버튼 라벨 */
+      const wrappedLabels = selector =>
+        page.$$eval(selector, els =>
+          els
+            .filter(el => el.checkVisibility())
+            .filter(el => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)
+            .map(el => el.textContent.trim())
+        );
+
+      step = "판 시작";
+      await page.tap('[data-mode="sprint40"]');
+      await page.waitForFunction(() => document.body.dataset.screen === "play");
+      await page.tap('[data-touch="PAUSE"]');
+      await page.waitForFunction(() => document.body.dataset.screen === "paused");
+      assert.deepEqual(await reachable("#pause .btn"), [], `일시정지 버튼이 다 보인다 · ${where}`);
+
+      step = "확인 대화상자";
+      await page.tap('#pause [data-action="menu"]');
+      assert.deepEqual(await reachable("#confirm .btn"), [], `확인 버튼이 다 보인다 · ${where}`);
+      await page.tap('[data-confirm="cancel"]');
+      await page.tap('#pause [data-action="resume"]');
+      await page.waitForFunction(() => document.body.dataset.screen === "play");
+      step = "판 끝내기";
+      const hardDrop = page.locator('[data-touch="HARD"]');
+      for (let i = 0; i < 40 && (await hardDrop.isVisible()); i++) {
+        try {
+          await hardDrop.tap({ timeout: 1000 });
+        } catch (error) {
+          if ((await page.evaluate(() => document.body.dataset.screen)) !== "results") throw error;
+        }
       }
-      return unreachable;
-    };
-    /** 글자가 한 줄을 넘게 꺾인 버튼 라벨 */
-    const wrappedLabels = selector =>
-      page.$$eval(selector, els =>
-        els
-          .filter(el => el.checkVisibility())
-          .filter(el => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)
-          .map(el => el.textContent.trim())
+      await page.waitForFunction(() => document.body.dataset.screen === "results");
+      assert.deepEqual(await reachable("#results .actions .btn"), [], `결과 버튼이 다 보인다 · ${where}`);
+      assert.deepEqual(
+        await wrappedLabels("#results .actions .btn-label"),
+        [],
+        `결과 버튼 글자가 꺾이지 않는다 · ${where}`
       );
+      assert.equal(await page.locator("#results-stats").isVisible(), true, `결과 통계가 보인다 · ${where}`);
 
-    await page.tap('[data-mode="sprint40"]');
-    await page.waitForFunction(() => document.body.dataset.screen === "play");
-    await page.tap('[data-touch="PAUSE"]');
-    await page.waitForFunction(() => document.body.dataset.screen === "paused");
-    assert.deepEqual(await reachable("#pause .btn"), [], `일시정지 버튼이 다 보인다 · ${where}`);
-
-    await page.tap('#pause [data-action="menu"]');
-    assert.deepEqual(await reachable("#confirm .btn"), [], `확인 버튼이 다 보인다 · ${where}`);
-    await page.tap('[data-confirm="cancel"]');
-    await page.tap('#pause [data-action="resume"]');
-    await page.waitForFunction(() => document.body.dataset.screen === "play");
-    const hardDrop = page.locator('[data-touch="HARD"]');
-    for (let i = 0; i < 40 && (await hardDrop.isVisible()); i++) {
-      try {
-        await hardDrop.tap({ timeout: 1000 });
-      } catch (error) {
-        if ((await page.evaluate(() => document.body.dataset.screen)) !== "results") throw error;
-      }
+      step = "리플레이 열기";
+      await page.goto(url);
+      await tapHome(page, "#watch-last");
+      await page.waitForFunction(() => document.body.dataset.screen === "replay");
+      await page.waitForTimeout(100);
+      step = "리플레이 검사";
+      const board = await page.locator("#board").boundingBox();
+      // 알아볼 수 있는지는 판(10칸) 폭으로 본다 — 옆 홀드·다음 칸 폭은 화면마다 다르다(휴대폰 세로 2칸, 5차 검수 G2).
+      // 68px = 예전 기준(캔버스 110px, 16칸 중 10칸)과 같은 판 폭
+      const cols = Math.round((board.width / board.height) * 22);
+      const field = (board.width * 10) / cols;
+      assert.ok(field >= 68 && board.height >= 150, `리플레이 판 ${field}×${board.height}(${cols}칸) · ${where}`);
+      assert.deepEqual(await reachable(".replay-bar .btn", true), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      const state = await describe().catch(String);
+      throw new Error(`${where} · ${step}: ${JSON.stringify({ state, errors })}\n${error.message}`, { cause: error });
     }
-    await page.waitForFunction(() => document.body.dataset.screen === "results");
-    assert.deepEqual(await reachable("#results .actions .btn"), [], `결과 버튼이 다 보인다 · ${where}`);
-    assert.deepEqual(
-      await wrappedLabels("#results .actions .btn-label"),
-      [],
-      `결과 버튼 글자가 꺾이지 않는다 · ${where}`
-    );
-    assert.equal(await page.locator("#results-stats").isVisible(), true, `결과 통계가 보인다 · ${where}`);
-
-    await page.goto(url);
-    await tapHome(page, "#watch-last");
-    await page.waitForFunction(() => document.body.dataset.screen === "replay");
-    await page.waitForTimeout(100);
-    const board = await page.locator("#board").boundingBox();
-    // 알아볼 수 있는지는 판(10칸) 폭으로 본다 — 옆 홀드·다음 칸 폭은 화면마다 다르다(휴대폰 세로 2칸, 5차 검수 G2).
-    // 68px = 예전 기준(캔버스 110px, 16칸 중 10칸)과 같은 판 폭
-    const cols = Math.round((board.width / board.height) * 22);
-    const field = (board.width * 10) / cols;
-    assert.ok(field >= 68 && board.height >= 150, `리플레이 판 ${field}×${board.height}(${cols}칸) · ${where}`);
-    assert.deepEqual(await reachable(".replay-bar .btn", true), [], `리플레이 조작이 스크롤로 다 닿는다 · ${where}`);
-    assert.deepEqual(errors, []);
     await context.close();
   }
 });

@@ -287,6 +287,8 @@
 .choice > button {
   --seg-size: auto;
   --seg-min: var(--seg-base);
+  /* 좌우 여백은 작게: 글자는 가운데라 모양은 같고, 넓은 글꼴에서 "Color-safe"가 두 줄로 꺾이지 않는다 */
+  --seg-px: var(--space-1);
   --seg-py: 3px;
   white-space: normal;
   word-break: keep-all;
