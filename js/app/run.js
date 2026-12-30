@@ -161,7 +161,8 @@ export const createRun = ({
     $("session-title").classList.remove("is-secret");
     $("mode-objective-text").textContent = next === "menu" || next === "replay" ? "" : modeObjective(session.mode);
     $("time-shift-preview-status").textContent = "";
-    if ((session.mode.timeShift || session.mode.objective) && next !== "menu") hudView.measureSideHud();
+    const { timeShift, objective, practice } = session.mode;
+    if ((timeShift || objective || practice) && next !== "menu") hudView.measureSideHud();
   };
 
   /** @param {boolean} [initial] 처음 열 때 @param {boolean} [keepFocus] 포커스는 옮기지 않는다(대화상자를 닫고 다시 그릴 때) */

@@ -165,10 +165,12 @@ export const connectedPads = () => {
 
 /**
  * 연결된 모든 패드를 합쳐 읽는다. 시스템·메뉴 버튼은 새로 눌린 순간에만 알린다.
- * @param {{ onSystem: (action: string) => void, onMenu: (action: string) => void, getMap?: () => ReturnType<typeof compilePadmap> }} options
+ * onUse는 버튼이나 스틱을 새로 누른 순간에 부른다(지금 패드를 쓰는지 알리는 용도). 누르고 있거나 기운 채면 다시 부르지 않는다.
+ * @param {{ onSystem: (action: string) => void, onMenu: (action: string) => void, onUse?: () => void, getMap?: () => ReturnType<typeof compilePadmap> }} options
  */
-export const createGamepad = ({ onSystem, onMenu, getMap = () => DEFAULT_COMPILED }) => {
+export const createGamepad = ({ onSystem, onMenu, onUse = () => {}, getMap = () => DEFAULT_COMPILED }) => {
   let held = 0;
+  let prevDown = new Set();
   let prevSystem = new Set();
   let prevMenu = new Set();
   let connected = 0;
@@ -185,13 +187,20 @@ export const createGamepad = ({ onSystem, onMenu, getMap = () => DEFAULT_COMPILE
       held = 0;
       const system = new Set();
       const menu = new Set();
+      const down = new Set();
       const compiled = getMap();
       for (const pad of list) {
         const r = readPad(pad, compiled);
+        for (const i of pressedButtons(pad)) down.add(`${pad.index} ${i}`);
+        (pad.axes ?? []).slice(0, 2).forEach((value, i) => {
+          if (Math.abs(value) > DEADZONE) down.add(`${pad.index} axis${i} ${Math.sign(value)}`);
+        });
         held |= r.held;
         r.system.forEach(a => system.add(a));
         r.menu.forEach(a => menu.add(a));
       }
+      if ([...down].some(key => !prevDown.has(key))) onUse();
+      prevDown = down;
       for (const a of system) if (!prevSystem.has(a)) onSystem(a);
       for (const a of menu) if (!prevMenu.has(a)) onMenu(a);
       prevSystem = system;

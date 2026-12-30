@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import { build } from "../../tools/build.mjs";
 import { launchOptions } from "../helpers/browser.mjs";
 import { openPage } from "../helpers/app-harness.mjs";
+import { auditInPage } from "../helpers/ui-audit.mjs";
 import { dailyPuzzleTitle } from "../../js/modes/daily-puzzle.js";
 import { generateDay } from "../../js/modes/daily-puzzle-generation.js";
 
@@ -139,6 +140,8 @@ test("본편 오늘의 퍼즐: 날짜 시드로 플레이하고 새로고침 뒤
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await play.tap();
   await page.locator("#ask-ok").tap();
+  // 첫 피스는 첫 프레임에서 나오고, 그 전에 누른 힌트는 무시된다(부하가 크면 탭이 프레임보다 먼저 닿는다)
+  await page.waitForFunction(() => document.querySelector("#hud-time").textContent !== "0:00.00");
   await page.tap("#downstack-hint");
   await page.locator("#downstack-status").filter({ hasText: "첫 수 · 홀드한 뒤" }).waitFor();
   assert.deepEqual(errors, []);
@@ -206,3 +209,34 @@ for (const [name, breakWorker] of [
     await context.close();
   });
 }
+
+test("휴대폰: 오늘의 퍼즐 대화상자는 버튼이 한 줄이고 몸통이 스크롤 없이 들어간다", { timeout: 90_000 }, async () => {
+  for (const locale of ["ko-KR", "en-US"])
+    for (const font of [null, "DejaVu Sans"]) {
+      const { context, page, errors } = await openPage(null, undefined, {
+        locale,
+        viewport: { width: 360, height: 640 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      await page.clock.setFixedTime(new Date("2026-12-25T03:00:00Z"));
+      if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+      await page.tap("#open-daily-puzzle");
+      await page.locator("#daily-puzzle-play:enabled").waitFor({ timeout: 30_000 });
+      const where = `${locale} ${font ?? "기본 글꼴"}`;
+      assert.deepEqual(await page.evaluate(auditInPage), [], where);
+      const layout = await page.evaluate(() => {
+        const dialog = document.getElementById("daily-puzzle");
+        const body = dialog.querySelector(".dialog-body");
+        return {
+          buttons: [...dialog.querySelectorAll(".dialog-foot > .btn")].map(b => b.getBoundingClientRect().top),
+          scroll: body.scrollHeight - body.clientHeight,
+        };
+      });
+      assert.equal(layout.buttons.length, 3, where);
+      assert.equal(new Set(layout.buttons).size, 1, `${where}: 버튼 셋이 한 줄 ${layout.buttons}`);
+      assert.ok(layout.scroll <= 1, `${where}: 몸통 스크롤 ${layout.scroll}px`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+});

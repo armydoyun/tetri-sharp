@@ -181,11 +181,12 @@ body.touch-on {
 body[data-screen="replay"] {
   /* 정보 줄 + 진행 막대 + 분석 줄 + 버튼 두 줄 */
   --replay-controls-h: 266px;
-  --under-h: var(--replay-controls-h);
+  --under-h: calc(var(--replay-controls-h) + var(--replay-note-h, 0px));
 }
 
+/* 안내 줄 몫. --under-h를 직접 덮지 않는다: 조작 줄이 보드 옆에 있거나(가로) 높이를 재는(휴대폰 세로) 배치가 지면 안 된다 */
 body[data-screen="replay"]:has(.replay-note:not(:empty)) {
-  --under-h: calc(var(--replay-controls-h) + 48px);
+  --replay-note-h: 20px;
 }
 
 @media (max-width: 720px) {
@@ -217,6 +218,20 @@ body[data-screen="replay"]:has(.replay-note:not(:empty)) {
     /* 홀드·다음 칸을 2칸씩(10 + 2 × 2 = 14칸) — 폭이 모자란 휴대폰 세로에서 판 칸이 약 10% 커진다(5차 검수 G2) */
     --board-ratio: calc(14 / 22);
     --board-inline-reserve: 2px;
+  }
+}
+
+/* 휴대폰 세로의 자유 연습: 판 위가 [설명 1~3줄 | 정보 칸 | 되돌리기]라 고정값(176px)으로는 40~60px 넘친다.
+   정보 칸의 실제 높이(--lesson-hud-h, js/ui/hud.js)만큼 보드에서 뺀다. 둘째 줄 수치(--live-h)도 그 안에 든다 */
+@media (max-width: 720px) and (orientation: portrait) {
+  body.is-practice:not(.has-lesson-hints) {
+    --chrome-h: calc(52px + 3 * var(--space-4) + 2 * var(--space-2) + 2 * var(--border-w) + var(--lesson-hud-h, 130px));
+    --live-h: 0px;
+  }
+
+  body.is-practice :is(.stage, .stage-side) {
+    width: 100%;
+    min-width: 0;
   }
 }
 
@@ -377,6 +392,12 @@ body[data-screen="paused"] .countdown {
   color: var(--game-text);
   pointer-events: none;
   opacity: 0;
+}
+
+/* 새 판의 카운트다운과 함께 뜨는 글: 홀드 칸 아래(40%)에서는 좁은 보드의 "Ready" 상자와 겹친다 → 상자 위에 */
+.action.is-over-countdown {
+  top: auto;
+  bottom: calc(50% + 48px);
 }
 
 .action .action-main {

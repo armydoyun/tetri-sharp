@@ -57,10 +57,24 @@ export const createActivationHint = ({ getSettings, getControls }) => {
     return [...bound.map(pad ? padCap : keycap), text(a.short)];
   };
 
+  /**
+   * 안내 줄. 키보드와 게임패드는 판 중에도 번갈아 쓰므로 두 안내를 겹쳐 두고 지금 것만 보인다 → 바뀌어도 크기·위치 그대로
+   */
+  const lines = (id, controls) =>
+    (controls === "keys" || controls === "pad" ? /** @type {const} */ (["keys", "pad"]) : [controls]).map(of =>
+      el(
+        "span",
+        of === controls
+          ? { class: "activation-hint-line" }
+          : { class: "activation-hint-line is-invisible", "aria-hidden": "true" },
+        ...parts(id, of)
+      )
+    );
+
   return {
     render() {
       const controls = getControls();
-      for (const id of /** @type {const} */ (["BURST", "TARGET"])) targets[id].replaceChildren(...parts(id, controls));
+      for (const id of /** @type {const} */ (["BURST", "TARGET"])) targets[id].replaceChildren(...lines(id, controls));
     },
     /** 읽어 주는 문장 @param {"BURST" | "TARGET"} id */
     sentence(id) {

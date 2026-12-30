@@ -1,6 +1,8 @@
 // 실시간 Web Audio에서 효과음의 시작이 튀지 않는지 녹음해서 본다.
 // 오프라인 렌더링(OfflineAudioContext)은 렌더링 전에 노드가 모두 붙어 있어, 재생 중에 새로 붙는 노드의 처음 게인 값(1)이
 // 시작 블록의 남은 칸에 새어 나가던 "틱"을 재현하지 못했다.
+// 녹음은 오디오 스레드(AudioWorklet)에서 한다: ScriptProcessor는 메인 스레드가 밀리면 조각을 빠뜨려,
+// 소리 중간부터 이어 붙은 곳이 "갑자기 시작한 소리"로 보였다(전체 실행의 부하에서 가끔 실패).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
@@ -22,29 +24,43 @@ test("실시간 효과음: 소리는 무음에서 매끄럽게 시작한다(시�
   });
   t.after(() => browser.close());
   const page = await browser.newPage();
+  // AudioWorklet은 보안 컨텍스트에서만 쓸 수 있다(about:blank는 아니다). 요청은 밖으로 나가지 않는다.
+  await page.route("http://localhost/", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+  await page.goto("http://localhost/");
   await page.addScriptTag({ content: outputFiles[0].text });
 
   const result = await page.evaluate(async () => {
+    const recorderSource = `registerProcessor("tap-recorder", class extends AudioWorkletProcessor {
+      process([input]) {
+        this.port.postMessage(input[0] ? input[0].slice() : new Float32Array(128));
+        return true;
+      }
+    });`;
+    const moduleUrl = URL.createObjectURL(new Blob([recorderSource], { type: "text/javascript" }));
     /** @type {Record<string, { onsets: number[], state: string }>} */
     const out = {};
     // 잡음 소리가 많은 묶음일수록 잘 드러났다(우편·벨벳)
     for (const set of ["post", "velvet"]) {
       const chunks = [];
       const Real = window.AudioContext;
-      let context = null;
-      window.AudioContext = class extends Real {
-        constructor() {
-          super();
-          context = this;
-          // 출력 앞에 녹음 탭을 끼운다
-          const tap = super.createGain();
-          const recorder = this.createScriptProcessor(1024, 1, 1);
-          recorder.onaudioprocess = event => chunks.push(Array.from(event.inputBuffer.getChannelData(0)));
-          tap.connect(recorder);
-          recorder.connect(super.destination);
-          Object.defineProperty(this, "destination", { get: () => tap });
+      const context = new Real();
+      await context.audioWorklet.addModule(moduleUrl);
+      // 출력 앞에 녹음 탭을 끼운다
+      const tap = context.createGain();
+      const recorder = new AudioWorkletNode(context, "tap-recorder", {
+        channelCount: 1,
+        channelCountMode: "explicit",
+      });
+      recorder.port.onmessage = event => chunks.push(Array.from(event.data));
+      tap.connect(recorder);
+      recorder.connect(context.destination);
+      Object.defineProperty(context, "destination", { get: () => tap });
+      // 효과음이 만드는 AudioContext 자리에 이것을 준다
+      window.AudioContext = /** @type {any} */ (
+        function () {
+          return context;
         }
-      };
+      );
       const sfx = window.audioTest.createSfx({ getVolume: () => 100, getSet: () => set });
       for (let i = 0; i < 12; i++) {
         sfx.play(["move", "rotate", "hardDrop", "lock", "kick", "hold"][i % 6]);
@@ -53,7 +69,7 @@ test("실시간 효과음: 소리는 무음에서 매끄럽게 시작한다(시�
       await new Promise(resolve => setTimeout(resolve, 300));
       window.AudioContext = Real;
       const data = chunks.flat();
-      const rate = context?.sampleRate ?? 48000;
+      const rate = context.sampleRate;
       // 1ms 넘는 무음 뒤 소리가 시작하는 곳마다: 첫 세 샘플 크기 / 그 뒤 12ms의 정점
       const onsets = [];
       let quiet = 0;
@@ -69,8 +85,8 @@ test("실시간 효과음: 소리는 무음에서 매끄럽게 시작한다(시�
         }
         quiet = 0;
       }
-      out[set] = { onsets, state: context?.state ?? "none" };
-      await context?.close();
+      out[set] = { onsets, state: context.state };
+      await context.close();
     }
     return out;
   });

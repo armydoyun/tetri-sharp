@@ -41,9 +41,14 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
   const attackParts = versusEl.querySelector(".versus-feedback-parts");
   let explainedSingle = false;
 
-  /** 보드 위에 큰 글씨로 잠깐 띄운다 @param {string[]} lines */
-  const announceText = lines => {
+  /**
+   * 보드 위에 큰 글씨로 잠깐 띄운다
+   * @param {string[]} lines
+   * @param {boolean} [overCountdown] 카운트다운과 함께 뜨는 글(피네스 재시작): 가운데 상자 위에 둔다
+   */
+  const announceText = (lines, overCountdown = false) => {
     if (!lines.length) return;
+    actionEl.classList.toggle("is-over-countdown", overCountdown);
     actionEl.replaceChildren(
       ...lines.map((text, i) => {
         const div = document.createElement("div");

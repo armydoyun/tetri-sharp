@@ -314,3 +314,41 @@ test("연습 목록으로: 연습 중 일시정지의 '목록으로'는 그 연�
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("휴대폰 세로의 자유 연습은 설명·정보 칸·되돌리기까지 한 화면에 들어간다", async () => {
+  for (const [locale, font, touch] of [
+    ["ko-KR", null, true],
+    ["en-US", "DejaVu Sans", true],
+    ["en-US", null, false],
+  ])
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+    ]) {
+      const { context, page, errors } = await openPage(
+        () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
+        undefined,
+        { locale, viewport: { width, height }, hasTouch: touch, isMobile: touch }
+      );
+      if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+      await openList(page, "#open-practice");
+      await page.click('[data-drill="finesse"]');
+      await page.waitForFunction(() => document.body.dataset.screen === "play");
+      const where = `${locale} ${font ?? "기본 글꼴"} ${touch ? "터치" : "키보드"} ${width}×${height}`;
+      const layout = () =>
+        page.evaluate(() => ({
+          page: document.documentElement.scrollHeight,
+          screen: innerHeight,
+          board: document.getElementById("board").getBoundingClientRect().height,
+        }));
+      await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight, null, { timeout: 3000 });
+      const before = await layout();
+      // 판을 두어도(수치가 바뀌어도) 보드는 그대로다
+      await page.keyboard.press("Space");
+      await page.waitForFunction(() => document.getElementById("hud-pieces")?.textContent === "1");
+      assert.deepEqual(await layout(), before, where);
+      assert.ok(before.board > height * 0.4, `${where}: 보드 ${before.board}px`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+});

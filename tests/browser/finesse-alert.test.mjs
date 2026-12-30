@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { findMode } from "../../js/modes/index.js";
 import { analyzeReplay } from "../../js/replay/analyze.js";
 import { clickHome, openPage, startMode, text, visible } from "../helpers/app-harness.mjs";
+import { clickHomeMode } from "../helpers/ui-scenarios.mjs";
 import { auditInPage } from "../helpers/ui-audit.mjs";
 
 /** 카운트다운 없이 설정을 심고, 낸 소리(발진기) 수를 센다 */
@@ -206,6 +207,46 @@ test("정보 칸: 모든 수치를 켜도 좁은 휴대폰에서 넘치지 않�
       assert.deepEqual(problems, [], mode);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.equal(width, 360, mode);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("실수하면 다시 시작: 좁은 휴대폰에서 알림 글이 카운트다운 상자와 겹치지 않는다(영어, 넓은 글꼴)", async () => {
+  for (const font of [null, "DejaVu Sans"]) {
+    const { context, page, errors } = await open(
+      { finesseAlert: "restart", access: { countdown: "normal" } },
+      { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, locale: "en-US" }
+    );
+    try {
+      if (font) await page.addStyleTag({ content: `:root { --font-ui: "${font}"; }` });
+      await clickHomeMode(page, "sprint40");
+      await page.evaluate(() => {
+        for (let i = 0; i < 80; i++) window.advanceFrame();
+      });
+      assert.equal(await screen(page), "play");
+      const got = await drop(page, true);
+      assert.ok(got.action.includes("Finesse +2"), got.action);
+      assert.equal(await screen(page), "countdown");
+      const boxes = await page.evaluate(() => {
+        const range = document.createRange();
+        const lines = [...document.querySelectorAll("#action > div")].flatMap(line => {
+          range.selectNodeContents(line);
+          return [...range.getClientRects()].map(r => r.toJSON());
+        });
+        return {
+          lines,
+          count: document.querySelector("#countdown > span").getBoundingClientRect().toJSON(),
+          board: document.getElementById("board").getBoundingClientRect().toJSON(),
+        };
+      });
+      assert.ok(boxes.lines.length >= 2, JSON.stringify(boxes));
+      for (const line of boxes.lines) {
+        assert.ok(line.bottom <= boxes.count.top, `${font}: ${JSON.stringify(boxes)}`);
+        assert.ok(line.top >= boxes.board.top, `${font}: ${JSON.stringify(boxes)}`);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
