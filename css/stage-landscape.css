@@ -227,6 +227,15 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
     width: auto;
   }
 
+  /* 좁은 왼쪽 칸: 게이지와 발동 방법이 버튼 뒤로 밀리지 않게 수치보다 위에 두고, 초당 피스는 결과에서 본다(세로 화면처럼) */
+  body.has-burst .stage-side > .hud {
+    order: 1;
+  }
+
+  body.has-burst .hud > [data-hud="pps"]:not(.is-extra) {
+    display: none;
+  }
+
   /* 리플레이: 보드 아래가 아니라 오른쪽 한 칸 전체(위아래 두 줄)에 조작을 모은다 */
   body[data-screen="replay"] {
     --under-h: 0px;

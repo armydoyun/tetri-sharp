@@ -197,8 +197,45 @@ body.has-burst .burst-meter {
 }
 
 .burst-meter:is([data-state="ready"], [data-state="active"]) strong,
-.burst-meter:is([data-state="ready"], [data-state="active"]) span {
+.burst-meter:is([data-state="ready"], [data-state="active"]) span,
+.burst-meter[data-state="ready"] .activation-hint {
   color: var(--accent);
+}
+
+/* 발동·대상 바꾸기 방법(js/app/activation-hint.js): 작은 키캡 높이(18px)는 늘 잡아 조작 수단이 바뀌어도 한 줄은 같다 */
+.activation-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px var(--space-1);
+  min-width: 0;
+  min-height: 18px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: end;
+  word-break: keep-all;
+}
+
+.activation-hint .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.activation-hint .keycap {
+  min-width: 18px;
+  height: 18px;
+}
+
+.activation-hint .keycap .icon {
+  width: 12px;
+  height: 12px;
+}
+
+body[data-screen="replay"] .activation-hint {
+  display: none;
 }
 
 /* 휴대폰: 보드 위 한 줄 정보 칸 아래. 이 모드는 목표 문구가 있어 정보 칸 전체 높이만큼 보드가 줄어든다 */

@@ -1728,17 +1728,6 @@ export const EN = {
   "두 손가락으로 함께 위로 밀기": "Swipe up with two fingers",
   "몰아 지우기 발동 (그 모드에서만)": "Activate burst (Burst Clear only)",
   모래시계: "Hourglass",
-  "몰아 지우기 (다른 모드)": "Burst Clear (More modes)",
-  "줄을 8개 지우면 게이지가 차고, 그때 발동할 수 있어요.":
-    "Clearing 8 lines fills the gauge. Only then can you activate.",
-  "발동하면 10초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.":
-    "For 10 seconds pieces stop falling on their own. Dropping and locking work as usual.",
-  "가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.":
-    "Full rows sink to the bottom and clear together when time runs out or you get blocked.",
-  "많이 모을수록 점수가 크게 늘어요. 4줄 1,000점, 8줄 3,600점, 12줄 7,800점에 레벨을 곱해요.":
-    "Bigger stacks score far more: 4 lines 1,000, 8 lines 3,600, 12 lines 7,800, each times the level.",
-  "발동 중에는 게이지가 차지 않고, T-spin 점수가 없으며 콤보·백투백은 그대로 남아요.":
-    "During a burst the gauge does not fill, T-spins score nothing extra, and combo and back-to-back are kept.",
 
   // ---- 생존전 ----
   생존전: "Survival",
@@ -1767,4 +1756,22 @@ export const EN = {
   "두 손가락으로 함께 아래로 밀기": "Swipe down with two fingers",
   "대상 바꾸기 (생존전에서만)": "Change target (Survival only)",
   과녁: "Target icon",
+  발동: "Activate",
+  "발동 키가 없어요": "No burst key set",
+  "발동 버튼이 없어요": "No burst button set",
+  "대상 바꾸기 키가 없어요": "No target key set",
+  "대상 바꾸기 버튼이 없어요": "No target button set",
+  "모래시계 버튼": "Hourglass button",
+  "과녁 버튼": "Target button",
+  "두 손가락으로 위로 밀기": "Swipe up with two fingers",
+  "두 손가락으로 아래로 밀기": "Swipe down with two fingers",
+  "{key} 키로 발동해요.": "Press {key} to activate the burst.",
+  "게임패드 {button} 버튼으로 발동해요.": "Press {button} on the gamepad to activate the burst.",
+  "모래시계 버튼을 눌러 발동해요.": "Tap the hourglass button to activate the burst.",
+  "두 손가락으로 위로 밀어 발동해요.": "Swipe up with two fingers to activate the burst.",
+  "{key} 키로 대상을 바꿔요.": "Press {key} to change target.",
+  "게임패드 {button} 버튼으로 대상을 바꿔요.": "Press {button} on the gamepad to change target.",
+  "과녁 버튼을 눌러 대상을 바꿔요.": "Tap the target button to change target.",
+  "두 손가락으로 아래로 밀어 대상을 바꿔요.": "Swipe down with two fingers to change target.",
+  "게이지가 찼어요.": "Burst gauge full.",
 };
