@@ -30,7 +30,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  #pause .actions > :is([data-action="resume"], .pause-tools) {
+  #pause .actions > :is([data-action="resume"], #pause-guide, .pause-tools) {
     grid-column: 1 / -1;
   }
 }

@@ -66,6 +66,7 @@ import { createMeleeView } from "./ui/melee.js";
 import { createGestures } from "./input/gestures.js";
 import { createUndo } from "./modes/undo.js";
 import { createHelpUI } from "./ui/help.js";
+import { createModeGuideUI } from "./ui/mode-guide.js";
 import { PUZZLES, createPuzzleProgress, findPuzzle, puzzleMode } from "./modes/puzzles.js";
 import { describeSteps } from "./modes/puzzle-hint.js";
 import { createSolver, SOLVER_UNAVAILABLE } from "./app/solver.js";
@@ -699,6 +700,7 @@ const anyDialogOpen = () =>
     dailyPuzzleUI,
     achievementsUI,
     helpUI,
+    modeGuideUI,
     puzzleUI,
     shareUI,
     timeShiftUI,
@@ -1288,7 +1290,7 @@ const { handleSystem, handlePadMenu } = createSystemInput({
   run,
   getSettings: () => settings,
   panels,
-  timeShiftDialog,
+  padDialogs: [timeShiftDialog, /** @type {HTMLDialogElement} */ ($("mode-guide"))],
   anyDialogOpen,
   undoPiece: () => undoPiece(),
   replayView: () => replayView,
@@ -1460,6 +1462,21 @@ for (const id of ["open-settings", "pause-settings"])
     toolOpener = id.startsWith("pause-") ? id : "";
     settingsUI.open();
   });
+
+// ---- 모드 안내(js/ui/mode-guide.js): 첫 화면의 "모드 안내"와 일시정지의 "이 모드 설명" ----
+const modeGuideUI = createModeGuideUI({
+  dialog: /** @type {HTMLDialogElement} */ ($("mode-guide")),
+  howTo: id => activationHint.sentence(id),
+});
+$("open-mode-guide").addEventListener("click", () => modeGuideUI.open());
+$("pause-guide").addEventListener("click", () => {
+  toolOpener = "pause-guide";
+  modeGuideUI.open(session.mode);
+});
+$("mode-guide").addEventListener("close", () => {
+  if (session.screen === "paused") showPauseAgain();
+  else if (session.screen === "menu") returnFocus($("open-mode-guide"));
+});
 
 const puzzleReviewDialog = /** @type {HTMLDialogElement} */ ($("puzzle-review"));
 const openPuzzleReview = () => {

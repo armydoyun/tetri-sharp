@@ -48,6 +48,8 @@ import { BURST } from "./burst.js";
  * @property {(state: any) => boolean} isRecordable  이번 판을 기록에 남길지
  * @property {"sprint" | "dig"} [family]  분량을 고르는 모드 묶음. amount는 그 분량(줄 수)
  * @property {number} [amount]
+ * @property {number} [goal]  지우면 끝나는 줄 수
+ * @property {number} [timeLimit]  끝나는 시간(틱)
  * @property {{ finish: string, progress: (state: any) => { value: number, max: number, text: string } }} [race]
  *   "내 기록과 달리기"를 할 수 있는 모드: 최고 기록 리플레이가 끝나야 하는 결과와 진행 막대
  */
@@ -196,7 +198,7 @@ export const masterGravity = level => {
   return g / 256;
 };
 
-const MASTER_MAX = 999;
+export const MASTER_MAX = 999;
 
 /**
  * Master 등급: 도달한 레벨만으로 정한다(표시 전용 — 진행·점수·리플레이와 무관).
@@ -244,7 +246,7 @@ export const MASTER = Object.freeze({
 // ---- Dig: 바닥에 깔린 쓰레기 줄(줄마다 구멍 하나)을 모두 파내기.
 // 판에는 한 번에 10줄까지만 깔고, 남은 줄은 파낸 만큼 아래에서 올라온다(18·100줄). 5줄은 낮게 시작한다. ----
 
-const DIG_VISIBLE = 10;
+export const DIG_VISIBLE = 10;
 
 /** 쓰레기 줄이 몇 개 남았는지(가비지 칸이 하나라도 있는 줄 수) */
 export const garbageRows = board => {
@@ -334,7 +336,7 @@ export const DIG_100 = digMode(100);
 // ---- Survival: 시간이 갈수록 쓰레기 줄이 쌓여 대기한다. 줄을 지우면 대기 중인 줄을 막고(T-spin은 두 배),
 // 줄을 못 지우고 고정하면 대기 중인 줄이 한꺼번에 아래에서 올라온다. 막힐 때까지 버틴 시간이 기록. ----
 
-const SURVIVAL_LEVEL_FRAMES = 30 * 60;
+export const SURVIVAL_LEVEL_FRAMES = 30 * 60;
 export const SURVIVAL_MILESTONES = Object.freeze([30, 60, 120, 180].map(seconds => seconds * 60));
 /** 쓰레기 한 줄이 쌓이기까지의 프레임(레벨이 오를수록 짧다) */
 export const survivalInterval = level => Math.max(60, 300 - (level - 1) * 20);

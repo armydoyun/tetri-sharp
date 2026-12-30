@@ -138,6 +138,13 @@ const scenarios = async (page, quick) => {
     await page.click("#help-title");
   }
 
+  // ---- 모드 안내 ----
+  await clickHome(page, "#open-mode-guide");
+  await check("모드 안내 목록");
+  await page.$$eval("#mode-guide details", els => els.forEach(d => (d.open = true)));
+  await check("모드 안내 모두 펼침");
+  await esc();
+
   // ---- 설정 ----
   await page.click("#open-settings");
   for (const tab of await tabs("#settings")) {
@@ -319,6 +326,9 @@ const scenarios = async (page, quick) => {
         await esc();
         await page.click("#pause-settings");
         await check("일시정지 카드의 설정");
+        await esc();
+        await page.click("#pause-guide");
+        await check("일시정지 카드의 모드 안내");
         await esc();
       }
       await page.click('#pause [data-action="menu"]');

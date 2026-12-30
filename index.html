@@ -127,6 +127,9 @@
                 <summary id="more-modes-toggle">다른 모드</summary>
                 <div id="more-mode-list" class="menu-list"></div>
               </details>
+              <div class="tool-list">
+                <button id="open-mode-guide" class="tool-row" type="button"><span class="tool-label">모드 안내</span><span data-icon="chevron-right"></span></button>
+              </div>
             </section>
           </div>
 
@@ -316,6 +319,7 @@
                 <button type="button" class="btn btn-primary" data-action="resume"><span data-icon="play"></span><span class="btn-label">계속</span><kbd><kbd class="keycap">Esc</kbd></kbd></button>
                 <button type="button" class="btn" data-action="retry"><span data-icon="restart"></span><span class="btn-label">다시 시작</span><kbd data-key="RESTART"></kbd></button>
                 <button type="button" class="btn" data-action="menu"><span data-icon="menu"></span><span class="btn-label">첫 화면으로</span></button>
+                <button id="pause-guide" type="button" class="btn"><span data-icon="help"></span><span class="btn-label">이 모드 설명</span></button>
               </div>
               <!-- 머리글을 누를 수 없는 화면의 도움말·설정(css/stage.css · css/compact-overrides.css) -->
               <div class="actions-row pause-tools">
@@ -505,6 +509,7 @@
     <dialog id="puzzle-packs" class="dialog dialog-wide" aria-label="퍼즐 팩"></dialog>
     <dialog id="puzzles" class="dialog dialog-wide" aria-label="퍼즐"></dialog>
     <dialog id="help" class="dialog" aria-label="도움말"></dialog>
+    <dialog id="mode-guide" class="dialog" aria-label="모드 안내"></dialog>
     <dialog id="share" class="dialog" aria-label="리플레이 공유"></dialog>
     <dialog id="versus" class="dialog" aria-label="CPU 대전"></dialog>
     <dialog id="daily" class="dialog" aria-label="오늘의 도전"></dialog>

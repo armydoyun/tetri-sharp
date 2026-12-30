@@ -1774,4 +1774,167 @@ export const EN = {
   "과녁 버튼을 눌러 대상을 바꿔요.": "Tap the target button to change target.",
   "두 손가락으로 아래로 밀어 대상을 바꿔요.": "Swipe down with two fingers to change target.",
   "게이지가 찼어요.": "Burst gauge full.",
+  // ---- 모드 안내 ----
+  기본: "Basic",
+  도전: "Challenges",
+  대전: "Battle",
+  "연습과 퍼즐": "Practice and puzzles",
+  "{n}줄마다 레벨이 올라 빨라져요. 가장 높은 레벨은 {max}예요.":
+    "The level rises every {n} lines and the pieces fall faster. The top level is {max}.",
+  "{n}줄을 지우면 완료, 막히면 끝나요.": "Clear {n} lines to finish. Topping out ends the game.",
+  "걸린 시간. 완료한 판만 남아요.": "Time taken. Only finished games are recorded.",
+  "막히면 끝나요.": "Topping out ends the game.",
+  "속도는 고른 규칙 그대로예요. 빨라지지 않아요.": "The speed stays as set in your rules. It never speeds up.",
+  "목표를 이루면 성공, 피스를 다 쓰고도 못 이루면 실패예요.":
+    "Reach the goal to succeed. You fail if you run out of pieces first.",
+  "막히면 '첫 수 보기'로 도움을 받을 수 있어요.": "If you are stuck, “Show first move” helps.",
+  스프린트: "Sprint",
+  "고른 줄 수({amounts}줄)를 가장 빨리 지워요.": "Clear your chosen number of lines ({amounts}) as fast as you can.",
+  "고른 줄 수를 다 지우면 완료, 막히면 끝나요.": "Clear all the lines you chose to finish. Topping out ends the game.",
+  "고른 줄 수의 4분의 1마다 구간 시간을 최고 기록과 비교해요.":
+    "Every quarter of the way, your split time is compared with your best.",
+  "{n}줄을 지우며 점수를 높여요.": "Score as high as you can while clearing {n} lines.",
+  "{n}분 동안 점수를 가장 많이 내요.": "Score as much as you can in {n} minutes.",
+  "{n}분이 지나면 끝나요. 그 전에 막혀도 끝나요.": "Ends after {n} minutes, or sooner if you top out.",
+  "레벨 {max}까지 올라가요.": "Climb to level {max}.",
+  "레벨 {max}에 닿으면 완료, 막히면 끝나요.": "Reach level {max} to finish. Topping out ends the game.",
+  "도달한 레벨. 등급은 {low}에서 {high}, {dan}, {top} 순으로 올라요.":
+    "Level reached. Grades go from {low} to {high}, then {dan}, then {top}.",
+  "피스를 놓으면 레벨이 1 올라요. 줄을 지우면 지운 줄 수만큼 올라요.":
+    "Each piece adds 1 level. Clearing lines adds 1 level per line.",
+  "레벨 99, 199처럼 100 직전과 {n}에서는 줄을 지워야 넘어가요.":
+    "Just before each hundred (99, 199, …) and at {n}, only a line clear moves you on.",
+  "레벨 {n}부터 블록이 바로 바닥에 닿아요(20G).": "From level {n} pieces drop to the floor at once (20G).",
+  "100레벨마다 구간 시간을 최고 구간과 비교해요.": "Every 100 levels, your section time is compared with your best.",
+  파내기: "Dig",
+  "바닥에 깔린 쓰레기 줄({amounts}줄 중 고른 만큼)을 가장 빨리 파내요.":
+    "Dig through the garbage lines at the bottom (your choice of {amounts}) as fast as you can.",
+  "쓰레기 줄을 모두 없애면 완료, 막히면 끝나요.": "Remove every garbage line to finish. Topping out ends the game.",
+  "쓰레기 줄에는 빈칸이 하나씩 있어요.": "Each garbage line has one hole.",
+  "판에는 한 번에 {n}줄까지 깔리고, 남은 줄은 파낸 만큼 올라와요.":
+    "At most {n} lines are on the board at once; the rest rise as you dig.",
+  "올라오는 쓰레기 줄을 막으며 오래 버텨요.": "Block the rising garbage and last as long as you can.",
+  "버틴 시간": "Time survived",
+  "처음에는 {first}초마다 한 줄이 대기해요. {level}초마다 간격이 줄어 가장 짧으면 {min}초예요.":
+    "At first one line queues up every {first} seconds. The gap shrinks every {level} seconds, down to {min} seconds.",
+  "줄을 지우면 대기한 줄을 그만큼 막아요. T-spin(Mini 제외)은 두 배로 막아요.":
+    "Clearing lines cancels that many queued lines. A T-spin (not Mini) cancels twice as many.",
+  "줄을 못 지우고 고정하면 대기한 줄이 올라와요. 한 번에 최대 {n}줄이에요.":
+    "If a piece locks without clearing, queued lines rise, up to {n} at a time.",
+  "막힐 때까지 줄을 많이 지워요.": "Clear as many lines as you can before topping out.",
+  "지운 줄 수": "Lines cleared",
+  "{n}줄마다 빨라지고, 레벨 {max}에서 가장 빨라요.": "It speeds up every {n} lines and is fastest at level {max}.",
+  "규칙 편집의 시험 플레이도 이 방식이에요. 시험 플레이는 기록이 남지 않아요.":
+    "The rules editor's trial play works this way too. Trial play is not recorded.",
+  "서두르지 않고 원하는 만큼 줄을 지워요.": "Clear as many lines as you like, at your own pace.",
+  "끝나지 않아요. 막히면 판만 비우고 계속해요.":
+    "It never ends. When you top out, the board is emptied and you keep going.",
+  "판은 저장돼서 다음에 이어 해요. 다시 시작하면 지워져요.":
+    "The board is saved so you can continue later. Restarting erases it.",
+  "기록과 리플레이는 남지 않아요.": "No records or replays are kept.",
+  "{n}줄을 지우며 점수를 내요. 시간을 멈추고 줄을 모아 한 번에 지우면 점수가 커요.":
+    "Score while clearing {n} lines. Stopping time to stack up full rows and clear them together pays much more.",
+  "{n}줄을 지우면 게이지가 차서 발동할 수 있어요.":
+    "Clear {n} lines to fill the gauge; then you can activate the burst.",
+  "발동하면 {s}초 동안 블록이 저절로 내려오지 않아요. 내리기와 고정은 그대로예요.":
+    "For {s} seconds after activating, pieces do not fall on their own. Dropping and locking work as usual.",
+  "가득 찬 줄은 바닥에 모였다가 시간이 끝나거나 막히면 한꺼번에 지워져요.":
+    "Full rows collect at the bottom and clear all at once when time runs out or you are blocked.",
+  "모은 줄의 점수는 {list}이고, 여기에 레벨을 곱해요.": "The collected rows score {list}, multiplied by the level.",
+  "{n}줄 {p}점": "{p} for {n} rows",
+  "발동 중에는 게이지가 차지 않고 T-spin 점수가 없어요. 콤보와 백투백은 그대로 남아요.":
+    "During a burst the gauge does not fill and T-spins do not score. Combo and back-to-back are kept.",
+  "가운데 {n}칸 우물에서 콤보를 길게 이어요.": "Keep a long combo going in a {n}-wide well in the middle.",
+  "콤보가 끊기거나 막히면 끝나요.": "Ends when the combo breaks or you top out.",
+  "이은 콤보 수": "Combo length",
+  "첫 줄은 {n}번째 피스까지만 지우면 돼요. 그 뒤로는 피스마다 지워야 해요.":
+    "You have until piece {n} to clear the first line. After that every piece must clear.",
+  "T-spin 더블을 많이 만들어요.": "Make as many T-spin Doubles as you can.",
+  "T-spin 더블이 아닌 줄 삭제가 나오거나 막히면 끝나요.":
+    "Ends on any line clear that is not a T-spin Double, or when you top out.",
+  "T-spin 더블 횟수": "Number of T-spin Doubles",
+  "Mini는 T-spin 더블로 치지 않아요. 줄을 안 지우는 배치는 괜찮아요.":
+    "A Mini does not count as a T-spin Double. Placements that clear nothing are fine.",
+  "T-spin이 없는 규칙을 골랐으면 모던 규칙으로 해요.": "If your rules have no T-spin, Modern rules are used.",
+  "판을 완전히 비우는 일을 이어 가요.": "Empty the whole board again and again.",
+  "블록이 점선을 넘거나 막히면 끝나요.": "Ends when a block goes above the dashed line or you top out.",
+  "퍼펙트 클리어 횟수": "Number of perfect clears",
+  "아래 {n}줄 안에서 비워요. 줄을 지우면 남은 높이가 줄고, 판을 비우면 다시 {n}줄이 돼요.":
+    "Stay within the bottom {n} rows. Each cleared line lowers the limit; emptying the board resets it to {n}.",
+  "놓은 블록이 안 보이는 판에서 줄을 많이 지워요.": "Clear lines on a board where placed blocks disappear.",
+  "고정한 블록은 {s}초 뒤 안 보여요. 판에는 남아 있어요.":
+    "Locked blocks disappear from view after {s} seconds. They are still on the board.",
+  "그날 정해진 모드를 누구나 같은 블록 순서로 해요.": "Everyone plays that day's mode with the same piece order.",
+  "그날 모드의 끝나는 조건과 같아요.": "The same as that day's mode.",
+  "그날 모드의 기록을 날짜마다 따로 남겨요.": "That mode's record, kept separately for each date.",
+  "모드는 날마다 {list} 순서로 바뀌어요.": "The mode changes daily in this order: {list}.",
+  "규칙은 늘 모던이에요. 최근 {n}일의 도전을 고를 수 있어요.":
+    "Rules are always Modern. You can pick a challenge from the last {n} days.",
+  "결과 코드나 링크를 주고받아 겨룰 수 있어요.": "Swap result codes or links to compete.",
+  "CPU 대전 1:1": "CPU battle 1v1",
+  "줄을 지워 CPU에게 쓰레기 줄을 보내고 CPU보다 오래 버텨요.": "Clear lines to send garbage to the CPU and outlast it.",
+  "먼저 막히는 쪽이 져요.": "Whoever tops out first loses.",
+  "난이도와 성향마다 승패": "Wins and losses for each level and style",
+  "보내는 줄: 2줄 {double}, 3줄 {triple}, 4줄 {quad}, T-spin 더블 {tsd}, T-spin 트리플 {tst}.":
+    "Lines sent: Double {double}, Triple {triple}, Quad {quad}, T-spin Double {tsd}, T-spin Triple {tst}.",
+  "콤보와 백투백은 더 보내고, 퍼펙트 클리어는 {n}줄을 더 보내요.":
+    "Combos and back-to-back send more, and a perfect clear sends {n} extra.",
+  "내 공격은 받을 쓰레기를 먼저 없애요. 줄을 못 지우고 고정하면 남은 쓰레기가 올라와요(최대 {n}줄).":
+    "Your attack first cancels incoming garbage. If a piece locks without clearing, what is left rises (up to {n} lines).",
+  "CPU 난이도는 {n}단계이고 성향은 {styles} 중에서 골라요.":
+    "There are {n} CPU levels, and the style is one of: {styles}.",
+  "CPU {a}명 또는 {b}명을 상대로 마지막까지 남아요.": "Be the last one standing against {a} or {b} CPUs.",
+  "혼자 남으면 승리, 내가 막히면 순위가 정해지고 끝나요.":
+    "You win if you are the last one left. If you top out, your place is set and it ends.",
+  "상대 수와 난이도마다 최고 순위, 판 수, 최다 KO":
+    "Best place, games played and most KOs for each opponent count and level",
+  "공격과 막기는 1:1 대전과 같고, 대상 한 명에게 보내요.":
+    "Attacking and cancelling work as in 1v1, and you attack one target.",
+  "내 쓰레기를 마지막으로 받은 상대가 막히면 KO예요. KO마다 배지가 늘고 공격이 {p}% 세져요(배지 최대 {n}개).":
+    "It is your KO when an opponent tops out after last receiving your garbage. Each KO earns badges, each making your attack {p}% stronger (up to {n} badges).",
+  "대상 방식은 {list} 순서로 바뀌어요.": "The targeting mode cycles through: {list}.",
+  "자리와 조작을 반복해서 익혀요.": "Drill shapes and moves until they stick.",
+  "단계 연습은 목표를 이루면 끝나요. 자리 연습과 자유 연습은 끝이 없어요.":
+    "A lesson ends when you reach its goal. Setup drills and free practice never end.",
+  "기록은 없고 끝낸 단계만 표시해요.": "No records; finished lessons are marked.",
+  "중력이 없어요. 소프트 드롭으로 내려 넣어요.": "There is no gravity. Use soft drop to lower the piece.",
+  "자리 연습과 자유 연습은 방금 놓은 피스를 되돌릴 수 있어요.":
+    "In setup drills and free practice you can undo the last piece.",
+  "파내기와 빌드 연습에는 힌트가 있어요.": "Downstack and build practice offer hints.",
+  "퍼즐·퍼즐 팩": "Puzzles and puzzle packs",
+  "정해진 판과 피스로 목표를 이뤄요. 기본 퍼즐은 {n}단계예요.":
+    "Reach a goal with a set board and set pieces. There are {n} built-in puzzles.",
+  "깬 단계를 표시해요. 퍼즐 팩은 팩마다 진행을 남겨요.":
+    "Cleared puzzles are marked. Each puzzle pack keeps its own progress.",
+  "중력이 없어요. 만든 퍼즐은 만든 사람이 고른 중력을 써요.":
+    "There is no gravity. A custom puzzle uses the gravity its maker chose.",
+  "퍼즐 팩은 퍼즐 {min}~{max}개를 묶어 링크로 나눠요.":
+    "A puzzle pack bundles {min} to {max} puzzles to share as a link.",
+  "날짜마다 새 퍼즐 하나를 풀어요.": "Solve one new puzzle each day.",
+  "푼 날짜를 표시해요. 시간은 겨루지 않아요.": "Solved dates are marked. There is no time competition.",
+  "난이도는 {list} 세 가지예요. 지난 퍼즐도 풀 수 있어요.":
+    "There are three levels: {list}. Past puzzles can be played too.",
+  "규칙이 바뀌는 {n}단계를 차례로 깨요.": "Beat {n} stages in order, each with its own rules.",
+  "단계의 목표를 이루면 성공, 막히거나 정해진 피스를 다 쓰면 실패예요.":
+    "Reach the stage goal to succeed. Topping out or running out of pieces fails.",
+  "완료와 추가 목표 달성을 표시해요.": "Completion and bonus goals are marked.",
+  "앞 단계를 깨야 다음 단계가 열려요.": "Each stage opens when you beat the one before it.",
+  "세 장으로 나뉘어요: {list}.": "There are three chapters: {list}.",
+  "단계마다 홀드, 회전 방식, 속도가 달라요.": "Hold, rotation system and speed differ between stages.",
+  "같은 판을 두 번 플레이해, 과거의 내 블록과 함께 목표를 이뤄요.":
+    "Play the same board twice and reach the goal together with your past self's pieces.",
+  "두 번째 플레이에서 목표를 이루면 성공이에요. 수를 다 쓰거나 과거 블록이 못 들어오면 실패예요.":
+    "Reach the goal on the second play to succeed. You fail if you run out of moves or a past piece cannot enter.",
+  "깬 단계를 표시해요(모두 {n}단계).": "Cleared stages are marked ({n} in all).",
+  "첫 번째 플레이의 수를 기록하고 판을 되감아요.": "The moves of your first play are recorded, then the board rewinds.",
+  "두 번째 플레이에서는 블록을 놓을 때마다 과거 블록이 같은 열과 방향으로 떨어져요.":
+    "On the second play, each piece you place makes a past piece fall in the same column and orientation.",
+  "홀드와 중력이 없어요. 기록한 수는 친구에게 도전 코드로 보낼 수 있어요.":
+    "There is no hold or gravity. You can send your recorded moves to a friend as a challenge code.",
+  "끝나는 조건": "Ends when",
+  "기록 기준": "Record",
+  "특별한 규칙·조작": "Special rules and controls",
+  "기록은 모드와 고른 규칙마다 따로 남아요.": "Records are kept separately for each mode and rule set.",
+  "모드 안내": "Mode guide",
+  "이 모드 설명": "About this mode",
 };

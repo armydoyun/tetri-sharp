@@ -11,7 +11,7 @@ const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
  *   run: ReturnType<typeof import("./run.js").createRun>,
  *   getSettings: () => any,
  *   panels: Record<string, HTMLElement>,
- *   timeShiftDialog: HTMLDialogElement,
+ *   padDialogs: HTMLDialogElement[],
  *   anyDialogOpen: () => boolean,
  *   undoPiece: () => void,
  *   replayView: () => any,
@@ -24,7 +24,7 @@ export const createSystemInput = ({
   run,
   getSettings,
   panels,
-  timeShiftDialog,
+  padDialogs,
   anyDialogOpen,
   undoPiece,
   replayView,
@@ -33,6 +33,7 @@ export const createSystemInput = ({
   const { pause, resume, inProgress, askConfirm, cancelConfirm, acceptConfirm, keepAbandonedAchievements } = run;
   const { start, leaveToMenu } = run;
   const downstackHint = $("downstack-hint");
+  // padDialogs: 게임패드로도 옮겨 다니는 대화상자(열려 있으면 메뉴 이동이 그 안에서 돈다)
 
   /** @param {string} action @param {string} [code] 누른 키 @param {"key" | "touch"} [source] */
   const handleSystem = (action, code = "", source = "key") => {
@@ -88,7 +89,8 @@ export const createSystemInput = ({
 
   /** 메뉴·결과·일시정지 화면에서 게임패드로 버튼 사이를 옮겨 다니고 누른다. */
   const handlePadMenu = action => {
-    if (anyDialogOpen() && !timeShiftDialog.open) return;
+    const dialog = padDialogs.find(d => d.open);
+    if (anyDialogOpen() && !dialog) return;
     // 열린 드롭다운 목록(첫 화면의 분량·내 규칙)은 키보드와 같은 조작으로 옮기고 고른다
     const list = document.querySelector(".select-list");
     if (list) {
@@ -96,11 +98,11 @@ export const createSystemInput = ({
       list.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       return;
     }
-    const panel = timeShiftDialog.open ? timeShiftDialog : Object.values(panels).find(p => !p.hidden);
+    const panel = dialog ?? Object.values(panels).find(p => !p.hidden);
     if (!panel || session.screen === "play" || session.screen === "countdown" || session.screen === "replay") return;
     // 결과의 "자세히"도 누를 수 있는 곳이다. 접힌 <details> 안은 상자가 있어도 보이지 않으니 뺀다
     const buttons = /** @type {HTMLElement[]} */ ([
-      ...panel.querySelectorAll("button, #more-modes-toggle, #results-more > summary"),
+      ...panel.querySelectorAll("button, #more-modes-toggle, #results-more > summary, .disclosure > summary"),
     ]).filter(
       b =>
         !b.matches(":disabled") &&
