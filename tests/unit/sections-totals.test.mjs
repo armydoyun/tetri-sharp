@@ -55,7 +55,7 @@ const finishWith = store => {
   const playTotals = createPlayTotals(store);
   const stores = {
     records: createRecords(store),
-    sprintHistory: { add: () => {} },
+    trend: { add: () => {} },
     achievements: { evaluate: () => [] },
     achievementContext: () => ({}),
     replays: { saveLast: () => {}, saveRanked: () => {} },

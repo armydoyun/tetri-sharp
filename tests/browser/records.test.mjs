@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { keysFor, solvePuzzle } from "../helpers/puzzle-solve.mjs";
 import { PUZZLES } from "../../js/modes/puzzles.js";
+import { auditInPage } from "../helpers/ui-audit.mjs";
 import {
   dir,
   html,
@@ -437,4 +438,60 @@ test("업적: 맞춤 규칙 판은 결과에 '플레이 업적만 쌓여요'를 
   assert.match(await page.locator("#achievements .notice-slot").textContent(), /플레이 업적은 모든 규칙/);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test("기록 추이 그래프: 판이 0·1·50개여도 크기가 같고, 네 화면·두 언어·두 글꼴에서 넘치지 않는다", async () => {
+  const problems = [];
+  for (const locale of ["ko-KR", "en-US"]) {
+    const { context, page, errors } = await openPage(
+      () => {
+        const run = (value, i) => ({ value, date: new Date(Date.UTC(2026, 10, 1 + i)).toISOString() });
+        localStorage.setItem(
+          "tetrisharp:records:trend",
+          JSON.stringify({
+            "master|modern": Array.from({ length: 50 }, (_, i) => run(i === 7 ? 999 : 100 + i * 9, i)),
+            "sprint40|modern": [run(3600, 0)],
+            "marathon|modern": "깨진 값",
+          })
+        );
+      },
+      undefined,
+      { locale }
+    );
+    await clickHome(page, "#open-records");
+    const trend = page.locator("#records-trend");
+    const heights = [];
+    for (const [mode, points] of [
+      ["marathon", 0],
+      ["sprint40", 1],
+      ["master", 50],
+    ]) {
+      await choose(page, "records-mode", mode);
+      assert.equal(await trend.locator(".trend-last").count(), points ? 1 : 0);
+      assert.equal(await trend.locator(".trend-line").count(), points > 1 ? 1 : 0);
+      assert.ok((await trend.locator("svg").getAttribute("aria-label")).length > 10);
+      heights.push((await trend.boundingBox()).height);
+    }
+    assert.deepEqual(heights, [heights[0], heights[0], heights[0]], locale);
+    assert.match(await trend.textContent(), locale === "ko-KR" ? /높을수록.*레벨 999/ : /higher is better.*999/);
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await trend.scrollIntoViewIfNeeded();
+      for (const font of ["", ':root { --font-ui: "DejaVu Sans"; }']) {
+        const style = font ? await page.addStyleTag({ content: font }) : null;
+        await page.waitForTimeout(50);
+        const found = await page.evaluate(auditInPage);
+        problems.push(...found.map(p => `${locale} ${width}×${height} ${font && "DejaVu"}: ${p}`));
+        await style?.evaluate(node => node.remove());
+      }
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  assert.deepEqual(problems, []);
 });

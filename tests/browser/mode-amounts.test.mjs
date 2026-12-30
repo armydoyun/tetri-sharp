@@ -79,9 +79,7 @@ for (const mode of [...AMOUNT_FAMILIES.sprint, ...AMOUNT_FAMILIES.dig]) {
       assert.deepEqual(Object.keys(records), [`${mode.id}|modern`]);
       assert.ok(records[`${mode.id}|modern`][0].lines > 0);
       assert.deepEqual(Object.keys(await stored(page, "replay:best")), [`${mode.id}|modern`]);
-      const history = await stored(page, "sprint:history");
-      if (mode.family === "sprint") assert.deepEqual(Object.keys(history), [`${mode.id}|modern`]);
-      else assert.equal(history, null);
+      assert.deepEqual(Object.keys(await stored(page, "records:trend")), [`${mode.id}|modern`]);
 
       await page.click("#results-watch");
       await page.waitForFunction(() => document.body.dataset.screen === "replay");
@@ -107,7 +105,7 @@ for (const mode of [...AMOUNT_FAMILIES.sprint, ...AMOUNT_FAMILIES.dig]) {
       await choose(page, "records-mode", mode.id);
       assert.equal(await page.locator(".records-table tbody tr:not(.is-empty)").count(), 1);
       assert.equal(await page.locator("#records-race").count(), 1, "최고 기록과 달리기");
-      assert.equal(await page.locator("#sprint-history").count(), mode.family === "sprint" ? 1 : 0);
+      assert.equal(await page.locator("#records-trend").count(), 1);
       await page.click("#records-race");
       await page.waitForFunction(() => document.body.dataset.screen === "play");
       assert.equal(await text(page, "session-title"), mode.name);

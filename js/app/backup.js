@@ -41,7 +41,7 @@ export const setupBackup = ({ store, findMode, fileInput, canImport, confirmImpo
       notify(t("읽을 수 없는 백업 파일이에요."));
       return;
     }
-    const { records: count, replays: replayCount, puzzles, practice, attempts } = parsed.summary;
+    const { records: count, replays: replayCount, puzzles, practice, trend } = parsed.summary;
     const expedition = Object.keys(parsed.data[EXPEDITION_PROGRESS_KEY] ?? {}).length;
     const timeShift = parsed.data[TIME_SHIFT_PROGRESS_KEY]?.length;
     const when = parsed.date ? ` (${parsed.date.slice(0, 10)})` : "";
@@ -52,10 +52,10 @@ export const setupBackup = ({ store, findMode, fileInput, canImport, confirmImpo
         replays: replayCount,
       }) +
       "\n" +
-      t("퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 스프린트 시도 {attempts}개", {
+      t("퍼즐 완료 {puzzles}개 · 훈련 완료 {practice}개 · 추이 그래프 {trend}판", {
         puzzles,
         practice,
-        attempts,
+        trend,
       }) +
       "\n" +
       (expedition ? t("규칙 원정 완료 {n}단계", { n: expedition }) + "\n" : "") +

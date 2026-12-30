@@ -1,7 +1,7 @@
 // 연습·훈련·입문 코스
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { openPage, text, openList, startMode, clickHome } from "../helpers/app-harness.mjs";
+import { openPage, text, openList } from "../helpers/app-harness.mjs";
 
 test("연습: 메뉴에서 고르면 시작하고, 놓을 때마다 성공/시도를 센다", async () => {
   const { context, page, errors } = await openPage();
@@ -84,7 +84,7 @@ test("파내기 훈련: 단계 선택, 두 가지 힌트, 같은 판 재시작 �
   }
 });
 
-test("입문 코스 완료 표시와 수동 Sprint 시도 기록을 볼 수 있다", async () => {
+test("입문 코스 완료 표시를 볼 수 있다", async () => {
   const { context, page, errors } = await openPage(
     () => localStorage.setItem("tetrisharp:settings", JSON.stringify({ access: { countdown: "off" } })),
     undefined,
@@ -117,25 +117,6 @@ test("입문 코스 완료 표시와 수동 Sprint 시도 기록을 볼 수 있�
       4
     );
     await page.click("#practice-close");
-    await page.evaluate(() =>
-      localStorage.setItem(
-        "tetrisharp:sprint:history",
-        JSON.stringify({
-          "sprint40|modern": [
-            { frames: 3600, cleared: true },
-            { frames: 4800, cleared: true },
-          ],
-        })
-      )
-    );
-    await startMode(page, "sprint40");
-    await play(Array(30).fill("Space"));
-    await page.click('#results [data-action="menu"]');
-    await clickHome(page, "#open-records");
-    await page.click("#sprint-history summary");
-    assert.equal(await page.locator("#sprint-history .sprint-dnf").count(), 1);
-    assert.equal(await page.locator(".sprint-history-chart li").count(), 3);
-    assert.match(await text(page, "sprint-history"), /중앙값 1:10\.00/);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
