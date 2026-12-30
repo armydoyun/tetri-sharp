@@ -1949,4 +1949,7 @@ export const EN = {
   "기록은 모드와 고른 규칙마다 따로 남아요.": "Records are kept separately for each mode and rule set.",
   "모드 안내": "Mode guide",
   "이 모드 설명": "Mode info",
+  "이미지 저장": "Save image",
+  "이미지 공유": "Share image",
+  "너무 일찍 끝난 판은 이미지를 만들지 않아요": "No image for runs that ended too early",
 };

@@ -313,6 +313,10 @@ export const resultModel = run => {
       label: failedPuzzleMove ? t("복기") : t("다시 보기"),
       title: failedPuzzleMove ? t("마지막 수 다시 보기") : "",
     },
+    // 놓은 피스가 없거나 너무 일찍 끝난 판은 이미지로 남길 것이 없다. 기록이 없는 시간차·연습 레슨은 판 길이를 따지지 않는다
+    image: {
+      disabled: state.stats.pieces === 0 || (tooShort && !mode.timeShift && !mode.lesson && !mode.battleLesson),
+    },
     // 피스 몇 개 만에 막힌 판: 공유·"마지막 판"으로 남길 만한 판도 아니다(F11)
     share: {
       disabled: !run.shareChallenge && !mode.trialCode && (!hasReplay || battle || tooShort),

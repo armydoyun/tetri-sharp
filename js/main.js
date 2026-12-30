@@ -95,12 +95,14 @@ import { BURST_GAUGE } from "./modes/burst.js";
 import { createActivationHint } from "./app/activation-hint.js";
 import { createSprintGuide } from "./app/sprint-guide.js";
 import { setupBackup } from "./app/backup.js";
-import { downloadJson } from "./app/download.js";
+import { downloadBlob, downloadJson } from "./app/download.js";
 import { importStartupLink, reloadOnLinkHash } from "./app/link-import.js";
 import { setupBackGuard } from "./app/back-guard.js";
 import { closeRun, saveResult } from "./app/finish.js";
 import { resultModel } from "./app/result-model.js";
 import { drawResults } from "./ui/results.js";
+import { canShareFiles, shareData } from "./ui/share-sheet.js";
+import { resultImageFile } from "./app/result-image.js";
 import { RULE_CHOICES, createHome, createMenuNotice } from "./ui/home.js";
 import { createModeAmounts } from "./storage/mode-amounts.js";
 import { createHud, setText, showModeHud } from "./ui/hud.js";
@@ -826,7 +828,19 @@ const finish = () => {
   fb.clearAction();
   countdownEl.hidden = true;
   const replay = saved.lastReplay;
+  // 마지막 판은 지금 베껴 둔다. 색·무늬는 누른 때의 설정을 따른다
+  const board = { width: state.board.width, height: state.board.height, cells: state.board.cells.slice() };
+  const finishedAt = new Date();
+  const image = () => resultImageFile({ model, board, visual: settings.visual, date: finishedAt });
+  const saveImage = (file = image()) => downloadBlob(file, file.name);
   drawResults(model, {
+    onImageSave: () => saveImage(),
+    onImageShare: canShareFiles()
+      ? async () => {
+          const file = image();
+          if (!(await shareData({ files: [file] }))) saveImage(file);
+        }
+      : null,
     onSegment: replay ? startFrame => watchResultSegment(replay, startFrame) : null,
     onPractice: practice => practiceFromResult(replay, practice),
     onTimeShiftReset: stage => startTimeShift(stage),
