@@ -5,6 +5,7 @@ import { button, menuRow, textInput } from "./components.js";
 import { el } from "./dom.js";
 import { fillDialog } from "./dialog-frame.js";
 import { copyText } from "./clipboard.js";
+import { shareButton } from "./share-sheet.js";
 
 /** @param {{
  *   dialog: HTMLDialogElement,
@@ -145,6 +146,17 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
         });
       const copyCode = copy(t("코드 복사"), code, "time-shift-copy-code");
       const copyLink = link && copy(t("링크 복사"), link, "time-shift-copy-link");
+      const send =
+        link &&
+        shareButton({
+          id: "time-shift-send",
+          size: "m",
+          iconOnly: true,
+          variant: "default",
+          class: "share-send",
+          url: () => link,
+          onFail: () => copyLink.click(),
+        });
       show(
         t("시간차 도전 공유"),
         el(
@@ -154,7 +166,7 @@ export const createTimeShiftUI = ({ dialog, progress, onStage, onDemo, onChallen
           field,
           el("div", { class: "inline-control" }, copyCode)
         ),
-        copyLink ? [copyLink] : []
+        [copyLink, send].filter(Boolean)
       );
       (copyLink || copyCode).focus();
     },

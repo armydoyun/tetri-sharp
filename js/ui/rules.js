@@ -11,6 +11,7 @@ import { decodeRules, encodeRules, rulesLink } from "../rules/share.js";
 import { MAX_RULE_NAME, MAX_RULE_SLOTS } from "../storage/rule-slots.js";
 import { t } from "../i18n/index.js";
 import { copyText } from "./clipboard.js";
+import { shareButton } from "./share-sheet.js";
 import { spinMask, spinSettings, T_SPIN } from "../rules/spins.js";
 import { spinChoiceLabel, spinControls } from "./spin-settings.js";
 
@@ -344,6 +345,7 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
         : t("복사하지 못했어요");
       notice.textContent = message;
     });
+    const send = shareButton({ id: "rule-share-send", url: () => link, onFail: () => copyLink.click() });
     const pasteInput = textInput({
       id: "rule-share-paste",
       num: true,
@@ -402,7 +404,7 @@ export const createRulesUI = ({ dialog, getRules, onChange, onClose, onTrial, pr
         id: "rule-share-link",
         label: t("공유 링크"),
         hint: t("배포 주소에서 열었을 때 쓸모 있어요"),
-        control: el("span", { class: "inline-control" }, copyLink),
+        control: el("span", { class: "share-link-buttons" }, copyLink, ...(send ? [send] : [])),
       }),
       fieldRow({
         id: "rule-share-paste",

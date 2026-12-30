@@ -171,3 +171,25 @@
   }
 }
 
+
+/* "공유" 버튼이 있는 발(기기의 공유창을 지원할 때만): 알림 칸 + 버튼 셋 */
+.dialog-foot:has(> .share-send) {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+
+/* 편집기 발은 버튼 넷(시험 · 링크 복사 · 공유 · 닫기). 좁으면 글자 버튼 셋이 남는 폭을 나눈다 */
+.dialog-foot:has(#puzzle-trial):has(> .share-send) {
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+}
+
+@media (max-width: 760px) {
+  .dialog-foot:has(#puzzle-trial):has(> .share-send) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto minmax(0, 1fr);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .dialog-foot:has(#puzzle-trial):has(> .share-send) {
+    grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  }
+}

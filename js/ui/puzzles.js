@@ -7,6 +7,7 @@ import { CHECKED_AUTO, CHECKED_TRIED, canSearch, decodePuzzle, puzzleLink } from
 import { goalLabel, ruleSummary } from "../modes/custom-puzzle-mode.js";
 import { formatDate, formatTime } from "../modes/format.js";
 import { copyText, revealForCopy } from "./clipboard.js";
+import { canShare, shareButton } from "./share-sheet.js";
 import { MAX_MADE, MAX_RECEIVED } from "../storage/custom-puzzles.js";
 import { el } from "./dom.js";
 import { fillDialog } from "./dialog-frame.js";
@@ -117,6 +118,18 @@ export const createPuzzleUI = ({
           "data-made-link": item.id,
           onClick: () => copyLink(item.code),
         }),
+        ...(canShare()
+          ? [
+              shareButton({
+                iconOnly: true,
+                variant: "ghost",
+                disabled: !shareable,
+                "data-made-send": item.id,
+                url: () => puzzleLink(item.code, location.href),
+                onFail: () => copyLink(item.code),
+              }),
+            ]
+          : []),
         // 같은 판으로 변형을 만들 때(퍼즐 다시 보기 P6)
         iconButton({
           icon: "copy",

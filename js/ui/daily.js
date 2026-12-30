@@ -5,6 +5,7 @@ import { button, textInput } from "./components.js";
 import { t } from "../i18n/index.js";
 import { dropdown } from "./select.js";
 import { copyText } from "./clipboard.js";
+import { shareButton } from "./share-sheet.js";
 
 /**
  * @param {{
@@ -46,6 +47,9 @@ export const createDailyUI = ({ dialog, dates, getEntry, makeCode, makeLink, onS
         : t("복사하지 못했어요");
     });
 
+    const send = shareButton({ id: "daily-send", url: () => makeLink(code), onFail: () => copyLink.click() });
+    if (send) send.disabled = !code;
+
     return [
       el("h3", { class: "daily-section", text: t("내 결과 공유") }),
       el(
@@ -61,7 +65,7 @@ export const createDailyUI = ({ dialog, dates, getEntry, makeCode, makeLink, onS
           id: "daily-link",
           label: t("공유 링크"),
           hint: t("배포 주소에서 열었을 때 쓸모 있어요"),
-          control: el("span", { class: "inline-control" }, copyLink),
+          control: el("span", { class: "share-link-buttons" }, copyLink, ...(send ? [send] : [])),
         })
       ),
     ];
