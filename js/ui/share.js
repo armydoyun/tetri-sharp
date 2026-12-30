@@ -4,6 +4,7 @@ import { fillDialog } from "./dialog-frame.js";
 import { button, textInput } from "./components.js";
 import { t } from "../i18n/index.js";
 import { copyText } from "./clipboard.js";
+import { shareButton } from "./share-sheet.js";
 
 /**
  * @param {{
@@ -46,6 +47,7 @@ export const createShareUI = ({ dialog, makeCode, makeLink, onSaveFile }) => {
           linkInput.select();
         }
       });
+      const send = shareButton({ id: "share-send", url: () => link, onFail: () => copyLink.click() });
       const save = button({
         label: t("파일로 저장"),
         icon: "download",
@@ -67,7 +69,12 @@ export const createShareUI = ({ dialog, makeCode, makeLink, onSaveFile }) => {
             id: "share-link",
             label: t("공유 링크"),
             hint: t("받은 사람이 링크를 열면 바로 재생할 수 있어요."),
-            control: el("div", { class: "share-link-control" }, copyLink, linkInput),
+            control: el(
+              "div",
+              { class: "share-link-control" },
+              el("div", { class: "share-link-buttons" }, copyLink, ...(send ? [send] : [])),
+              linkInput
+            ),
           }),
           fieldRow({
             id: "share-file",

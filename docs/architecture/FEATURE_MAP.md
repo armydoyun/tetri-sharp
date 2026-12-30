@@ -70,6 +70,8 @@
 | 업적 | `js/ui/achievements.js` `js/storage/achievements.js` | `tests/browser/long-screens.test.mjs` `tests/unit/achievements.test.mjs` |
 | 리플레이·공유·장면 연습 | `js/app/replay-player.js` `js/replay/replay.js` `js/ui/share.js` `js/app/scene-practice.js` | `tests/browser/replay.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/replay.test.mjs` `tests/unit/analyze.test.mjs` |
 | 저장소 · 이어서 하기 · 백업 | `js/storage/store.js` `js/app/run-saver.js` `js/storage/suspended-run.js` `js/app/backup.js` `js/storage/backup.js` | `tests/browser/resume.test.mjs` `tests/browser/settings.test.mjs` `tests/unit/backup.test.mjs` `tests/unit/progress.test.mjs` |
+| 화면 꺼짐 방지(플레이·카운트다운·다시 보기 재생 중에만) | `js/app/wake-lock.js` `js/app/loop.js`(`frame`) | `tests/browser/wake-share.test.mjs` |
+| 기기 공유창("링크 복사" 옆 "공유", `navigator.share`가 있을 때만) | `js/ui/share-sheet.js` `css/dialog.css`(`.share-send`) | `tests/browser/wake-share.test.mjs` |
 
 ## 그리기·소리·문구
 

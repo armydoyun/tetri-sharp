@@ -7,6 +7,7 @@ import { settleBattleFrame } from "../modes/versus.js";
 import { t } from "../i18n/index.js";
 import { hasHintControls } from "./mode-views/traits.js";
 import { finesseAlertFor } from "../modes/finesse-alert.js";
+import { createWakeLock } from "./wake-lock.js";
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
 const FRAME_MS = 1000 / 60;
@@ -70,6 +71,7 @@ export const createLoop = ({
   restartForFinesse,
 }) => {
   const countdownEl = $("countdown");
+  const wakeLock = createWakeLock();
 
   const advanceRun = (held, pressed, restoredStep = null) => {
     const reconstructing = restoredStep !== null;
@@ -210,6 +212,12 @@ export const createLoop = ({
       raceRenderer.draw(session.race.player.game);
     if (session.versus && session.screen !== "replay" && raceBoardVisible.matches) cpuRenderer.draw(session.versus.cpu);
     meleeView.draw();
+    // 화면이 꺼지지 않게: 카운트다운·플레이와 다시 보기가 도는 동안만
+    wakeLock.update(
+      session.screen === "play" ||
+        session.screen === "countdown" ||
+        (session.screen === "replay" && !replayView.paused && replayView.player?.done === false)
+    );
     hudView.update();
     inputDisplay.paint();
     requestAnimationFrame(frame);

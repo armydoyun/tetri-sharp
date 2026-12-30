@@ -65,6 +65,7 @@ export const ICONS = Object.freeze({
       { d: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
     ],
   ],
+  share: [["path", { d: "M12 14.5v-11M8 7.5l4-4 4 4M7.5 10.5h-2v10h13v-10h-2" }]],
   chart: [["path", { d: "M5 19v-8M10 19V5M15 19v-6M20 19V9M3.5 19h17" }]],
   trophy: [
     [
