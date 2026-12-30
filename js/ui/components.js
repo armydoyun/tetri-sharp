@@ -152,10 +152,21 @@ export const iconButton = ({ icon, label, variant = "ghost", size = "s", onClick
  *   wrap?: boolean,
  *   class?: string,
  *   arrows?: boolean,
+ *   disabled?: boolean,
  * }} o
  * @returns {HTMLDivElement}
  */
-export const segmented = ({ id, label, options, value, onChange, wrap = false, class: extra, arrows = false }) => {
+export const segmented = ({
+  id,
+  label,
+  options,
+  value,
+  onChange,
+  wrap = false,
+  class: extra,
+  arrows = false,
+  disabled = false,
+}) => {
   const group = el("div", {
     class: [wrap ? "choice" : "segmented", extra].filter(Boolean).join(" "),
     role: "group",
@@ -163,6 +174,8 @@ export const segmented = ({ id, label, options, value, onChange, wrap = false, c
     "aria-label": label,
   });
   group.append(...segmentButtons(options, value, onChange));
+  // 쓸 수 없는 상태: 칸마다 끈다(고른 값은 그대로 보인다). 이유는 옆 설명 줄에 적는다
+  if (disabled) for (const b of group.querySelectorAll("button")) b.disabled = true;
   // 탭처럼 쓰는 세그먼트는 좌우 화살표·Home·End로 옮겨 간다
   if (arrows)
     group.addEventListener("keydown", e => {

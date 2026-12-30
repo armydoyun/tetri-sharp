@@ -154,9 +154,18 @@ body.is-versus {
     padding-block: var(--space-2);
   }
 
-  body.is-versus.touch-on,
-  body.is-versus .touchpad {
-    --touch-btn: 44px;
+  body.is-versus {
+    --touch-btn-base: 44px;
   }
 }
 
+/* 넓은 가로 화면에서 터치 버튼을 켠 CPU 대전: 정보 칸(CPU 보드까지)이 판보다 길 수 있어 버튼 줄까지 걸친다.
+   그러지 않으면 버튼 높이(크게일수록 더)만큼 화면이 아래로 늘어난다 */
+@media (orientation: landscape) and (min-width: 721px) and (min-height: 521px) {
+  body.is-versus.touch-on:not(.gestures-mode):is([data-screen="play"], [data-screen="countdown"], [data-screen="paused"])
+    .stage {
+    grid-template-areas:
+      "board hud"
+      "under hud";
+  }
+}

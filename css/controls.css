@@ -279,6 +279,16 @@
   color: var(--on-accent);
 }
 
+/* 쓸 수 없는 칸: 호버에도 그대로(흐리기는 설정 줄 .is-disabled가 한다) */
+:is(.segmented, .choice) > button:disabled {
+  cursor: default;
+}
+
+:is(.segmented, .choice) > button:disabled:not([aria-pressed="true"]):hover {
+  color: var(--text-dim);
+  background: transparent;
+}
+
 .segmented {
   min-width: 0;
 }

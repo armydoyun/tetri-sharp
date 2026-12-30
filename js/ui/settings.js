@@ -31,6 +31,7 @@ const TABS = [
  *   onPreviewSound?: () => void,
  *   onPreviewTheme?: (themeId: string) => void,
  *   onLanguage?: (lang: string) => void,
+ *   touchButtonsShown: () => boolean,
  * }} options
  */
 /**
@@ -46,6 +47,7 @@ export const createSettingsUI = ({
   data,
   openedThemes = () => /** @type {string[]} */ ([]),
   onPreviewTheme,
+  touchButtonsShown,
 }) => {
   const notice = el("p", { class: "notice-slot", role: "status", id: "settings-notice" });
 
@@ -61,7 +63,7 @@ export const createSettingsUI = ({
 
   let tab = "control";
   const context = { dialog, getSettings, update, render: () => render(), notice };
-  const handlingSection = createControlSection({ ...context, setAccess });
+  const handlingSection = createControlSection({ ...context, setAccess, touchButtonsShown });
   const { accessSection, visualAccessRows } = createAccessSection({ ...context, setAccess, setVisual });
   const visual = createVisualSection({
     ...context,
@@ -114,6 +116,8 @@ export const createSettingsUI = ({
         gameSurface: DEFAULT_SETTINGS.gameSurface,
         access: defaultAccess(),
         touchMode: DEFAULT_SETTINGS.touchMode,
+        touchSize: DEFAULT_SETTINGS.touchSize,
+        touchSwap: DEFAULT_SETTINGS.touchSwap,
         finesseAlert: DEFAULT_SETTINGS.finesseAlert,
         hudStats: { ...DEFAULT_SETTINGS.hudStats },
       });

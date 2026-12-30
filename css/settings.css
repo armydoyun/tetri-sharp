@@ -263,3 +263,136 @@
   justify-self: start;
 }
 
+
+/* ---- 터치 버튼 배치 미리보기(js/ui/settings/touch-layout.js): 판 + 버튼의 작은 그림. 누를 수 없고 움직이지 않는다.
+   높이·좌우는 판의 버튼과 같은 값(--touch-btn·--touch-icon·body.touch-swap, css/stage-hud.css)을 줄여 쓴다.
+   그림 전체 크기는 늘 같고, 버튼이 커진 만큼 판이 줄어든다 ---- */
+.touch-preview {
+  --preview-scale: 0.4;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "board board board board board"
+    "hold ccw r180 cw pause"
+    "left soft hard right restart";
+  gap: 3px;
+  width: min(100%, 200px);
+  height: 184px;
+  padding: var(--space-2);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--surface-2);
+}
+
+body.touch-swap .touch-preview {
+  grid-template-areas:
+    "board board board board board"
+    "pause ccw r180 cw hold"
+    "restart hard left soft right";
+}
+
+.touch-preview-board {
+  grid-area: board;
+  justify-self: center;
+  height: 100%;
+  aspect-ratio: 10 / 20;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--game-bg);
+}
+
+.touch-preview-group {
+  display: contents;
+}
+
+.touch-preview-key {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: calc(var(--touch-btn) * var(--preview-scale));
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font-size: calc(var(--touch-icon) * 0.55);
+}
+
+.touch-preview-key[data-pad="HARD"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.touch-preview-key:is([data-pad="PAUSE"], [data-pad="RESTART"]) {
+  color: var(--text-dim);
+}
+
+.touch-preview-key[data-pad="HOLD"] { grid-area: hold; }
+.touch-preview-key[data-pad="CCW"] { grid-area: ccw; }
+.touch-preview-key[data-pad="R180"] { grid-area: r180; }
+.touch-preview-key[data-pad="CW"] { grid-area: cw; }
+.touch-preview-key[data-pad="PAUSE"] { grid-area: pause; }
+.touch-preview-key[data-pad="LEFT"] { grid-area: left; }
+.touch-preview-key[data-pad="SOFT"] { grid-area: soft; }
+.touch-preview-key[data-pad="HARD"] { grid-area: hard; }
+.touch-preview-key[data-pad="RIGHT"] { grid-area: right; }
+.touch-preview-key[data-pad="RESTART"] { grid-area: restart; }
+
+/* 휴대폰 가로: 판의 양옆에 두 묶음(css/stage-landscape.css와 같은 조건·배치) */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .touch-preview,
+  body.touch-swap .touch-preview {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "lpad board rpad";
+    gap: var(--space-2);
+    width: min(100%, 300px);
+    height: 108px;
+  }
+
+  .touch-preview-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    align-content: end;
+  }
+
+  .touch-preview-left {
+    grid-area: lpad;
+    grid-template-areas:
+      "hold . pause"
+      "left soft right";
+  }
+
+  .touch-preview-right {
+    grid-area: rpad;
+    grid-template-areas:
+      "r180 . restart"
+      "ccw hard cw";
+  }
+
+  body.touch-swap .touch-preview-left {
+    grid-area: rpad;
+  }
+
+  body.touch-swap .touch-preview-right {
+    grid-area: lpad;
+  }
+
+  /* 작게: 판의 버튼처럼 폭도 줄여 바깥쪽에 붙인다 */
+  body[data-touch-size="small"] .touch-preview-group {
+    width: min(100%, 72px);
+  }
+
+  body[data-touch-size="small"]:not(.touch-swap) .touch-preview-left,
+  body[data-touch-size="small"].touch-swap .touch-preview-right {
+    justify-self: start;
+  }
+
+  body[data-touch-size="small"]:not(.touch-swap) .touch-preview-right,
+  body[data-touch-size="small"].touch-swap .touch-preview-left {
+    justify-self: end;
+  }
+}

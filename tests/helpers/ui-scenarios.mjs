@@ -79,6 +79,8 @@ const scenarios = async (page, quick) => {
       const values = await page.$$eval(`#${g} > button`, els => els.map(e => e.getAttribute("data-value")));
       for (const v of values) {
         if (g === "set-lang") continue; // 언어는 다시 불러온다
+        // 꺼진 칸은 누를 수 없다(슬라이더·드롭다운·스위치와 같다). 터치 버튼 크기는 tests/browser/touch-layout.test.mjs가 검수한다
+        if (!(await page.$(`#${g} > [data-value="${v}"]:not(:disabled)`))) continue;
         await page.click(`#${g} > [data-value="${v}"]`);
         await check(`${where} ${g}=${v}`);
       }
