@@ -90,6 +90,8 @@ import { createPuzzleReview, reconstructPuzzleReview, reviewReason } from "./app
 import { showPuzzleReview } from "./ui/puzzle-review.js";
 import { createInputDisplay } from "./app/input-display.js";
 import { createKeyHelp } from "./app/key-help.js";
+import { BURST_GAUGE } from "./modes/burst.js";
+import { createActivationHint } from "./app/activation-hint.js";
 import { createSprintGuide } from "./app/sprint-guide.js";
 import { setupBackup } from "./app/backup.js";
 import { downloadJson } from "./app/download.js";
@@ -329,8 +331,16 @@ const keyHelp = createKeyHelp({
   padConnected: () => Boolean(padRef?.connected),
 });
 const keysOf = keyHelp.keysOf;
+/** 지금 쓰는 조작 수단(터치 판정 함수는 아래에 있어 부를 때 읽는다) */
+const currentControls = () => {
+  if (gesturesOn()) return "gestures";
+  if (touchVisible(settings.touch, isTouchScreen())) return "touch";
+  return padRef?.connected ? "pad" : "keys";
+};
+const activationHint = createActivationHint({ getSettings: () => settings, getControls: currentControls });
 const renderKeyHelp = () => {
   keyHelp.render();
+  activationHint.render();
   const active = session.game?.rules ?? currentRules();
   const rotate180 = /** @type {HTMLButtonElement} */ (document.querySelector('[data-touch="R180"]'));
   rotate180.disabled = active.allow180 === false;
@@ -816,12 +826,22 @@ const finish = () => {
 };
 
 // ---- 반응: 액션 표시(보드 위 큰 글씨) · 진동 · 화면 읽기 알림 ----
+/** 게이지가 찬 것을 이미 알린 판 */
+const burstAnnounced = new WeakSet();
+const describeBurstReady = () => {
+  const { game, screen } = session;
+  if (screen !== "play" || !game?.state.burst || game.state.burst.left > 0) return "";
+  if (game.state.burst.gauge < BURST_GAUGE || burstAnnounced.has(game)) return "";
+  burstAnnounced.add(game);
+  return `${t("게이지가 찼어요.")} ${activationHint.sentence("BURST")}`;
+};
 const fb = createFeedback({
   actionEl: $("action"),
   versusEl: $("versus-feedback"),
   srStatus: $("sr-status"),
   getSettings: () => settings,
   describeLeft: () => (session.game ? session.mode.hudLines(session.game.state) : null),
+  describeBurstReady,
 });
 const { announce, announceText, say } = fb;
 const feedback = fb.react;
@@ -1358,6 +1378,7 @@ const applyTouch = () => {
   document.body.classList.toggle("gestures-mode", gesturesOn());
   gestures.setEnabled((session.screen === "play" || session.screen === "countdown") && gesturesOn());
   renderSprintGuide();
+  activationHint.render();
 };
 coarse?.addEventListener?.("change", applyTouch);
 noHover?.addEventListener?.("change", applyTouch);

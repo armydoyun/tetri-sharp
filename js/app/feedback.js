@@ -32,9 +32,11 @@ const describeAttack = ({ cleared, tspin, spinPiece, lines, blocked, base, backT
  *   srStatus: HTMLElement,
  *   getSettings: () => any,
  *   describeLeft: () => { label: string, value: string } | null,
- * }} options  describeLeft: 줄을 지웠을 때 함께 읽을 "남은 양"(모드의 줄 칸)
+ *   describeBurstReady: () => string,
+ * }} options  describeLeft: 줄을 지웠을 때 함께 읽을 "남은 양"(모드의 줄 칸),
+ *   describeBurstReady: 몰아 지우기 게이지가 그 판에서 처음 찼을 때 한 번만 발동 방법(아니면 "")
  */
-export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, describeLeft }) => {
+export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, describeLeft, describeBurstReady }) => {
   const attackOutcome = versusEl.querySelector(".versus-feedback-outcome");
   const attackParts = versusEl.querySelector(".versus-feedback-parts");
   let explainedSingle = false;
@@ -147,8 +149,13 @@ export const createFeedback = ({ actionEl, versusEl, srStatus, getSettings, desc
           buzz(e.lines >= 4 || e.tspin !== "none" || e.spinPiece ? [25, 30, 25] : 15);
           const name = clearName(e);
           const left = describeLeft();
+          // 같은 프레임에 따로 알리면 줄 삭제 알림을 덮으므로 한 문장에 잇는다
           say(
-            [detail || name || t("{n}줄 지움", { n: e.lines }), left ? `${left.label} ${left.value}` : ""]
+            [
+              detail || name || t("{n}줄 지움", { n: e.lines }),
+              left ? `${left.label} ${left.value}` : "",
+              describeBurstReady(),
+            ]
               .filter(Boolean)
               .join(" · ")
           );
