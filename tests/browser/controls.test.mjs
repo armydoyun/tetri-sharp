@@ -172,7 +172,7 @@ test("게임패드: A로 메뉴 선택, 십자키 위로 하드 드롭, Start로
     await page.waitForTimeout(80);
   };
   assert.equal(await page.locator('#key-help [aria-label="게임패드"]').count(), 1, "연결되면 패드 안내가 보인다");
-  for (let i = 0; i < 4; i++) await tap(13); // Sprint → 분량 → Endless → CPU 대전 → 다른 모드
+  for (let i = 0; i < 5; i++) await tap(13); // Sprint → 분량 → Endless → 시작 레벨 → CPU 대전 → 다른 모드
   assert.equal(await page.locator(":focus").getAttribute("id"), "more-modes-toggle");
   await tap(0);
   assert.equal(await page.locator('#more-mode-list [data-mode="marathon"]').isVisible(), true);
@@ -181,7 +181,7 @@ test("게임패드: A로 메뉴 선택, 십자키 위로 하드 드롭, Start로
   await tap(12);
   await tap(0);
   assert.equal(await page.locator('#more-mode-list [data-mode="marathon"]').isVisible(), false);
-  for (let i = 0; i < 3; i++) await tap(12); // 분량 선택
+  for (let i = 0; i < 4; i++) await tap(12); // 분량 선택
   assert.equal(await page.locator(":focus").getAttribute("id"), "amount-sprint");
   // 목록을 열고 아래로 옮겨 고른 뒤, 다시 열어 40줄로 되돌린다
   for (const [step, id] of [

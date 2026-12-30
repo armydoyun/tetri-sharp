@@ -586,7 +586,7 @@
 
 .mode-choice > .select {
   --select-size: auto;
-  width: 6.25em;
+  width: 6.75em;
   gap: var(--space-1);
   padding-inline-start: var(--space-2);
 }
@@ -795,6 +795,15 @@
 @media (max-width: 680px) {
   .mode-choice > .menu-row > .menu-text:has(> .mode-best:not(:empty)) > small,
   .mode-choice > .menu-row > .menu-text > .mode-best:empty {
+    display: none;
+  }
+}
+
+/* 시작 레벨 줄(마라톤·무한): 무한 줄은 분량 줄이 아니던 때의 높이(두 줄)를 지켜야 하므로
+   낮은 가로 화면에서도 휴대폰 세로처럼 기록이 설명 자리를 쓴다 */
+@media (max-width: 680px), (max-height: 500px) {
+  .mode-choice.is-level > .menu-row > .menu-text:has(> .mode-best:not(:empty)) > small,
+  .mode-choice.is-level > .menu-row > .menu-text > .mode-best:empty {
     display: none;
   }
 }

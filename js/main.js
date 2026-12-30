@@ -364,6 +364,8 @@ const renderKeyHelp = () => {
 
 const rulesTrial = {
   ...ENDLESS,
+  // 시험 플레이는 늘 레벨 1이고 시작 레벨 묶음이 아니다
+  family: undefined,
   id: "rules-trial",
   name: t("규칙 시험 플레이"),
   description: t("무한 모드에서 지금 규칙을 시험해요. 기록은 남지 않아요."),
@@ -377,7 +379,6 @@ const home = createHome({
   amounts: createModeAmounts(store),
   savedBoard: () => runs.savedBoard(),
   read: () => ({ ruleSet: currentRules(), ruleChoice, customBody }),
-  findMode,
   records,
   ruleSlots,
   versusStats: () => versusStats(),
