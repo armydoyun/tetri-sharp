@@ -35,6 +35,13 @@
   }
 }
 
+/* 아주 낮은 화면: "이 모드 설명"까지 네 버튼을 2×2로 — 줄을 더하면 카드가 화면을 넘는다 */
+@media (max-height: 360px) {
+  #pause .actions > :is([data-action="resume"], #pause-guide) {
+    grid-column: auto;
+  }
+}
+
 @media (max-width: 420px) {
   body.is-versus .hud dt,
   .versus-stats dt {

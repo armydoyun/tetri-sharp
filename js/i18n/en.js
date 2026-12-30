@@ -1936,5 +1936,5 @@ export const EN = {
   "특별한 규칙·조작": "Special rules and controls",
   "기록은 모드와 고른 규칙마다 따로 남아요.": "Records are kept separately for each mode and rule set.",
   "모드 안내": "Mode guide",
-  "이 모드 설명": "About this mode",
+  "이 모드 설명": "Mode info",
 };
