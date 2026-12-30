@@ -5,13 +5,19 @@ import { button, iconButton } from "./components.js";
 
 export const canShare = () => typeof navigator.share === "function";
 
+/** 파일(결과 이미지)까지 공유창에 넘길 수 있는 기기인가 */
+export const canShareFiles = () =>
+  canShare() &&
+  typeof navigator.canShare === "function" &&
+  navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] });
+
 /**
- * @param {string} url
+ * @param {ShareData} data
  * @returns {Promise<boolean>} false면 공유창을 열지 못했다(사용자가 닫았거나 이미 열려 있는 것은 실패가 아니다)
  */
-const shareUrl = async url => {
+export const shareData = async data => {
   try {
-    await navigator.share({ url });
+    await navigator.share(data);
     return true;
   } catch (error) {
     const name = /** @type {any} */ (error)?.name;
@@ -28,7 +34,7 @@ export const shareButton = ({ url, onFail, iconOnly = false, label = t("공유")
   if (!canShare()) return null;
   const onClick = async () => {
     const link = url();
-    if (link !== null && !(await shareUrl(link))) onFail();
+    if (link !== null && !(await shareData({ url: link }))) onFail();
   };
   const make = iconOnly ? iconButton : button;
   return make({ label, icon: "share", size: "s", ...props, onClick });

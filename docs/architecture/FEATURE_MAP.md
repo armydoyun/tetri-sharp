@@ -24,6 +24,7 @@
 | 정보 칸(HUD) | `js/ui/hud.js` `css/stage-hud.css` | `tests/browser/layout.test.mjs` `tests/browser/records.test.mjs` |
 | 플레이 화면·일시정지 카드 | `css/stage.css` `css/stage-landscape.css` `js/app/run.js` | `tests/browser/play-screen.test.mjs` `tests/browser/layout.test.mjs` |
 | 결과: 저장 → 모델 → 그리기 | `js/app/finish.js` `js/app/result-model.js` `js/ui/results.js` `js/app/mode-views/index.js` | `tests/browser/results.test.mjs` `tests/unit/result-model.test.mjs` `tests/unit/finish.test.mjs` |
+| 결과 이미지(결과 "자세히"의 "이미지 저장", 파일 공유가 되면 "이미지 공유"). 1080×1350 PNG, 지금 테마의 보드 색 | `js/app/result-image.js` `js/render/result-image.js` `js/ui/results.js`(`renderImageButtons`) | `tests/browser/result-image.test.mjs` `tests/unit/result-image.test.mjs` |
 | 도움말 | `js/ui/help.js` | `tests/browser/controls.test.mjs` `tests/browser/play-screen.test.mjs` |
 | 모드 안내 창(첫 화면 "모드 안내"·일시정지 "이 모드 설명"). 새 모드는 글에 항목을 더한다 | `js/ui/mode-guide.js` `js/ui/mode-guide-text.js` | `tests/browser/mode-guide.test.mjs` `tests/unit/mode-guide.test.mjs` |
 | 컨트롤(버튼·입력)·대화상자 틀 | `js/ui/components.js` `js/ui/select.js` `js/ui/dialog-frame.js` `css/controls.css` | `tests/unit/design-rules.test.mjs` `tests/browser/ui-audit.test.mjs` |

@@ -1,4 +1,5 @@
 // 결과 모델(app/result-model.js)을 결과 패널에 그린다. 동작은 콜백으로 받는다.
+import { t } from "../i18n/index.js";
 import { button } from "./components.js";
 import { el } from "./dom.js";
 
@@ -10,7 +11,9 @@ const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
  *   onPractice: (practice: any) => void,
  *   onTimeShiftReset: (stage: any) => void,
  *   onFreePractice: () => void,
- * }} ResultActions  onSegment이 없으면(리플레이 없음) 구간 이름은 글자로만 보인다
+ *   onImageSave: () => void,
+ *   onImageShare: null | (() => void),
+ * }} ResultActions  onSegment이 없으면(리플레이 없음) 구간 이름은 글자로만, onImageShare가 없으면(파일 공유 미지원) 버튼이 없다
  */
 
 const statItems = stats => stats.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
@@ -51,6 +54,16 @@ const renderSplits = (splits, actions) => {
     practice.querySelector(".btn-label").textContent = splits.practice.label;
     practice.onclick = () => actions.onPractice(splits.practice);
   }
+};
+
+/** 결과 이미지 저장·공유("자세히" 안). 만들 수 없는 판은 자리를 두고 끈다
+ * @param {{ disabled: boolean }} image @param {ResultActions} actions */
+const renderImageButtons = ({ disabled }, actions) => {
+  const title = disabled ? t("너무 일찍 끝난 판은 이미지를 만들지 않아요") : "";
+  const make = (id, label, icon, onClick) => button({ id, label, icon, size: "s", disabled, title, onClick });
+  const buttons = [make("results-image-save", t("이미지 저장"), "download", actions.onImageSave)];
+  if (actions.onImageShare) buttons.push(make("results-image-share", t("이미지 공유"), "share", actions.onImageShare));
+  $("results-image").replaceChildren(...buttons);
 };
 
 /** 다음 단계·다시 하기와 모드에 따라 더하는 버튼 @param {ResultActions} actions */
@@ -116,5 +129,6 @@ export const drawResults = (model, actions) => {
   more.querySelector("summary").textContent = model.moreSummary;
   $("results-extra").replaceChildren(...statItems(model.moreStats));
   renderSplits(model.splits, actions);
+  renderImageButtons(model.image, actions);
   panel.querySelector(".results-content").scrollTop = 0;
 };
