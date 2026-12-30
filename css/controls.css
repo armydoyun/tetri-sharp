@@ -893,6 +893,33 @@
   display: none;
 }
 
+/* ---- 펼침 줄(js/ui/components.js disclosure): [화살표 이름] 아래로 내용 ---- */
+.disclosure {
+  border-bottom: var(--border-w) solid var(--border);
+}
+
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(42px, var(--touch-min, 0px));
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid transparent;
+  font-size: var(--text-m);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.disclosure > summary:hover,
+.disclosure > summary:focus-visible {
+  background: var(--surface-2);
+  border-left-color: var(--accent);
+}
+
+.disclosure > summary:focus-visible {
+  outline-offset: -2px;
+}
+
 /* ---- 키 칸(설정 · 키보드/게임패드) ---- */
 .key-slot {
   appearance: none;
@@ -952,11 +979,13 @@
 
 /* ---- 터치 화면: 누르는 것은 모두 44px 이상(각 컨트롤이 --touch-min을 최소 높이로 쓴다) ---- */
 @media (pointer: coarse) {
-  :is(.btn, .choice > button, .segmented > button, .select, .text-input, .tool-row, .key-slot, .select-option) {
+  :is(.btn, .choice > button, .segmented > button, .select, .text-input, .tool-row, .key-slot, .select-option),
+  .disclosure > summary {
     --touch-min: 44px;
   }
 }
 
-body.touch-on :is(.btn, .choice > button, .segmented > button, .select, .text-input, .tool-row, .key-slot) {
+body.touch-on :is(.btn, .choice > button, .segmented > button, .select, .text-input, .tool-row, .key-slot),
+body.touch-on .disclosure > summary {
   --touch-min: 44px;
 }

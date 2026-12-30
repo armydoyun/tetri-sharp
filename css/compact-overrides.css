@@ -30,8 +30,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  #pause .actions > :is([data-action="resume"], .pause-tools) {
+  #pause .actions > :is([data-action="resume"], #pause-guide, .pause-tools) {
     grid-column: 1 / -1;
+  }
+}
+
+/* 아주 낮은 화면: "이 모드 설명"까지 네 버튼을 2×2로 — 줄을 더하면 카드가 화면을 넘는다 */
+@media (max-height: 360px) {
+  #pause .actions > :is([data-action="resume"], #pause-guide) {
+    grid-column: auto;
   }
 }
 

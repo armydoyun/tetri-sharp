@@ -56,6 +56,12 @@
   min-height: var(--control-h-s);
 }
 
+/* 모드 안내 버튼(터치 44px)이 제목 줄을 키우지 않게: 첫 화면의 첫 모드 줄이 밀리지 않는다 */
+.home-modes > .block-head > .btn {
+  flex: none;
+  margin-block: -6px;
+}
+
 /* 규칙: 네 칸 세그먼트 + 설명 두 줄 */
 .rule-tabs {
   display: grid;

@@ -146,6 +146,41 @@
   margin-top: var(--space-3);
 }
 
+/* ---- 모드 안내 대화상자 ---- */
+/* 항목을 펼쳐도 창 크기와 위치가 그대로 */
+#mode-guide[open] {
+  height: min(640px, calc(100dvh - 32px));
+}
+
+.guide-fields {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-3) var(--space-5);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.guide-fields dt {
+  margin-top: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  font-weight: 800;
+}
+
+.guide-fields dt:first-child {
+  margin-top: 0;
+}
+
+.guide-fields dd {
+  margin: 0;
+}
+
+.guide-fields ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
 /* 오늘의 퍼즐 */
 .daily-puzzle-body {
   display: grid;
