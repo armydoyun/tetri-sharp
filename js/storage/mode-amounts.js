@@ -1,4 +1,4 @@
-// 첫 화면에서 고른 분량(스프린트 20·40·100줄, 파내기 5·10·18·100줄). 저장 형식: { [묶음]: 모드 id }.
+// 첫 화면에서 고른 분량(스프린트 20·40·100줄, 파내기 5·10·18·100줄, 마라톤·무한 시작 레벨 1·5·10·15). 저장 형식: { [묶음]: 모드 id }.
 import { AMOUNT_DEFAULTS, AMOUNT_FAMILIES } from "../modes/index.js";
 
 export const MODE_AMOUNTS_KEY = "mode:amounts";

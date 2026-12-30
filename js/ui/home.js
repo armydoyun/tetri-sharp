@@ -70,7 +70,6 @@ export const createMenuNotice = () => {
 /**
  * @param {{
  *   read: () => { ruleSet: any, ruleChoice: string, customBody: any },
- *   findMode: (id: string) => any,
  *   amounts: ReturnType<typeof import("../storage/mode-amounts.js").createModeAmounts>,
  *   savedBoard: () => ReturnType<typeof import("../storage/relaxed-board.js").sanitizeRelaxedBoard>,
  *   records: ReturnType<typeof import("../storage/records.js").createRecords>,
@@ -91,7 +90,6 @@ export const createMenuNotice = () => {
  */
 export const createHome = ({
   read,
-  findMode,
   amounts,
   savedBoard,
   records,
@@ -311,13 +309,18 @@ export const createHome = ({
       const m = amounts.selected(family);
       const row = modeRow(m);
       row.dataset.family = family;
+      // 마라톤·무한은 줄 수가 아니라 시작 레벨을 고른다
+      const byLevel = family === "marathon" || family === "endless";
+      const optionLabel = n => {
+        if (byLevel) return lang === "en" ? `Lv ${n}` : t("레벨 {n}", { n });
+        return lang === "en" ? `${n}L` : t("{n}줄", { n });
+      };
       const picker = dropdown({
         id: `amount-${family}`,
-        label: t("{mode} 분량", { mode: m.name }),
-        options: AMOUNT_FAMILIES[family].map(a => ({
-          value: a.id,
-          label: lang === "en" ? `${a.amount}L` : t("{n}줄", { n: a.amount }),
-        })),
+        label: byLevel
+          ? t("{mode} 시작 레벨", { mode: AMOUNT_FAMILIES[family][0].name })
+          : t("{mode} 분량", { mode: m.name }),
+        options: AMOUNT_FAMILIES[family].map(a => ({ value: a.id, label: optionLabel(a.amount) })),
         value: m.id,
         onChange: id => {
           amounts.select(family, id);
@@ -327,13 +330,13 @@ export const createHome = ({
       });
       return el("div", { class: "mode-choice", "data-family": family }, row, picker);
     };
-    $("mode-list").replaceChildren(familyRow("sprint"), modeRow(findMode("endless")), versusRow());
+    $("mode-list").replaceChildren(familyRow("sprint"), familyRow("endless"), versusRow());
     $("time-shift-progress").textContent = `${timeShiftProgress.read().length} / ${TIME_SHIFT_STAGES.length}`;
     $("expedition-progress").textContent =
       `${Object.keys(expeditionProgress.read()).length} / ${EXPEDITION_STAGES.length}`;
     // 분량 묶음은 첫 분량 자리에 한 줄만
     $("more-mode-list").replaceChildren(
-      ...MODES.filter(mode => mode.id !== "endless" && mode.family !== "sprint").flatMap(
+      ...MODES.filter(mode => mode.family !== "endless" && mode.family !== "sprint").flatMap(
         /** @returns {HTMLElement[]} */ mode => {
           if (!mode.family) return [modeRow(mode)];
           return mode === AMOUNT_FAMILIES[mode.family][0] ? [familyRow(mode.family)] : [];

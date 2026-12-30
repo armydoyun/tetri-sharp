@@ -36,6 +36,7 @@
 | 기능 | 시작 파일 | 시험 |
 | --- | --- | --- |
 | 분량 고르기(스프린트 20·40·100줄, 파내기 5·10·18·100줄) | `js/modes/index.js` `js/storage/mode-amounts.js` `js/ui/home.js` | `tests/browser/mode-amounts.test.mjs` `tests/unit/mode-amounts.test.mjs` |
+| 시작 레벨 고르기(마라톤·무한 1·5·10·15, 레벨마다 모드 id `marathon5`…가 달라 기록·리플레이가 따로, 랭크·모드 업적은 레벨 1만) | `js/modes/index.js`(`START_LEVELS`) `js/storage/mode-amounts.js` `js/ui/home.js` | `tests/browser/start-level.test.mjs` `tests/unit/start-level.test.mjs` |
 | 콤보 레이스 · TSD 도전 · 퍼펙트 클리어 연속 | `js/modes/challenges.js` | `tests/browser/challenges.test.mjs` `tests/unit/challenges.test.mjs` `tests/unit/relaxed.test.mjs` |
 | 사라지는 블록(고정 시각은 모드, 흐려지기는 그리기) | `js/modes/challenges.js`(`VANISH`) `js/render/vanish.js` `js/render/canvas.js` | `tests/browser/vanish.test.mjs` `tests/unit/vanish.test.mjs` |
 | 몰아 지우기(게이지·발동 입력 `BTN.BURST`·멈춘 중력·바닥에 모이는 줄) | `js/modes/burst.js` `js/core/engine.js` `js/core/board.js` `js/input/keymap.js` `js/ui/hud.js` | `tests/unit/burst.test.mjs` `tests/browser/burst.test.mjs` `tests/unit/gestures.test.mjs` |

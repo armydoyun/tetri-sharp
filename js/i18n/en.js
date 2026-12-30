@@ -738,6 +738,12 @@ export const EN = {
   울트라: "Ultra",
   "파내기 {n}줄": "Dig {n}L",
   "{mode} 분량": "{mode} length",
+  "{mode} 시작 레벨": "{mode} starting level",
+  "{name} · 레벨 {n}": "{name} · Level {n}",
+  "150줄 · 레벨 {n}에서 시작": "150 lines · starts at level {n}",
+  "레벨 {n}에서 시작 · 막힐 때까지": "Starts at level {n} · until you top out",
+  "시작 레벨({levels})을 골라요. 지운 줄이 따라잡을 때까지 그 레벨이에요. 랭크·모드 업적은 레벨 1만 줘요.":
+    "Pick a starting level ({levels}). It holds until your lines catch up. Ranks and mode achievements: level 1 only.",
   생존: "Survival",
   무한: "Endless",
   모던: "Modern",
