@@ -1,8 +1,9 @@
-// 설정 "조작" 탭: 조작감 프리셋·DAS·ARR·SDF·DCD 슬라이더, 조작 안전 옵션, 터치 버튼·방식, 게임 중 다시 시작 키.
+// 설정 "조작" 탭: 조작감 프리셋·DAS·ARR·SDF·DCD 슬라이더, 조작 안전 옵션, 터치 버튼·방식·배치, 게임 중 다시 시작 키.
 import { HANDLING_LIMITS, HANDLING_PRESETS, SDF_INFINITE, handlingPresetOf } from "../../storage/settings.js";
 import { el, fieldRow } from "../dom.js";
 import { rangeRow, segmented, slider, toggle } from "../components.js";
 import { t } from "../../i18n/index.js";
+import { touchLayoutRows } from "./touch-layout.js";
 
 const HANDLING_ROWS = [
   {
@@ -96,9 +97,10 @@ const TOUCH_HINTS = {
  *   update: (patch: any) => void,
  *   render: () => void,
  *   setAccess: (key: string, value: any) => void,
+ *   touchButtonsShown: () => boolean,
  * }} context
  */
-export const createControlSection = ({ dialog, getSettings, update, render, setAccess }) => {
+export const createControlSection = ({ dialog, getSettings, update, render, setAccess, touchButtonsShown }) => {
   const handlingSection = () =>
     el(
       "section",
@@ -191,6 +193,7 @@ export const createControlSection = ({ dialog, getSettings, update, render, setA
           },
         }),
       }),
+      ...touchLayoutRows({ getSettings, update, render, touchButtonsShown }),
       fieldRow({
         id: "set-finesse",
         label: t("피네스 실수 알림"),

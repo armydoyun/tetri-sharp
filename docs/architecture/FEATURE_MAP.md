@@ -11,6 +11,7 @@
 | 판 상태 · 시작·일시정지·확인·나가기 | `js/app/session.js` `js/app/run.js` | `tests/browser/controls.test.mjs` `tests/browser/resume.test.mjs` |
 | 게임 루프 | `js/app/loop.js` | `tests/browser/controls.test.mjs` `tests/unit/highspeed.test.mjs` |
 | 키·터치·게임패드 | `js/app/system-input.js` `js/input/keyboard.js` `js/input/touch.js` `js/input/gestures.js` `js/input/gamepad.js` | `tests/unit/handling-safety.test.mjs` `tests/browser/handling.test.mjs` `tests/unit/keymap.test.mjs` `tests/unit/gestures.test.mjs` `tests/unit/dig-gamepad.test.mjs` `tests/browser/play-screen.test.mjs` |
+| 터치 버튼 크기·좌우 바꾸기·배치 미리보기(`body[data-touch-size]`·`.touch-swap`, 자리는 `grid-area`) | `js/ui/settings/touch-layout.js` `css/stage-hud.css` `css/stage-landscape.css` `css/settings.css` `js/main.js`(`applyTouch`) | `tests/browser/touch-layout.test.mjs` `tests/unit/settings.test.mjs` `tests/unit/backup.test.mjs` |
 | 브라우저 뒤로가기 | `js/app/back-guard.js` | `tests/browser/long-screens.test.mjs` |
 | 링크 진입(`#…`) | `js/app/link-import.js` `js/app/links.js` | `tests/browser/replay.test.mjs` `tests/browser/rules.test.mjs` `tests/browser/puzzle-play.test.mjs` `tests/browser/versus-daily.test.mjs` |
 | 빌드·배포본·오프라인 | `tools/build.mjs` `tools/inline-html.mjs` `tools/sw-template.js` | `tests/browser/build.test.mjs` `tests/browser/pages.test.mjs` `tests/unit/inline-html.test.mjs` |

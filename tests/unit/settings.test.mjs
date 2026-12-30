@@ -84,3 +84,13 @@ test("게임 중 화면 설정: 기본은 늘 어둡게, 정해진 값만 받는
   assert.equal(clean({ gameSurface: "scheme" }).gameSurface, "scheme");
   assert.equal(clean({ gameSurface: "pink" }).gameSurface, "dark");
 });
+
+test("터치 버튼 크기·좌우: 기본은 보통·바꾸지 않음, 모르는 값은 기본값", () => {
+  const defaults = sanitizeSettings({});
+  assert.deepEqual([defaults.touchSize, defaults.touchSwap], ["normal", false]);
+  for (const touchSize of ["small", "normal", "large"])
+    assert.equal(sanitizeSettings({ touchSize }).touchSize, touchSize);
+  assert.equal(sanitizeSettings({ touchSize: "huge" }).touchSize, "normal");
+  assert.equal(sanitizeSettings({ touchSwap: true }).touchSwap, true);
+  assert.equal(sanitizeSettings({ touchSwap: "yes" }).touchSwap, false);
+});

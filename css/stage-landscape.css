@@ -35,21 +35,10 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
   }
 }
 
-/* 터치 버튼 묶음: 세로 화면에서는 묶음을 풀어(display: contents) 예전처럼 5×2 한 판으로, 순서는 order로 */
+/* 터치 버튼 묶음: 세로 화면에서는 묶음을 풀어(display: contents) 5×2 한 판으로(자리는 css/stage-hud.css의 grid-area) */
 .touch-group {
   display: contents;
 }
-
-.touchpad [data-touch="HOLD"] { order: 1; }
-.touchpad [data-touch="CCW"] { order: 2; }
-.touchpad [data-touch="R180"] { order: 3; }
-.touchpad [data-touch="CW"] { order: 4; }
-.touchpad [data-touch="PAUSE"] { order: 5; }
-.touchpad [data-touch="LEFT"] { order: 6; }
-.touchpad [data-touch="SOFT"] { order: 7; }
-.touchpad [data-touch="HARD"] { order: 8; }
-.touchpad [data-touch="RIGHT"] { order: 9; }
-.touchpad [data-touch="RESTART"] { order: 10; }
 
 /* ---- 휴대폰 가로 화면: [정보·왼손 버튼 | 보드 | 오른손 버튼] ----
    높이가 낮으니 머리글을 줄이고, 터치 버튼을 보드 아래가 아니라 양옆에 둔다(보드가 화면 높이를 다 쓴다). */
@@ -58,6 +47,10 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
     --chrome-h: 64px;
     --board-ratio: calc(20 / 22);
     --board-inline-reserve: calc(2 * 176px + 2 * var(--space-3));
+  }
+
+  body {
+    --touch-btn-base: 46px;
   }
 
   body.touch-on,
@@ -184,43 +177,48 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
   }
 
   .touchpad button {
-    height: 46px;
-    order: 0;
+    height: var(--touch-btn);
   }
 
-  .touchpad [data-touch="HOLD"] { grid-area: hold; }
-  .touchpad [data-touch="PAUSE"] { grid-area: pause; }
-  .touchpad [data-touch="LEFT"] { grid-area: left; }
-  .touchpad [data-touch="SOFT"] { grid-area: soft; }
-  .touchpad [data-touch="RIGHT"] { grid-area: right; }
-  .touchpad [data-touch="R180"] { grid-area: r180; }
-  .touchpad [data-touch="RESTART"] { grid-area: restart; }
-  .touchpad [data-touch="CCW"] { grid-area: ccw; }
-  .touchpad [data-touch="HARD"] { grid-area: hard; }
-  .touchpad [data-touch="CW"] { grid-area: cw; }
+  /* 좌우 바꾸기: 두 묶음의 자리만 맞바꾼다(묶음 안 배치는 그대로) */
+  body.touch-swap .touch-left {
+    grid-area: rpad;
+  }
 
-  /* 몰아 지우기: 오른쪽 묶음의 빈 가운데 칸 */
-  body.has-burst .touch-right {
+  body.touch-swap .touch-right {
+    grid-area: lpad;
+  }
+
+  /* 작게: 높이만으로는 차이가 거의 없어 폭도 줄이고 화면 바깥쪽에 붙인다(엄지가 오는 쪽) */
+  body[data-touch-size="small"] .touch-group {
+    width: min(100%, calc(3 * 60px + 2 * var(--space-2)));
+  }
+
+  body[data-touch-size="small"]:not(.touch-swap) .touch-left,
+  body[data-touch-size="small"].touch-swap .touch-right {
+    justify-self: start;
+  }
+
+  body[data-touch-size="small"]:not(.touch-swap) .touch-right,
+  body[data-touch-size="small"].touch-swap .touch-left {
+    justify-self: end;
+  }
+
+  /* 몰아 지우기·생존전: 오른쪽 묶음의 빈 가운데 칸 */
+  body:is(.has-burst, .is-melee) .touch-right {
     grid-template-areas:
-      "r180 burst restart"
+      "r180 mode restart"
       "ccw hard cw";
   }
 
-  body.has-burst .touchpad [data-touch="BURST"] {
-    grid-area: burst;
-    height: 46px;
-  }
-
-  /* 생존전: 대상 바꾸기도 같은 빈 가운데 칸 */
-  body.is-melee .touch-right {
-    grid-template-areas:
-      "r180 target restart"
-      "ccw hard cw";
-  }
-
+  body.has-burst .touchpad [data-touch="BURST"],
   body.is-melee .touchpad [data-touch="TARGET"] {
-    grid-area: target;
-    height: 46px;
+    height: var(--touch-btn);
+  }
+
+  /* 크게: 몰아 지우기의 게이지·발동 안내가 정보 칸에서 밀리지 않게 칸 사이를 줄인다 */
+  body.has-burst[data-touch-size="large"] .stage-side {
+    row-gap: 2px;
   }
 
   .burst-meter {
@@ -312,6 +310,13 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
   }
 }
 
+/* 아주 낮은 화면의 "크게": 두 줄 버튼이 정보 칸을 다 가리지 않게 덜 키운다 */
+@media (orientation: landscape) and (max-height: 340px) and (pointer: coarse) {
+  body[data-touch-size="large"] {
+    --touch-grow: 4px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 320px) and (pointer: coarse) {
   body.is-versus {
     --versus-feedback-h: 68px;
@@ -321,8 +326,8 @@ body.show-inputs:not([data-screen="menu"]) .input-display {
     gap: var(--space-1);
   }
 
-  body.is-versus .touchpad button {
-    height: 44px;
+  body.is-versus {
+    --touch-btn-base: 44px;
   }
 }
 

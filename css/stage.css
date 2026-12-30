@@ -173,8 +173,8 @@ body[data-screen="replay"] .race-panel,
   container-type: inline-size;
 }
 
+/* --touch-btn(버튼 높이)은 설정의 크기를 따른다(css/stage-hud.css) */
 body.touch-on {
-  --touch-btn: 56px;
   --under-h: calc(2 * var(--touch-btn) + var(--space-2) + var(--space-3));
 }
 
