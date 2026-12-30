@@ -60,6 +60,7 @@
 | 슬라이더 | `rangeRow(slider({ id, min, max, step, value }), output, format)` | `.range` | 10칸 막대, 채운 칸은 강조색, 손잡이는 턱 있는 블록. 값 칸 폭은 가장 긴 값에 고정 |
 | 글자 입력 | `textInput({ id, value, placeholder, num? })` | `.text-input` | 움푹 들어간 칸(위쪽 안 그림자). 코드·숫자는 `num: true` |
 | 목록 줄 | `menuRow({ index?, title, desc, meta?, titleMeta?, onClick })` | `.menu-row` (번호 없으면 `.menu-row-stacked`) | 번호 있음: [번호 \| 이름·설명 \| 정보 \| >](연습·CPU 난이도). 번호 없음: [이름·설명 / 정보 \| >](첫 화면 모드). 왼쪽 4px 막대가 호버·포커스에 강조색. 600px 이하에서는 정보가 설명 아래로. `titleMeta`(첫 화면 모드 줄, `.menu-row-title-meta`): 680px 이하에서는 정보가 제목과 같은 줄 오른쪽(안 들어가면 정보만 줄바꿈). 분량을 고르는 줄은 `.mode-choice`([목록 줄 \| 드롭다운])로 감싼다: 드롭다운이 줄 높이를 따라가고, 넓으면 정보를 설명 아래 줄에 두고(비어도 자리 유지), 680px 이하에서는 두 줄로 — 기록이 있으면 설명 자리에 정보를 보인다 |
+| 펼침 줄 | `disclosure({ title, content, open? })` | `.disclosure` | 누르면 그 자리에서 내용이 펼쳐지는 줄(`<details>`). 왼쪽 3px 막대가 호버·포커스에 강조색, 터치 화면에서는 44px. 모드 안내 목록 |
 | 도구 줄 | (정적 HTML) | `.tool-row` | [`.tool-label` \| `small.tool-meta`(늘 보임) 또는 `small.tool-note`(누를 수 없을 때 이유) \| >], 선으로만 나뉜 한 줄 |
 | 설정 한 줄 | `fieldRow({ id, label, hint, control })` (`js/ui/dom.js`) | `.field-row` | [이름 + 설명 줄 \| 조작]. 설명 줄은 비어도 자리를 차지 |
 | 대화상자 | `fillDialog(dialog, { title, body, notice, actions, closeId, tabs? })` (`js/ui/dialog-frame.js`) | `.dialog` | 위쪽 4px 강조 띠 · 제목과 닫기 · 탭 · 스크롤 몸통 · 알림 칸과 동작 |

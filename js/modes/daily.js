@@ -10,7 +10,7 @@ import { dailySeed } from "./daily-calendar.js";
 /** 순환의 기준일(이 날이 Sprint 40L) */
 const ROTATION_ANCHOR = "2026-12-01";
 /** 몇 분 안에 끝나고 같은 블록 순서로 겨루기 좋은 모드들 */
-const DAILY_ROTATION = Object.freeze([SPRINT_40, ULTRA, DIG]);
+export const DAILY_ROTATION = Object.freeze([SPRINT_40, ULTRA, DIG]);
 
 /** "YYYY-MM-DD" 두 날짜 사이 날 수(달력 기준, 시간대와 무관) */
 const daysBetween = (from, to) => {

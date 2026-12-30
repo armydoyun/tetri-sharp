@@ -232,6 +232,15 @@ export const menuRow = ({ index, title, desc, meta, titleMeta = false, onClick, 
 };
 
 /**
+ * 펼침 줄: 누르면 그 자리에서 내용이 펼쳐진다. 브라우저의 <details>라 키보드(Enter·Space)와 화면 읽기가 그대로 되고,
+ * 터치로 쓸어 넘기는 동안에는 눌리지 않는다. 화살표는 css/base.css가 그린다.
+ * @param {{ title: string, content: HTMLElement, open?: boolean, [attr: string]: any }} o
+ * @returns {HTMLDetailsElement}
+ */
+export const disclosure = ({ title, content, open = false, ...attrs }) =>
+  el("details", { ...attrs, class: "disclosure", open }, el("summary", {}, el("span", { text: title })), content);
+
+/**
  * 세그먼트의 고른 칸을 바꾼다(다시 그리지 않고 표시만)
  * @param {HTMLElement} group
  * @param {string} value

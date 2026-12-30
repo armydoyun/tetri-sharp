@@ -24,6 +24,8 @@ export const STRATEGIES = Object.freeze([
 
 /** 배지 하나마다 보내는 공격 +25%, 최대 4개(2배) */
 export const MAX_BADGES = 4;
+/** 배지 몇 개가 공격 한 배인가(하나마다 1/4) */
+export const BADGES_PER_DOUBLE = 4;
 /** 판을 보고 고르는 대상 방식은 이 프레임마다 다시 본다(표시가 매 프레임 흔들리지 않게) */
 const REVIEW_FRAMES = 30;
 
@@ -54,8 +56,8 @@ const meleeLock = (state, ev, events) => {
   if (!sent || !state.melee.badges) return false;
   // 상쇄하고 남아 실제로 보내는 줄에만 더한다. 1/4줄 단위로 모아 소수점을 버리지 않는다
   g.quarter += sent * state.melee.badges;
-  const bonus = Math.floor(g.quarter / 4);
-  g.quarter -= bonus * 4;
+  const bonus = Math.floor(g.quarter / BADGES_PER_DOUBLE);
+  g.quarter -= bonus * BADGES_PER_DOUBLE;
   g.sent += bonus;
   g.outgoing += bonus;
   const attack = events.find(e => e.type === "attack");
